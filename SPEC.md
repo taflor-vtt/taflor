@@ -485,7 +485,8 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   drawer, where the host switches them on (`host.docs.characters` of `page_config`). The drawer
   lists the actors of `system` the user may read (`doc.subscribe`), opens their sheets, has a "New …"
   button for each actor subtype in `creatable` and lets the GM place a token of one. The page puts the
-  button beside the way back.
+  button beside the way back. The button closes the drawer too, and gets the focus back when the
+  drawer is closed with its close button or with Escape in it.
 - `hints` (since 1.1.0) are what the pickers say when they list nothing, from
   `TableHost.empty_hints()` (§5.8), for the GM and the players: `tokens` for the token picker,
   `tokenKinds` by kind, `libraries` by library id, `library` for any other library and `props` for

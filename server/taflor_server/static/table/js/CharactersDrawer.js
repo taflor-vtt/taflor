@@ -11,6 +11,9 @@ import { button, message } from "./ui.js";
 const ACTOR = "actor";
 /** Pages of a cut `doc.subscribed` the drawer reads at most (500 documents each). */
 const PAGES = 4;
+/** A failed subscription is tried again after this long, then after twice as long each time. */
+const RETRY_MS = 2000;
+const RETRY_MAX_MS = 60_000;
 /** A reader's level that owns the document (`access` of a document's shape, §5.5). */
 const OWNER = 3;
 
@@ -40,7 +43,8 @@ const OWNER = 3;
  * the user may read, through `doc.subscribe`, so the document store decides who sees what. A player
  * sees their own and the ones shared with them, the GM all of them. A row opens the sheet, the GM
  * places a token of it, and "New …" creates one of each actor subtype the user may create. The
- * list follows the socket's `doc.upserted` and `doc.deleted` while the drawer is open.
+ * list follows the socket's `doc.upserted` and `doc.deleted` while the drawer is open, and is read
+ * again after a lost connection.
  */
 export class CharactersDrawer {
   /** @param {CharactersOptions} options */
@@ -52,6 +56,13 @@ export class CharactersDrawer {
     this.status = "loading";
     /** @type {HTMLElement | null} */
     this.body = null;
+    /** The subscription's request, for `doc.unsubscribe`. @type {string | null} */
+    this._request = null;
+    /** Counts the loads; an answer to an earlier one changes nothing any more. */
+    this._generation = 0;
+    this._retryTimer = 0;
+    /** The documents that came since the last load began. @type {Set<string>} */
+    this._seen = new Set();
   }
 
   /**
@@ -63,54 +74,83 @@ export class CharactersDrawer {
     this.body = body;
     body.classList.add("table-characters");
     const off = this.options.sync.on("message", (message) => this._message(message));
-    let disposed = false;
-    /** @type {string | null} */
-    let request = null;
     this.render();
-    void this._load().then((tag) => {
-      request = tag;
-      if (disposed && tag) this.options.sync.send({ type: "doc.unsubscribe", request: tag });
-    });
+    void this._follow();
     return () => {
-      disposed = true;
       off();
-      if (request) this.options.sync.send({ type: "doc.unsubscribe", request });
+      window.clearTimeout(this._retryTimer);
+      this._generation += 1;
+      if (this._request) this.options.sync.send({ type: "doc.unsubscribe", request: this._request });
+      this._request = null;
       this.body = null;
     };
   }
 
   /**
-   * Subscribe to the system's actors and read the pages of the answer. Returns the subscription's
-   * request, null when there is none.
-   * @returns {Promise<string | null>}
+   * Subscribe and read the list, and try again later when that fails (too many reads, no
+   * connection). A list that shows already stays until the new one is there.
+   * @param {number} [wait]
    */
-  async _load() {
-    const query = { system: this.options.system, type: ACTOR };
-    let reply;
-    try {
-      reply = await this.options.sync.request({ type: "doc.subscribe", query });
-    } catch {
-      reply = null;
-    }
-    const request = typeof reply?.request === "string" ? reply.request : null;
-    if (reply?.type !== "doc.subscribed" || !request) {
+  async _follow(wait = RETRY_MS) {
+    window.clearTimeout(this._retryTimer);
+    this._generation += 1;
+    const generation = this._generation;
+    const loaded = await this._load(generation);
+    if (generation !== this._generation) return;
+    if (!loaded) {
+      this._retryTimer = window.setTimeout(() => void this._follow(Math.min(wait * 2, RETRY_MAX_MS)), wait);
+      if (this.status !== "loading") return;
       this.status = "failed";
       this.render();
-      return null;
     }
+  }
+
+  /**
+   * Subscribe to the system's actors and read the pages of the answer. After a lost connection the
+   * subscription keeps its request, so there is never a second one.
+   * @param {number} generation  the load's: a later one, or the teardown, ends it
+   * @returns {Promise<boolean>} whether the subscription stands
+   */
+  async _load(generation) {
+    const { sync, system } = this.options;
+    const query = { system, type: ACTOR };
+    const again = this._request;
+    const seen = new Set();
+    this._seen = seen;
+    let reply;
+    try {
+      reply = await sync.request({ type: "doc.subscribe", query }, again ? { request: again } : {});
+    } catch {
+      return false;
+    }
+    const request = typeof reply?.request === "string" ? reply.request : null;
+    if (reply?.type !== "doc.subscribed" || !request) return false;
+    if (generation !== this._generation) {
+      // Closed or loaded anew meanwhile; whoever did that didn't know this request yet.
+      if (!again) sync.send({ type: "doc.unsubscribe", request });
+      return false;
+    }
+    this._request = request;
+    let changed = this.status !== "ready";
     for (let page = 1; ; page += 1) {
-      for (const doc of Array.isArray(reply.docs) ? reply.docs : []) this._learn(doc);
+      for (const doc of Array.isArray(reply.docs) ? reply.docs : []) changed = this._learn(doc) || changed;
       if (!reply.cursor || page >= PAGES) break;
       try {
-        reply = await this.options.sync.request({ type: "doc.subscribe", query, cursor: reply.cursor }, { request });
+        reply = await sync.request({ type: "doc.subscribe", query, cursor: reply.cursor }, { request });
       } catch {
         break;
       }
+      if (generation !== this._generation) return false;
       if (reply?.type !== "doc.subscribed") break;
     }
+    if (generation !== this._generation) return false;
+    // What the whole list lacks is gone, or the reader lost it, while the connection was away.
+    if (reply?.type === "doc.subscribed" && !reply.cursor) {
+      for (const id of [...this.docs.keys()]) if (!seen.has(id)) changed = this.docs.delete(id) || changed;
+    }
     this.status = "ready";
-    this.render();
-    return request;
+    if (changed) this.render();
+    return true;
   }
 
   /**
@@ -125,6 +165,7 @@ export class CharactersDrawer {
     if (shape.type !== ACTOR || shape.system !== this.options.system || shape.parent) {
       return this.docs.delete(shape.id);
     }
+    this._seen.add(shape.id);
     const known = this.docs.get(shape.id);
     if (known && typeof known.revision === "number" && known.revision >= shape.revision) return false;
     this.docs.set(shape.id, shape);
@@ -133,6 +174,11 @@ export class CharactersDrawer {
 
   /** @param {Record<string, any>} message */
   _message(message) {
+    // A new connection: the server knows none of the old one's subscriptions.
+    if (message?.type === "state") {
+      void this._follow();
+      return;
+    }
     let changed = false;
     if (message?.type === "doc.upserted" || message?.type === "doc.got") changed = this._learn(message.doc);
     // Another subscription's answer may bring a newer revision, which the server then doesn't send again.

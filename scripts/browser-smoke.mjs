@@ -283,9 +283,15 @@ try {
     let loads = 0;
     outdated.on("load", () => (loads += 1));
     await outdated.goto(tableUrl);
+    // The status says "open" in the outdated page too, until the server's version arrives, and in
+    // the reloaded one maybe before its `load`: the second load comes first.
+    for (const end = Date.now() + 30000; loads < 2 && Date.now() < end; ) await outdated.waitForTimeout(100);
+    check(loads >= 2, `the outdated page loaded ${loads} times, not twice`);
     await outdated.waitForFunction(() => document.querySelector('[data-status="open"]') !== null, null, { timeout: 30000 });
     check(patched === 1, "the page never loaded protocolVersion.js: the mismatch wasn't tested");
     check(loads === 2, `the outdated page loaded ${loads} times, not twice`);
+    // The note goes with the server's version, a moment after "open".
+    await outdated.waitForFunction(() => sessionStorage.getItem("table.protocolReload") === null, null, { timeout: 10000 }).catch(() => {});
     const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
     check(note2 === null, "the page kept its reload note after it matched");
   });
