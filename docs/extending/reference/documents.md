@@ -98,7 +98,7 @@ A refusal is `{error, code}`, with `path` for `doc.invalid` and `revision` for `
 | `doc.invalid` | 400 | the schema, the name, a patch path, a plugin that isn't on in the game, or a document that waits for a migration |
 | `payload.too_large` | 413 | over the size, the depth or the quota |
 | `capability.missing` | 404 | the table has no `docs` |
-| `rate.limited` | socket only | too many updates or reads on one socket |
+| `rate.limited` | socket only | too many updates, new documents or reads on one socket |
 
 ## In Python: `api.documents` { #python }
 

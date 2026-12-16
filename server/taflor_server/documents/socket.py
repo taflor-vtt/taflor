@@ -31,7 +31,8 @@ Reads are bounded too: a ``doc.subscribed`` page holds at most ``PAGE`` document
 Writes go through ``store`` and ``access.set_access``. The writer's socket gets its answer
 (``doc.upserted`` or ``doc.deleted`` with ``request``) at once, and the other sockets get
 the change through the group (``fanout``). ``doc.update`` is limited to
-``UPDATE_LIMIT`` per ``UPDATE_WINDOW`` seconds per socket (§6.7).
+``UPDATE_LIMIT`` per ``UPDATE_WINDOW`` seconds per socket (§6.7), and ``doc.create`` to
+``CREATE_LIMIT`` per ``CREATE_WINDOW`` on its own.
 """
 
 import math
@@ -71,6 +72,10 @@ UPDATE_LIMIT = 10
 #: The rate limits' clock, which tests set.
 clock = time.monotonic
 UPDATE_WINDOW = 1.0
+#: ``doc.create`` per socket (§6.7). The table's "New …" entries and a sheet create one
+#: document at a time; an import writes without a socket.
+CREATE_LIMIT = 10
+CREATE_WINDOW = 1.0
 #: ``doc.subscribe`` and ``doc.get`` per socket, together (§6.7).
 READ_LIMIT = 10
 READ_WINDOW = 1.0
@@ -98,6 +103,7 @@ class DocSocket:
         #: document id -> (level sent, place)
         self.known = {}
         self.update_times = deque(maxlen=UPDATE_LIMIT)
+        self.create_times = deque(maxlen=CREATE_LIMIT)
         self.read_times = deque(maxlen=READ_LIMIT)
         #: document id -> the last revision this socket saw of it
         self.seen = OrderedDict()
@@ -303,6 +309,12 @@ class DocSocket:
         return fanout.writer.set(self.consumer.channel_name)
 
     def create(self, content):
+        self.throttle(
+            self.create_times,
+            CREATE_LIMIT,
+            CREATE_WINDOW,
+            _("too many new documents, slow down"),
+        )
         fields = content["doc"]
         token = self.writing()
         try:

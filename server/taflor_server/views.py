@@ -782,7 +782,11 @@ def plugin_entries(lock, game):
     With such a system, the installed content plugins whose ``systems`` name
     it get ``content: {title}``, the title in the page's language: the
     table's sheets may read their files through the table (§7.14
-    ``content.get``)."""
+    ``content.get``).
+
+    The system itself gets ``documents: true`` when its manifest has that
+    permission: its sheets may then use the other documents of the system,
+    as the user may (§7.14 ``doc.list``)."""
     entries = lock.page_entries()
     framed = {
         member.id: frames_url(member)
@@ -794,6 +798,11 @@ def plugin_entries(lock, game):
     }
     if not framed:
         return entries
+    documents = {
+        member.id
+        for member in lock.members
+        if member.id in framed and asks_for_documents(member.manifest)
+    }
     packs = {
         member.id: {"title": localized(member.manifest.get("title"), member.id)}
         for member in lock.members
@@ -809,9 +818,17 @@ def plugin_entries(lock, game):
             **entry,
             **({"frames_url": framed[entry["id"]]} if entry["id"] in framed else {}),
             **({"content": packs[entry["id"]]} if entry["id"] in packs else {}),
+            **({"documents": True} if entry["id"] in documents else {}),
         }
         for entry in entries
     ]
+
+
+def asks_for_documents(manifest):
+    """Whether the manifest has the permission ``documents`` (§7.3)."""
+    return any(
+        item.get("name") == "documents" for item in manifest.get("permissions") or ()
+    )
 
 
 class TableDiceLogView(JsonRefusalsMixin, View):

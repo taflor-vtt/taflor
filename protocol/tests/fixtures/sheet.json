@@ -345,6 +345,131 @@
     "v": 1,
     "type": "refresh",
     "reason": "document"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "hello",
+    "versions": [
+     1
+    ],
+    "origin": "https://table.example.org",
+    "lang": "de",
+    "theme": {
+     "skin": "default",
+     "tokens": {}
+    },
+    "ref": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "caps": [
+     "content",
+     "docs"
+    ],
+    "content": [],
+    "docs": {
+     "gm": true,
+     "creatable": [
+      {
+       "type": "actor",
+       "subtype": "adversary",
+       "title": "Gegner"
+      }
+     ]
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "refresh",
+    "reason": "document",
+    "docs": [
+     "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    ]
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "l1",
+    "type": "doc.list",
+    "query": {
+     "type": "actor",
+     "subtypes": [
+      "character"
+     ],
+     "ids": [
+      "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+     ]
+    },
+    "fields": [
+     "/data/stress"
+    ],
+    "follow": true
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "l2",
+    "type": "doc.list",
+    "query": {
+     "type": "item",
+     "parent": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "cursor": "c1"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "l1",
+    "type": "doc.list.result",
+    "docs": [
+     {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 3,
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "schema_version": 1,
+      "name": "Goblin",
+      "data": {},
+      "parent": null,
+      "image_url": null
+     }
+    ],
+    "cursor": null
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "c1",
+    "type": "doc.create",
+    "doc": {
+     "type": "actor",
+     "subtype": "adversary",
+     "name": "Wolf"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "c1",
+    "type": "doc.create.result",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 3,
+     "access": 2,
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "schema_version": 1,
+     "name": "Goblin",
+     "data": {},
+     "parent": null,
+     "image_url": null
+    }
    }
   ],
   "invalid": [
@@ -752,6 +877,88 @@
      "type": "content.get.result",
      "plugin": "saga-content",
      "path": "a.json"
+    }
+   },
+   {
+    "why": "doc.list that names a system",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "l1",
+     "type": "doc.list",
+     "query": {
+      "type": "actor",
+      "system": "other"
+     }
+    }
+   },
+   {
+    "why": "doc.list without a type",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "l1",
+     "type": "doc.list",
+     "query": {
+      "ids": [
+       "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+      ]
+     }
+    }
+   },
+   {
+    "why": "doc.list of state documents",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "l1",
+     "type": "doc.list",
+     "query": {
+      "type": "plugin-state"
+     }
+    }
+   },
+   {
+    "why": "doc.list with a field outside data",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "l1",
+     "type": "doc.list",
+     "query": {
+      "type": "actor"
+     },
+     "fields": [
+      "/name"
+     ]
+    }
+   },
+   {
+    "why": "doc.create that names an owner",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "c1",
+     "type": "doc.create",
+     "doc": {
+      "type": "actor",
+      "subtype": "adversary",
+      "name": "Wolf",
+      "owner": 1
+     }
+    }
+   },
+   {
+    "why": "doc.create without a name",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "c1",
+     "type": "doc.create",
+     "doc": {
+      "type": "actor",
+      "subtype": "adversary"
+     }
     }
    }
   ]

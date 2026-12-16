@@ -419,6 +419,10 @@
           "additionalProperties": false,
           "properties": {"title": {"type": "string", "minLength": 1}}
         },
+        "documents": {
+          "description": "Optional (since 1.8.0): true for the game's system when its manifest has the permission 'documents' and it has a frames_url. Its sheets may use the other documents of the system within the user's own rights (SPEC §7.14, doc.list).",
+          "const": true
+        },
         "manifest": {
           "description": "The plugin's manifest fields of the same names (manifest/v2.json, SPEC §7.3).",
           "type": "object",

@@ -9851,6 +9851,9 @@ msgstr "ungültiger Cursor"
 msgid "a socket holds at most %(max)s subscriptions"
 msgstr "eine Verbindung hält höchstens %(max)s Abonnements"
 
+msgid "too many new documents, slow down"
+msgstr "zu viele neue Dokumente, bitte langsamer"
+
 msgid "too many document changes, slow down"
 msgstr "zu viele Änderungen an Dokumenten, bitte langsamer"
 

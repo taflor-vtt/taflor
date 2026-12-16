@@ -15,7 +15,8 @@ const TABLE = "https://table.example";
 
 /**
  * @typedef {Object} SheetTableOptions
- * @property {Doc[]} [docs]  the game's documents; the first is the one the sheet shows
+ * @property {Doc[]} [docs]  the game's documents; the first is the one the sheet shows. `access` is
+ *   the user's level: 3 writes (the default), 1 and 2 read, with 0 they can't see it
  * @property {string} [system]  the sheet's plugin, default "system"
  * @property {string | null} [token]  the token the sheet was opened for
  * @property {string} [lang]
@@ -25,6 +26,10 @@ const TABLE = "https://table.example";
  * @property {{id: string, version?: string, title?: string, files: Record<string, unknown>}[] | null} [packs]
  *   the content packs of the game, with their files by path: bytes (a `Uint8Array`) or what JSON
  *   holds. null: a table from before Taflor 1.8, which has no packs and doesn't say so
+ * @property {{type: string, subtype: string, title?: string}[] | null} [creatable]  for a system
+ *   whose manifest has the permission `documents`: the subtypes the user may create, so the sheet
+ *   gets `sheet.docs`. Without it the sheet has its own documents only
+ * @property {boolean} [gm]  with `creatable`: whether the user is a game master, default true
  */
 
 /**
@@ -44,7 +49,7 @@ const TABLE = "https://table.example";
  * ends it.
  * @param {SheetTableOptions} [options]
  */
-export function fakeSheetTable({ docs = [], system = "system", token = null, lang = "en", theme = { skin: "", tokens: {} }, roll = null, packs = [] } = {}) {
+export function fakeSheetTable({ docs = [], system = "system", token = null, lang = "en", theme = { skin: "", tokens: {} }, roll = null, packs = [], creatable = null, gm = true } = {}) {
   const table = fakeWindow(TABLE);
   const page = fakeWindow("null");
   /** @type {Map<string, Doc>} */
@@ -63,15 +68,23 @@ export function fakeSheetTable({ docs = [], system = "system", token = null, lan
   const answer = (message) => {
     if (message.type === "doc.subscribe") {
       const { ids, parent, ...place } = message.query;
-      const found = [...stored.values()].filter((doc) => (!ids || ids.includes(doc.id)) && (parent === undefined || doc.parent === parent) &&
+      const found = [...stored.values()].filter((doc) => visible(doc) && (!ids || ids.includes(doc.id)) && (parent === undefined || doc.parent === parent) &&
         Object.entries(place).every(([key, value]) => doc[key] === value));
       return { type: "doc.subscribed", docs: found, cursor: null };
     }
     if (message.type === "roll" && roll) return { type: "dice.rolled", ...roll(message) };
+    if (message.type === "doc.create") {
+      if (!creatable?.some((item) => item.type === message.doc.type && item.subtype === message.doc.subtype)) return refused("doc.forbidden", "the user may not create this");
+      if (message.doc.parent && !visible(stored.get(message.doc.parent))) return refused("object.unknown", "unknown document");
+      const created = /** @type {Doc} */ ({ id: crypto.randomUUID(), parent: null, revision: 1, access: 3, ...structuredClone(message.doc) });
+      stored.set(created.id, created);
+      return { type: "doc.upserted", doc: created };
+    }
     const doc = stored.get(message.id);
-    if (message.type.startsWith("doc.") && !doc) return refused("object.unknown", "unknown document");
+    if (message.type.startsWith("doc.") && !visible(doc)) return refused("object.unknown", "unknown document");
     if (message.type === "doc.get") return { type: "doc.got", doc };
     if (message.type === "doc.update") {
+      if (doc && (doc.access ?? 3) < 3) return refused("doc.forbidden", "the user may not change this");
       if (message.base !== doc?.revision) return refused("doc.conflict", "the document changed meanwhile");
       const next = { name: doc?.name, data: structuredClone(doc?.data) };
       for (const operation of message.patch) applyOperation(next, operation);
@@ -132,6 +145,7 @@ export function fakeSheetTable({ docs = [], system = "system", token = null, lan
       const body = /** @type {BodyInit} */ (file instanceof Uint8Array ? file : JSON.stringify(file));
       return new Response(body, { headers: { "Content-Type": json ? "application/json; charset=utf-8" : "application/octet-stream" } });
     }),
+    documents: creatable && { gm, creatable: creatable.map((item) => ({ ...item, title: item.title ?? item.subtype })) },
     sync,
     capabilities: () => new Set(["dice", "docs"]),
     context: () => ({ lang, theme }),
@@ -191,6 +205,11 @@ function fakeWindow(origin) {
       setImmediate(() => [...listeners].forEach((fn) => fn(event)));
     },
   };
+}
+
+/** Whether the user can read the document. @param {Doc | undefined} doc */
+function visible(doc) {
+  return !!doc && (doc.access ?? 3) > 0;
 }
 
 /** @param {string} code @param {string} message */

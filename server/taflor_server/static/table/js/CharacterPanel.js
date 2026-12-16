@@ -594,6 +594,7 @@ export class CharacterPanel {
         origins: target.origins,
         plugin: target.plugin,
         content: target.sandboxed && protocol.plugins ? contentPacks(protocol.plugins(), target.plugin) : null,
+        documents: this._documents(target),
         sync: protocol.sync ?? null,
         capabilities: protocol.capabilities,
         context: protocol.context,
@@ -608,6 +609,18 @@ export class CharacterPanel {
         if (this._frames.get(frame) === known) known.channel?.hello();
       }).catch(() => {});
     });
+  }
+
+  /**
+   * The other documents of the system for a frame: only for a sheet of the game's system whose
+   * manifest has the permission `documents` (§7.14), which the server marks in the lock.
+   * @param {SheetTarget} target
+   */
+  _documents(target) {
+    const protocol = /** @type {PanelProtocol} */ (this.protocol);
+    const system = target.sandboxed && target.plugin ? target.plugin : null;
+    if (!system || !protocol.plugins?.().some((entry) => entry.id === system && entry.frames_url && entry.documents === true)) return null;
+    return { gm: protocol.isGm?.() ?? false, creatable: protocol.creatable?.(system) ?? [] };
   }
 
   /**
@@ -724,6 +737,9 @@ const FRAME_SANDBOX = "allow-scripts allow-forms allow-popups";
  * @property {() => {lang: string, theme: {skin: string, tokens: Record<string, string>}}} context
  * @property {() => import("./types.js").PluginLockEntry[]} [plugins]  the page's plugin lock, for
  *   the content packs of the system's sheets
+ * @property {(system: string) => {type: string, subtype: string, title: string}[]} [creatable]  the
+ *   subtypes of the system the user may create
+ * @property {() => boolean} [isGm]  whether the user is a game master of the table
  * @property {(tokenId: string) => Record<string, any> | null | undefined} [tokenData]  a token's
  *   confirmed object shape
  * @property {(ref: SourceRef) => void} [onOpen]  open the sheet of a document embedded in the

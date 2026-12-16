@@ -19,6 +19,11 @@
       "name": "network",
       "description": "Fetch from origins outside the table's host (the manifest's csp connect-src, T3 only).",
       "since": "1.0.0"
+    },
+    {
+      "name": "documents",
+      "description": "For a game system: its sheets list, read, change and create every document of the system, within the user's own rights (the sheet protocol's cap 'docs', since Taflor 1.8).",
+      "since": "1.0.0"
     }
   ]
 }
