@@ -323,6 +323,8 @@ export class SyncClient extends Emitter {
    * @returns {Promise<Record<string, any>>}
    */
   request(message, { request, timeout = REQUEST_TIMEOUT_MS, readOnly = false } = {}) {
+    // Only this client knows a tag it made up: the caller couldn't end such a subscription.
+    const ownSubscription = request === undefined && message.type === "doc.subscribe";
     if (request === undefined) {
       this._requestCounter += 1;
       request = `q${this._requestCounter}`;
@@ -332,7 +334,11 @@ export class SyncClient extends Emitter {
       return Promise.reject(new Error("not sent"));
     }
     return new Promise((resolve, reject) => {
-      const timer = window.setTimeout(() => done(null, new Error("no answer")), timeout);
+      const timer = window.setTimeout(() => {
+        // The server may have got it all the same, and a socket holds only so many.
+        if (ownSubscription) this._transmit({ type: "doc.unsubscribe", request: tag });
+        done(null, new Error("no answer"));
+      }, timeout);
       /**
        * @param {Record<string, any> | null} answer
        * @param {Error} [error]

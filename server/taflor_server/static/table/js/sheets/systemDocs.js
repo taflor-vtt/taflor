@@ -65,7 +65,8 @@ function tooMany() {
   return new SheetRefusal(ERROR.rateLimited, "too many requests of this sheet, slow down");
 }
 
-function closed() {
+/** The refusal for a page that reloaded or closed meanwhile; nobody reads it. */
+export function closed() {
   return new SheetRefusal(ERROR.internalError, "the page is gone");
 }
 
@@ -296,8 +297,9 @@ export class SystemDocs {
    * @param {Record<string, unknown>[]} patch
    */
   async update(id, base, patch) {
+    const page = this._page;
     await this._require(id);
-    await this.pace.turn("write");
+    await this._writeTurn(page);
     const reply = await this._ask({ type: "doc.update", id, base, patch });
     if (reply.type !== "doc.upserted") throw refusal(reply);
     return reply.doc;
@@ -310,18 +312,29 @@ export class SystemDocs {
   async create(doc) {
     if (!hasOnly(doc, ["type", "subtype", "name", "data", "parent"])) throw invalid("doc");
     const { type, subtype, name, data = {}, parent } = doc;
+    const page = this._page;
     if (!isType(type) || !isType(subtype)) throw invalid("doc");
     if (typeof name !== "string" || !name || name.length > NAME_MAX || !isPlainObject(data)) throw invalid("doc");
     if (parent !== undefined) {
       if (!isDocId(parent)) throw invalid("doc");
       await this._require(parent);
+      if (page !== this._page) throw closed();
     }
     this.pace.create();
-    await this.pace.turn("write");
+    await this._writeTurn(page);
     const reply = await this._ask({ type: "doc.create", doc: { system: this.system, type, subtype, name, data, ...(parent !== undefined ? { parent } : {}) } });
     if (reply.type !== "doc.upserted") throw refusal(reply);
     this._own.add(String(reply.doc?.id));
     return reply.doc;
+  }
+
+  /**
+   * Wait for a write's turn, or refuse it when the page that asked for it is gone.
+   * @param {number} page
+   */
+  async _writeTurn(page) {
+    if (page === this._page) await this.pace.turn("write");
+    if (page !== this._page) throw closed();
   }
 
   /**

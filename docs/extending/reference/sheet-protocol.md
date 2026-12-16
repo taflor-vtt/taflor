@@ -121,9 +121,11 @@ admin sees it at install:
 "permissions": [{"name": "documents", "reason": "The GM board shows and changes all characters"}]
 ```
 
-`sheet.docs` is then `{gm, creatable}`. Without the permission and on an older table it is null, and
-`sheet.list` and `sheet.create` are refused as `capability.missing` at once. Keep the rest of the
-sheet working in that case.
+A manifest with this permission needs Taflor 1.8. Taflor 1.7 doesn't know the name and refuses the
+plugin as invalid, so a version of the system for older tables has to leave it out.
+
+`sheet.docs` is then `{gm, creatable}`. Without the permission it is null, and `sheet.list` and
+`sheet.create` are refused as `capability.missing` at once.
 
 ```js
 if (sheet.docs) {
@@ -140,7 +142,7 @@ if (sheet.docs) {
 
 - `sheet.list(query, {fields, follow})` reads to the end of the list. `query` has a `type` and, if
   wanted, `subtypes` (up to 10), `ids` (up to 200) and `parent`. `fields` cuts `data` to the parts the
-  page needs, which keeps a list of large characters small. The table adds the system itself.
+  page needs. The table cuts it, so the server still sends it the whole documents. The table adds the system itself.
 - With `follow` the list's documents count as the page's own for [`refresh`](#refresh): it comes for a
   changed, a new and a removed one, with their ids in `docs`. A page follows up to 4 queries, where
   each subtype is one.
@@ -157,9 +159,11 @@ change who may see it. State documents can't be listed or created this way. A do
 exist, one the user can't read and one of another system are all refused as `object.unknown`, and a
 list leaves them out.
 
-A page gets 5 reads and 5 writes a second. Faster requests wait, up to 20 of them, and `rate.limited`
-comes beyond that and beyond 60 new documents a minute. So change many documents one after the other,
-with `await`.
+For these documents a page gets 5 reads and 5 writes a second. Faster requests wait, up to 20 of them,
+and `rate.limited` comes beyond that and beyond 60 new documents a minute. So change many documents one
+after the other, with `await`. The sheet's own document, the ones embedded in it and the state documents
+don't count here. Only the server's limits apply to them, 10 changes and 10 reads a second for everything
+the user's table sends.
 
 !!! warning "Never put a document's text into the page as HTML"
 

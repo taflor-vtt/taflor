@@ -1753,10 +1753,12 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
       the same answer, `object.unknown` with the same text. `doc.list` leaves them out.
     - Nothing of the user's rights is kept: `doc.get`, `doc.update` and each `doc.list` are checked
       by the server when they are made, so a right taken away counts at once.
-    - The socket is the table's as well. A page gets 5 reads and 5 writes a second, 20 more requests
-      wait, and beyond that and beyond 60 new documents a minute the table refuses with
-      `rate.limited`. It follows at most 4 queries, where each subtype is one. When the page reloads
-      or its frame goes, the table drops what waits and ends the subscriptions.
+    - The socket is the table's as well. For these documents a page gets 5 reads and 5 writes a second,
+      20 more requests wait, and beyond that and beyond 60 new documents a minute the table refuses
+      with `rate.limited`. The frame's own documents (`ref`, those embedded in it and the plugin's
+      state) don't count here, and only the server's limits (§6.7) apply to them. The page follows at
+      most 4 queries, where each subtype is one. When it reloads or its frame goes, the table drops
+      what waits, also a change whose document it still checks, and ends the subscriptions.
   - `content.get {plugin, path}` (since 1.8.0, cap `content`): a file of a content pack, by the
     pack's id and the file's path inside it. The table page fetches it with the user's session, so
     a pack installed into one game (§10.5) reaches the sheets of those who may open its tables, and
