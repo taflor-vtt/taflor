@@ -25,8 +25,8 @@ file (``.install.json``), a folder or an unknown file type answer 404. A
 dev link (``source.dev``, §10.1) is served from its folder on the server,
 with ``no-cache`` so a change shows on reload, and only with DEBUG on.
 
-A text file goes out with gzip to whoever accepts it (``taflor_server.compression``). Its
-copy is made at the first request and kept in the plugin storage's ``.compressed/``
+A text file of up to 5 MB goes out with gzip to whoever accepts it
+(``taflor_server.compression``). Its copy is made at the first request and kept in the plugin storage's ``.compressed/``
 (``staging.compressed_of``), outside the install folder, whose files are verified. A dev
 link's files are sent as they are.
 
@@ -46,7 +46,7 @@ from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_safe
 from django.views.static import was_modified_since
 
-from taflor_server.compression import MIN_SIZE, accepts, gzip_copy
+from taflor_server.compression import accepts, gzip_copy, may_shrink
 from taflor_server.host import ROLE_DENIED, get_host
 from taflor_server.installs.policy import is_instance_admin
 from taflor_server.installs.staging import compressed_of, target_of
@@ -172,7 +172,7 @@ def _file(folder, path):
 def _respond(request, target, kind, *, dev, copy=None, private=False):
     """``copy`` is where the file's gzip copy belongs, None to send it as it is."""
     stat = target.stat()
-    packable = copy is not None and kind in TEXT_TYPES and stat.st_size >= MIN_SIZE
+    packable = copy is not None and kind in TEXT_TYPES and may_shrink(stat.st_size)
     packed = None
     if dev and not was_modified_since(
         request.headers.get("If-Modified-Since"), int(stat.st_mtime)

@@ -13,7 +13,10 @@ import tempfile
 
 #: Smaller files stay as they are: the packets are the same, and the header costs more.
 MIN_SIZE = 500
-LEVEL = 9
+#: Larger ones too: the request that makes the copy would wait for seconds.
+MAX_SIZE = 5 * 1024 * 1024
+#: Level 9 takes about twice as long for some files and gains next to nothing.
+LEVEL = 6
 
 
 def accepts(header, encoding):
@@ -32,6 +35,11 @@ def accepts(header, encoding):
                     return False
         return True
     return False
+
+
+def may_shrink(size):
+    """Whether a file of ``size`` bytes gets a copy."""
+    return MIN_SIZE <= size <= MAX_SIZE
 
 
 def gzip_copy(source, copy):

@@ -146,7 +146,7 @@ address of its own
 Run `manage.py collectstatic` on every deploy, as for any Django app. The bundled plugins' files
 come along through the finder above.
 
-Taflor itself sends the text files of installed plugins compressed with gzip (since 1.8). For the
+Taflor itself sends the text files of installed plugins compressed with gzip (since 1.9). For the
 static files that is up to whatever serves them, such as your web server or WhiteNoise with its
 `CompressedStaticFilesStorage`.
 

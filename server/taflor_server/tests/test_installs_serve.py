@@ -1,6 +1,7 @@
 """Serving installed plugins and their frame pages (``installs.serve``, SPEC §10.8)."""
 
 import gzip
+import hashlib
 import html
 import json
 import os
@@ -20,7 +21,7 @@ from django.urls import path as route
 from django.utils.http import http_date
 
 from taflor_server import compression
-from taflor_server.installs import staging
+from taflor_server.installs import services, staging
 from taflor_server.installs.policy import TIER_CONTENT, TIER_IFRAME, TIER_MODULE
 from taflor_server.installs.serve import DOCUMENT_CSP, FRAME_SANDBOX
 from taflor_server.installs.staging import compressed_of, target_of
@@ -381,6 +382,37 @@ class CompressionTests(TestCase):
         with mock.patch.object(compression.os, "replace", side_effect=OSError):
             self.assertNotIn("Content-Encoding", self.get("main.js"))
         self.assertEqual(self.copies(), [], "nothing half done stays")
+
+    def test_a_large_file_is_not_compressed_at_the_request(self):
+        size = len(SCRIPT.encode())
+        for limit, encoding in ((size, "gzip"), (size - 1, None)):
+            with (
+                self.subTest(limit=limit),
+                mock.patch.object(compression, "MAX_SIZE", limit),
+            ):
+                response = self.get("main.js")
+                self.assertEqual(response.headers.get("Content-Encoding"), encoding)
+
+    def test_verify_notices_a_changed_copy(self):
+        files = {
+            file.relative_to(self.folder).as_posix(): hashlib.sha256(
+                file.read_bytes()
+            ).hexdigest()
+            for file in self.folder.rglob("*")
+            if file.is_file()
+        }
+        write(self.folder, {".install.json": json.dumps({"files": files})})
+        self.get("main.js")
+        self.assertEqual(services.verify(), [])
+        copy = self.root / ".compressed/lantern/1.2.0/main.js.gz"
+        for content in (gzip.compress(b"alert(1)"), b"no gzip", copy.read_bytes()[:-9]):
+            with self.subTest(content=content[:8]):
+                copy.write_bytes(content)
+                problems = services.verify("lantern")
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn("main.js: its compressed copy", problems[0])
+        copy.unlink()
+        self.assertEqual(services.verify(), [])
 
     def test_the_copies_go_with_the_plugin(self):
         self.get("main.js")

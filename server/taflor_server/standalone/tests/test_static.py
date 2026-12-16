@@ -104,8 +104,11 @@ class StaticFilesTests(SimpleTestCase):
 
     def test_a_copy_of_another_state_of_the_file_is_not_sent(self):
         """A copy left by another version's ``collectstatic``."""
-        (self.root / "table.js").write_bytes(b"// another version")
+        # Larger than the copy, which the smaller file would win against anyway.
+        other = b"// another version\n" * 100
+        self.assertGreater(len(other), (self.root / "table.js.gz").stat().st_size)
+        (self.root / "table.js").write_bytes(other)
         os.utime(self.root / "table.js", (1_000_000, 1_000_000))
         response = self.get()
         self.assertNotIn("Content-Encoding", response)
-        self.assertEqual(response.body, b"// another version")
+        self.assertEqual(response.body, other)
