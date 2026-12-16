@@ -93,3 +93,16 @@ test("readManifest reads a folder's manifest and throws on problems", (t) => {
   const broken = folder(t, { [MANIFEST_FILE]: { ...minimal, entry: "gone.js" }, "kinds/buoy.json": {} });
   assert.throws(() => readManifest(broken), /"gone.js" is not a file of the plugin/);
 });
+
+test("two sheets for one kind are refused, as the table and the server refuse them", () => {
+  const sheet = (kind, url) => ({ kind, url });
+  const manifest = {
+    manifestVersion: 2, id: "saga", version: "1.0.0", kind: "system", title: { en: "Saga" }, description: { en: "A saga." }, license: "MPL-2.0", api: "^1.0",
+    frames: "frames/",
+    sheets: [sheet("actor", "frames/a.html"), sheet("item", "frames/i.html"), sheet("actor", "frames/b.html")],
+  };
+  assert.deepEqual(manifestProblems(manifest), [
+    "sheets[2].kind in table-plugin.json: 'actor' has a sheet already (sheets[0]): a kind opens one page, which can show each subtype in its own way",
+  ]);
+  assert.deepEqual(manifestProblems({ ...manifest, sheets: manifest.sheets.slice(0, 2) }), []);
+});

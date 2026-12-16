@@ -61,7 +61,7 @@ from taflor_server.installs.validate import frames_prefix
 from taflor_server.labels import table_labels
 from taflor_server.manage.games.links import screen_url
 from taflor_server.markup import websocket_url
-from taflor_server.models import Table, TableObject
+from taflor_server.models import Table, TableObject, localized
 from taflor_server.uploads import (
     UploadError,
     prepare_image,
@@ -777,7 +777,12 @@ def plugin_entries(lock, game):
     game's system plugin, installed for the whole instance with a ``frames``
     directory, its ``frames_url``: where the table loads its sheets from
     (§7.14). Only the system's sheets open the game's documents (§8.3), so
-    no other plugin gets one, and game plugins have no frames route."""
+    no other plugin gets one, and game plugins have no frames route.
+
+    With such a system, the installed content plugins whose ``systems`` name
+    it get ``content: {title}``, the title in the page's language: the
+    table's sheets may read their files through the table (§7.14
+    ``content.get``)."""
     entries = lock.page_entries()
     framed = {
         member.id: frames_url(member)
@@ -789,8 +794,22 @@ def plugin_entries(lock, game):
     }
     if not framed:
         return entries
+    packs = {
+        member.id: {"title": localized(member.manifest.get("title"), member.id)}
+        for member in lock.members
+        if not member.bundled
+        and member.kind == "content"
+        and any(
+            system.get("id") == game.system
+            for system in member.manifest.get("systems", ())
+        )
+    }
     return [
-        {**entry, "frames_url": framed[entry["id"]]} if entry["id"] in framed else entry
+        {
+            **entry,
+            **({"frames_url": framed[entry["id"]]} if entry["id"] in framed else {}),
+            **({"content": packs[entry["id"]]} if entry["id"] in packs else {}),
+        }
         for entry in entries
     ]
 

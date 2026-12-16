@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { connectSheet, SheetError } from "../index.js";
+import { connectSheet, fakeSheetTable, SheetError } from "../index.js";
 import { SheetChannel } from "../../server/taflor_server/static/table/js/sheets/channel.js";
 
 const TABLE = "https://table.example";
@@ -117,4 +117,107 @@ test("a hello from anyone but the parent, or naming another origin, is not taken
   const sheet = await connecting;
   assert.deepEqual(posted, [["ready", TABLE]]);
   sheet.disconnect();
+});
+
+const ITEM = "6f1c0e5a-1111-4222-8333-944455557777";
+const turn = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("the fake table: documents, patches, conflicts and rolls, over the table's own channel", async () => {
+  const table = fakeSheetTable({ docs: [{ id: ACTOR, name: "Mara", data: { hope: 2, cards: ["a"] } }], token: "tok-1", roll: ({ expression }) => ({ total: 9, expression }) });
+  const connecting = connectSheet({ window: table.window });
+  table.open();
+  const sheet = await connecting;
+  assert.deepEqual([sheet.ref, sheet.token], [ref, "tok-1"]);
+  const doc = await sheet.get(ACTOR);
+  const next = await sheet.update(ACTOR, doc.revision, [
+    { op: "replace", path: "/data/hope", value: 3 },
+    { op: "add", path: "/data/cards/-", value: "b" },
+    { op: "remove", path: "/data/cards/0" },
+  ]);
+  assert.deepEqual([next.revision, next.data], [2, { hope: 3, cards: ["b"] }]);
+  assert.deepEqual(table.doc(ACTOR).data, next.data);
+  await assert.rejects(sheet.update(ACTOR, 1, [{ op: "replace", path: "/name", value: "x" }]), { code: "doc.conflict" });
+  assert.equal((await sheet.roll("2d12")).roll.total, 9);
+  sheet.disconnect();
+  table.close();
+});
+
+test("refresh comes for other people's changes, not for the page's own", async () => {
+  const table = fakeSheetTable({ docs: [{ id: ACTOR, data: { hope: 2 } }, { id: ITEM, type: "item", parent: ACTOR }] });
+  const connecting = connectSheet({ caps: ["refresh"], window: table.window });
+  table.open();
+  const sheet = await connecting;
+  let refreshed = 0;
+  sheet.on("refresh", () => (refreshed += 1));
+  const doc = await sheet.get(ACTOR);
+  await turn(1100);
+  await sheet.update(ACTOR, doc.revision, [{ op: "replace", path: "/data/hope", value: 3 }]);
+  await turn(120);
+  assert.equal(refreshed, 0);
+  table.change(ACTOR, { hope: 4 });
+  table.change(ACTOR, { hope: 5 });
+  table.change(ITEM, { worn: true });
+  await turn(120);
+  assert.equal(refreshed, 1);
+  sheet.disconnect();
+  table.close();
+});
+
+test("content: the packs of hello, a JSON file parsed, a .bin as bytes, refusals with their codes", async () => {
+  const big = { entries: Array.from({ length: 1000 }, (_, id) => ({ id, text: "ä".repeat(500) })) };
+  const table = fakeSheetTable({
+    docs: [{ id: ACTOR }],
+    packs: [{ id: "pack", version: "1.2.0", title: "Pack", files: { "data/big.json": big, "data/a b.bin": new Uint8Array([1, 2, 3]), "data/broken.json": new Uint8Array([123]) } }],
+  });
+  const connecting = connectSheet({ window: table.window });
+  table.open();
+  const sheet = await connecting;
+  assert.deepEqual(sheet.content, [{ id: "pack", version: "1.2.0", title: "Pack" }]);
+  assert.ok(new TextEncoder().encode(JSON.stringify(big)).byteLength > 1_000_000);
+  assert.deepEqual(await sheet.getContent("pack", "data/big.json"), big);
+  assert.deepEqual([...new Uint8Array(await sheet.getContent("pack", "data/a b.bin"))], [1, 2, 3]);
+  await assert.rejects(sheet.getContent("pack", "data/broken.json"), (error) => error instanceof SheetError && error.code === "payload.invalid");
+  await assert.rejects(sheet.getContent("pack", "data/none.json"), { code: "object.unknown" });
+  await assert.rejects(sheet.getContent("other", "data/big.json"), { code: "object.unknown" });
+  await assert.rejects(sheet.getContent("pack", "../other/1.0.0/a.json"), { code: "payload.invalid" });
+  sheet.disconnect();
+  table.close();
+});
+
+test("getContent waits 120 s from the call on, whether the table loads the file or keeps it in line", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // A table that takes the requests and answers none, as for a file that stays in line.
+  const listeners = new Set();
+  const parent = { postMessage: () => {} };
+  const origin = "https://table.example";
+  const window = { parent, setTimeout, clearTimeout, addEventListener: (_type, fn) => listeners.add(fn), removeEventListener: (_type, fn) => listeners.delete(fn) };
+  const connecting = connectSheet({ window });
+  const hello = { proto: "taflor-sheet", v: 1, type: "hello", versions: [1], origin, lang: "en", theme: {}, ref: {}, caps: ["content"], content: [{ id: "pack", version: "1.0.0", title: "Pack" }] };
+  listeners.forEach((fn) => fn({ source: parent, origin, data: hello }));
+  const sheet = await connecting;
+  const codes = [];
+  const ask = (path) => sheet.getContent("pack", path).catch((error) => codes.push([path, error.code]));
+  const first = ask("a.json");
+  t.mock.timers.tick(60_000);
+  const second = ask("b.json");
+  t.mock.timers.tick(59_999);
+  await Promise.resolve();
+  assert.deepEqual(codes, []);
+  t.mock.timers.tick(1);
+  await first;
+  assert.deepEqual(codes, [["a.json", "internal.error"]]);
+  t.mock.timers.tick(60_000);
+  await second;
+  assert.deepEqual(codes, [["a.json", "internal.error"], ["b.json", "internal.error"]]);
+});
+
+test("an older table has no packs: content is null, and getContent is refused at once", async () => {
+  const table = fakeSheetTable({ docs: [{ id: ACTOR }], packs: null });
+  const connecting = connectSheet({ window: table.window });
+  table.open();
+  const sheet = await connecting;
+  assert.equal(sheet.content, null);
+  await assert.rejects(sheet.getContent("pack", "data/a.json"), { code: "capability.missing" });
+  sheet.disconnect();
+  table.close();
 });

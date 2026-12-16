@@ -420,6 +420,29 @@ class ManifestTests(Refusals):
             "labels.en in table-plugin.json: 'i18n/en.json' is no file of the plugin",
         )
 
+    def test_one_sheet_per_kind(self):
+        """The table registers one sheet per kind and refuses the plugin over a
+        second one, so the install says it first."""
+
+        def system(*sheets):
+            return plugin(
+                {"frames/a.html": "", "frames/b.html": ""},
+                kind="system",
+                api="^1.0",
+                frames="frames/",
+                sheets=[{"kind": kind, "url": url} for kind, url in sheets],
+            )
+
+        actor, item = ("actor", "frames/a.html"), ("item", "frames/a.html")
+        self.assertEqual(validate.check(system(actor, item)).kind, "system")
+        self.refused_check(
+            system(actor, item, ("actor", "frames/b.html")),
+            "sheets[2].kind in table-plugin.json: 'actor' has a sheet already "
+            "(sheets[0])",
+        )
+        # The same page twice is no better.
+        self.refused_check(system(actor, actor), "sheets[1].kind")
+
     def test_sheets_need_frames(self):
         sheet = [{"kind": "character", "url": "sheet.html"}]
         self.refused_check(

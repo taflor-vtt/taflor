@@ -143,6 +143,14 @@ The install refuses:
 
 Each refusal is one line with the file, the entry and the field.
 
+### Who can read the files { #public }
+
+The files of a plugin that is installed for the whole instance can be read without a login by
+everybody who knows their address, `/plugins/<id>/<version>/<path>`. A plugin installed into one
+game is served only to those who may open a table of that game. Content that isn't meant for the
+public therefore belongs in a plugin for one game. The sheets of the game's system can still read
+it ([Content packs](reference/sheet-protocol.md#content)).
+
 ## A complete example { #example }
 
 [Content plugin](examples/content.md) in the examples shows every file of `sea-patterns`.

@@ -490,6 +490,8 @@ export class Table {
               : null,
             capabilities: () => this.host.capabilities,
             context: () => ({ lang: this.host.i18n?.lang || "en", theme: this.sheetTheme() }),
+            // The packs of the system's sheets (§7.14) come from the page's lock.
+            plugins: () => plugins,
             // The token's object shape (§6.5), as the server confirmed it.
             tokenData: (tokenId) => this.store.confirmed.get(tokenId),
             onOpen: (ref) => this.openSheetRef(ref),

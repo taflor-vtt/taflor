@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { READY_TIMEOUT_MS, SheetChannel } from "../../static/table/js/sheets/channel.js";
+import { EVENT_INTERVAL_MS, FOLLOW_DELAY_MS, READY_TIMEOUT_MS, SETTLE_MS, SheetChannel } from "../../static/table/js/sheets/channel.js";
 
 const TABLE = "https://table.example";
 const ACTOR = "6f1c0e5a-1111-4222-8333-944455556666";
@@ -373,4 +373,189 @@ test("a page that reloads is greeted again, and answers meant for the old page a
   release();
   assert.deepEqual(await answers(), []);
   assert.deepEqual(types(), ["hello", "hello"]);
+});
+
+/**
+ * A sheet that follows its documents, whose root the page has read at revision 1. `change(doc)` is
+ * an upsert of the socket, `pass(ms)` lets time go by, `refreshes()` the reasons sent so far.
+ */
+async function following({ sync = docSync(), read = true } = {}) {
+  const made = ready(["refresh"], { sync });
+  const { win, clock, v1, answers, posted } = made;
+  if (read) {
+    v1("doc.get", { id: "first", doc: ACTOR });
+    await answers();
+  }
+  const pass = async (ms) => {
+    clock.now += ms;
+    win.run(ms);
+    await answers();
+  };
+  await pass(FOLLOW_DELAY_MS);
+  const queries = () => sync.sent.filter((message) => message.type === "doc.subscribe").map((message) => message.query);
+  const refreshes = () => posted.filter((entry) => entry.message.type === "refresh").map((entry) => entry.message.reason);
+  const change = (id, revision, fields = {}) => sync.emit({ type: "doc.upserted", doc: { id, parent: null, revision, ...fields } });
+  return { ...made, sync, pass, queries, refreshes, change };
+}
+
+test("a page that wants refresh gets its documents subscribed, the shown one too, after its own first reads", async () => {
+  const sync = docSync();
+  const { win, answers } = ready(["refresh"], { sync });
+  win.run(FOLLOW_DELAY_MS - 1);
+  await answers();
+  assert.deepEqual(sync.sent, []);
+  win.run(FOLLOW_DELAY_MS);
+  await answers();
+  assert.deepEqual(sync.sent.map((message) => message.query), [{ ids: [ACTOR] }, { parent: ACTOR }, { system: "sys", type: "plugin-state" }]);
+  // Without refresh in caps, or without documents at the table, nothing is subscribed.
+  for (const [caps, capabilities] of [[["theme"], ["docs"]], [["refresh"], ["dice"]]]) {
+    const other = ready(caps, { sync: docSync(), capabilities });
+    other.win.run(FOLLOW_DELAY_MS);
+    await other.answers();
+    assert.deepEqual(other.sync.sent, []);
+  }
+});
+
+test("refresh for a change of the shown document, an embedded one and the plugin's state; none for a stranger's", async () => {
+  const { pass, refreshes, change, sync } = await following();
+  const step = async () => {
+    await pass(SETTLE_MS);
+    await pass(EVENT_INTERVAL_MS);
+    return refreshes().length;
+  };
+  change(FOREIGN, 9);
+  assert.equal(await step(), 0);
+  change(ACTOR, 2);
+  assert.equal(await step(), 1);
+  change(ITEM, 2, { parent: ACTOR });
+  assert.equal(await step(), 2);
+  change(STATE, 2, { system: "sys", type: "plugin-state" });
+  assert.equal(await step(), 3);
+  // A new item, and one that is gone.
+  change(FOREIGN, 1, { parent: ACTOR, type: "item" });
+  assert.equal(await step(), 4);
+  sync.emit({ type: "doc.deleted", id: FOREIGN });
+  assert.equal(await step(), 5);
+  sync.emit({ type: "doc.deleted", id: FOREIGN });
+  assert.equal(await step(), 5);
+  assert.deepEqual(new Set(refreshes()), new Set(["document"]));
+});
+
+test("changes that come together are one refresh, later ones at most one per interval", async () => {
+  const { pass, refreshes, change } = await following();
+  change(ACTOR, 2);
+  change(ACTOR, 3);
+  change(ITEM, 2, { parent: ACTOR });
+  assert.equal(refreshes().length, 0);
+  await pass(SETTLE_MS);
+  assert.equal(refreshes().length, 1);
+  change(ACTOR, 4);
+  await pass(SETTLE_MS);
+  change(ACTOR, 5);
+  await pass(SETTLE_MS);
+  assert.equal(refreshes().length, 1);
+  await pass(EVENT_INTERVAL_MS);
+  assert.equal(refreshes().length, 2);
+});
+
+test("no refresh for the page's own write, though the socket tells everybody of it; the next change counts", async () => {
+  const { pass, refreshes, change, v1, answers } = await following();
+  v1("doc.update", { id: "w", doc: ACTOR, base: 1, patch: [{ op: "replace", path: "/data/hope", value: 3 }] });
+  // SyncClient emits the answer to its listeners before the request's promise settles.
+  change(ACTOR, 2);
+  await answers();
+  await pass(SETTLE_MS);
+  await pass(EVENT_INTERVAL_MS);
+  assert.deepEqual(refreshes(), []);
+  change(ACTOR, 3);
+  await pass(SETTLE_MS);
+  assert.deepEqual(refreshes(), ["document"]);
+});
+
+test("a page that read the new state while a refresh waited doesn't get it", async () => {
+  const sync = docSync();
+  const made = await following({ sync });
+  const { pass, refreshes, change, v1, answers, channel } = made;
+  channel.refresh("token");
+  assert.deepEqual(refreshes(), ["token"]);
+  change(ACTOR, 2);
+  await pass(SETTLE_MS);
+  // The page reads again on the token's refresh, and gets revision 2 already.
+  const request = sync.request;
+  sync.request = async (message, options) => ({ ...(await request(message, options)), doc: { id: ACTOR, parent: null, revision: 2 } });
+  v1("doc.get", { id: "again", doc: ACTOR });
+  await answers();
+  await pass(EVENT_INTERVAL_MS);
+  assert.deepEqual(refreshes(), ["token"]);
+});
+
+test("a change between the page's first read and the subscription isn't missed", async () => {
+  const sync = fakeSync((message) => (message.type === "doc.subscribe" && message.query.ids
+    ? { type: "doc.subscribed", docs: [{ id: ACTOR, parent: null, revision: 2 }], cursor: null }
+    : message.type === "doc.subscribe" ? { type: "doc.subscribed", docs: [], cursor: null } : { type: "doc.got", doc: { id: ACTOR, parent: null, revision: 1 } }));
+  const { pass, refreshes } = await following({ sync });
+  await pass(SETTLE_MS);
+  assert.deepEqual(refreshes(), ["document"]);
+  // A page that has read nothing yet needs no news of what was there before.
+  const fresh = await following({ sync: fakeSync(() => ({ type: "doc.subscribed", docs: [{ id: ACTOR, parent: null, revision: 2 }], cursor: null })), read: false });
+  await fresh.pass(SETTLE_MS);
+  assert.deepEqual(fresh.refreshes(), []);
+});
+
+test("somebody else's read of a newer state on the same socket counts: the server doesn't send it twice", async () => {
+  const { pass, refreshes, sync } = await following();
+  // The characters drawer subscribed and got the actor at a revision this sheet hasn't seen.
+  sync.emit({ type: "doc.subscribed", request: "q99", docs: [{ id: ACTOR, parent: null, revision: 5 }], cursor: null });
+  await pass(SETTLE_MS);
+  assert.deepEqual(refreshes(), ["document"]);
+});
+
+test("after a reconnect the subscriptions are made again, and the page reads once more", async () => {
+  const { pass, refreshes, queries, sync, change, channel } = await following();
+  assert.equal(queries().length, 3);
+  sync.emit({ type: "state" });
+  await pass(0);
+  assert.equal(queries().length, 6);
+  assert.deepEqual(refreshes(), ["reconnect"]);
+  change(ACTOR, 2);
+  await pass(EVENT_INTERVAL_MS);
+  assert.deepEqual(refreshes(), ["reconnect", "document"]);
+  // Only the new connection's subscriptions are ended.
+  channel.dispose();
+  assert.equal(sync.sent.filter((message) => message.type === "doc.unsubscribe").length, 3);
+});
+
+test("a refused or lost subscription is tried again, and only that one", async () => {
+  let refuse = true;
+  const sync = fakeSync((message) => (refuse && message.type === "doc.subscribe" && message.query.ids ? { type: "error", code: "rate.limited", message: "slow down" } : { type: "doc.subscribed", docs: [], cursor: null }));
+  const { pass, queries, win } = await following({ sync, read: false });
+  assert.equal(queries().length, 3);
+  refuse = false;
+  await pass(2000);
+  assert.deepEqual(queries().slice(3), [{ ids: [ACTOR] }]);
+  const before = queries().length;
+  win.run();
+  await pass(60_000);
+  assert.equal(queries().length, before);
+});
+
+test("a page that reloads keeps hearing of changes, also right after it has read", async () => {
+  const { pass, refreshes, change, channel, v1, answers, queries } = await following();
+  channel.hello();
+  v1("ready", { caps: ["refresh"] });
+  v1("doc.get", { id: "new", doc: ACTOR });
+  await answers();
+  change(ACTOR, 2);
+  await pass(SETTLE_MS);
+  assert.deepEqual(refreshes(), ["document"]);
+  await pass(FOLLOW_DELAY_MS);
+  assert.equal(queries().length, 3);
+});
+
+test("a frame that is gone is followed no more", async () => {
+  const { channel, pass, refreshes, change } = await following();
+  change(ACTOR, 2);
+  channel.dispose();
+  await pass(SETTLE_MS);
+  assert.deepEqual(refreshes(), []);
 });

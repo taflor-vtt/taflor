@@ -14,6 +14,7 @@ from unittest import mock
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import translation
 from taflor_protocol import validator
 
 from taflor_server import bundled, dice_spec, importmap, locks, views
@@ -282,6 +283,45 @@ class SheetProtocolPageConfigTests(TestCase):
         response = self.get(self.gm)
         self.assertNotIn("docs", page_config(response)["host"])
         self.assertNotContains(response, "data-table-characters")
+
+    def test_content_packs_of_the_games_system_are_marked(self):
+        """``content`` (§3.5): the installed content plugins whose ``systems``
+        name the game's system, with the title in the page's language."""
+        system = {"frames": "frames/"}
+
+        def member(plugin_id, kind="content", scope=locks.SCOPE_GAME, **manifest):
+            return locks.Member(
+                id=plugin_id, version="1.0.0", kind=kind, manifest=manifest, scope=scope
+            )
+
+        saga = [{"id": "saga", "version": "^9.0"}]
+        members = (
+            member("saga", "system", locks.SCOPE_INSTANCE, **system),
+            member("ours", systems=saga, title={"en": "Ours", "de": "Unseres"}),
+            member("shared", scope=locks.SCOPE_INSTANCE, systems=saga),
+            member("foreign", systems=[{"id": "other"}], title={"en": "Foreign"}),
+            member("anyone", title={"en": "Names no system"}),
+            member("empty", systems=[]),
+            member("bundled", scope=None, systems=saga),
+            member("code", "client", systems=saga),
+            member("look", "skin", systems=saga),
+        )
+        lock = SimpleNamespace(
+            members=members,
+            page_entries=lambda: [{"id": item.id} for item in members],
+        )
+
+        def marked(system):
+            entries = views.plugin_entries(lock, SimpleNamespace(system=system))
+            return {e["id"]: e["content"]["title"] for e in entries if "content" in e}
+
+        self.assertEqual(marked("saga"), {"ours": "Ours", "shared": "shared"})
+        with translation.override("de"):
+            self.assertEqual(marked("saga")["ours"], "Unseres")
+        # Only the sheets of a system with frames read packs.
+        for system in ("other", "standard", ""):
+            with self.subTest(system=system):
+                self.assertEqual(marked(system), {})
 
     def test_only_the_games_system_gets_a_frames_url(self):
         """A client plugin, or another system, that declares an ``actor``

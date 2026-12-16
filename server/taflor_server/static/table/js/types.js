@@ -470,10 +470,11 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * installed plugin's entry has its `scope` ("instance" or "game", §10.5) and the URL of its
  * folder (`base`, ending in "/"); a bundled plugin's has neither. An installed instance plugin
  * with frame pages has its folder on the frames route too (`frames_url`), where its manifest's
- * `sheets` are.
+ * `sheets` are. A content plugin made for the game's system has `content`, with its title in the
+ * page's language: the system's sheets may read its files (`sheets/content.js`).
  * @typedef {{id: string, version: string, url: string | null, integrity: string | null,
  *   settings: Record<string, any>, scope?: "instance" | "game", base?: string,
- *   asset_version?: string, frames_url?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
+ *   asset_version?: string, frames_url?: string, content?: {title: string}, manifest?: {kind: "content" | "skin" | "client" | "system",
  *   requires?: {id: string, version: string, type?: "plugin" | "server-extension"}[], contributes?: Record<string, any>,
  *   performance?: Record<string, any>[], styles?: string[],
  *   labels?: Record<string, string>, entry?: string,

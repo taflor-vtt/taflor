@@ -24,11 +24,25 @@
  * const { roll } = await sheet.roll(`2d6${cool < 0 ? "-" : "+"}${Math.abs(cool)}`, { label: "Act under pressure" });
  * ```
  *
+ * A system's sheet can read the files of the content packs made for its system that the game has
+ * switched on (since Taflor 1.8). `sheet.content` lists them, null on an older table:
+ *
+ * ```js
+ * for (const pack of sheet.content ?? []) {
+ *   const catalogue = await sheet.getContent(pack.id, "data/catalogue.json");
+ * }
+ * ```
+ *
  * A refused request rejects with a `SheetError` (`code`, `message`, the codes of §6.3).
  */
 
 const PROTO = "taflor-sheet";
 const VERSION = 1;
+/**
+ * How long `getContent` waits (ms): a large file takes its time on a slow line. It counts from the
+ * call, and so does the time in line: the table loads two files at a time for a page.
+ */
+const CONTENT_TIMEOUT = 120000;
 
 /** A refusal the table answered a request with. */
 export class SheetError extends Error {
@@ -46,6 +60,7 @@ export class SheetError extends Error {
 /**
  * @typedef {{provider: string, kind: string, id: string}} SourceRef
  * @typedef {{skin: string, tokens: Record<string, string>}} Theme
+ * @typedef {{id: string, version: string, title: string}} ContentPack
  */
 
 /**
@@ -56,8 +71,11 @@ export class SheetError extends Error {
  * @property {string} lang
  * @property {Theme} theme
  * @property {string} origin  the table's origin
+ * @property {ContentPack[] | null} content  the content packs the page may read with
+ *   `getContent`, possibly none; null when the table can't hand over any (before Taflor 1.8)
  * @property {(type: string, payload?: Record<string, unknown>) => Promise<Record<string, any>>} request
- *   a request (`roll.request`, `doc.get`, `doc.update`): resolves with the `<type>.result`
+ *   a request (`roll.request`, `doc.get`, `doc.update`, `content.get`): resolves with the
+ *   `<type>.result`
  * @property {(type: string, payload?: Record<string, unknown>) => void} send  an event
  *   (`key`, `notice`, `portrait`, `resize`, `open`)
  * @property {(type: string, handler: (message: Record<string, any>) => void) => () => void} on
@@ -67,6 +85,8 @@ export class SheetError extends Error {
  * @property {(id: string) => Promise<Record<string, any>>} get  `doc.get`: the document
  * @property {(id: string, base: number, patch: Record<string, unknown>[]) => Promise<Record<string, any>>} update
  *   `doc.update`: the document after the patch
+ * @property {(plugin: string, path: string) => Promise<any>} getContent  `content.get`: a file of
+ *   the pack `plugin` by its path inside it, a `.json` file parsed, a `.bin` file as `ArrayBuffer`
  * @property {() => void} disconnect  stop listening
  */
 
@@ -93,6 +113,25 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
      */
     const post = (type, payload) => {
       if (sheet) parent.postMessage({ ...payload, proto: PROTO, v: VERSION, type }, sheet.origin);
+    };
+
+    /**
+     * @param {string} type
+     * @param {Record<string, unknown>} payload
+     * @param {number} wait  how long for (ms)
+     * @returns {Promise<Record<string, any>>}
+     */
+    const ask = (type, payload, wait) => {
+      counter += 1;
+      const id = `r${counter}`;
+      return new Promise((resolveRequest, reject) => {
+        const timer = win.setTimeout(() => {
+          pending.delete(id);
+          reject(new SheetError("internal.error", "the table did not answer"));
+        }, wait);
+        pending.set(id, { resolve: resolveRequest, reject, timer });
+        post(type, { ...payload, id });
+      });
     };
 
     /** @param {MessageEvent} event */
@@ -133,17 +172,9 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         lang: hello.lang,
         theme: hello.theme,
         origin: hello.origin,
+        content: Array.isArray(hello.caps) && hello.caps.includes("content") && Array.isArray(hello.content) ? hello.content : null,
         request(type, payload = {}) {
-          counter += 1;
-          const id = `r${counter}`;
-          return new Promise((resolveRequest, reject) => {
-            const timer = win.setTimeout(() => {
-              pending.delete(id);
-              reject(new SheetError("internal.error", "the table did not answer"));
-            }, timeout);
-            pending.set(id, { resolve: resolveRequest, reject, timer });
-            post(type, { ...payload, id });
-          });
+          return ask(type, payload, timeout);
         },
         send(type, payload = {}) {
           post(type, payload);
@@ -169,6 +200,17 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         },
         async update(id, base, patch) {
           return (await made.request("doc.update", { doc: id, base, patch })).doc;
+        },
+        async getContent(plugin, path) {
+          // An older table ignores the request: say so now instead of waiting for nothing.
+          if (!made.content) throw new SheetError("capability.missing", "the table has no content packs for this sheet");
+          const { data } = await ask("content.get", { plugin, path }, Math.max(timeout, CONTENT_TIMEOUT));
+          if (!/\.json$/i.test(path)) return data;
+          try {
+            return JSON.parse(new TextDecoder().decode(data));
+          } catch {
+            throw new SheetError("payload.invalid", `${path} of ${plugin} is no JSON`);
+          }
         },
         disconnect() {
           win.removeEventListener("message", listen);

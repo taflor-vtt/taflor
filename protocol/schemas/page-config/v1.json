@@ -412,6 +412,13 @@
           "type": "string",
           "pattern": "/$"
         },
+        "content": {
+          "description": "Optional (since 1.8.0): an installed content plugin whose 'systems' name the game's system, when that system has a frames_url. The system's sheets read its files through the table (SPEC §7.14, content.get). 'title' is the plugin's title in the page's language.",
+          "type": "object",
+          "required": ["title"],
+          "additionalProperties": false,
+          "properties": {"title": {"type": "string", "minLength": 1}}
+        },
         "manifest": {
           "description": "The plugin's manifest fields of the same names (manifest/v2.json, SPEC §7.3).",
           "type": "object",

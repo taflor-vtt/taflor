@@ -832,7 +832,23 @@ def _path_problems(manifest, files, frames):
                 % {"path": repr(manifest["frames"])},
             )
         )
+    first = {}
     for index, sheet in enumerate(sheets):
+        if sheet["kind"] in first:
+            # The table registers one sheet per kind, and refuses the whole plugin
+            # over a second one.
+            errors.append(
+                _field(
+                    f"sheets[{index}].kind",
+                    where,
+                    _(
+                        "%(kind)s has a sheet already (sheets[%(first)d]): a kind opens "
+                        "one page, which can show each subtype in its own way"
+                    )
+                    % {"kind": repr(sheet["kind"]), "first": first[sheet["kind"]]},
+                )
+            )
+        first.setdefault(sheet["kind"], index)
         page = sheet["url"].split("?", 1)[0].split("#", 1)[0]
         if frames is not None:
             need(f"sheets[{index}].url", page, {"html"}, inside=True)

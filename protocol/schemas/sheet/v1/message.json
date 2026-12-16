@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/sheet/v1/message.json",
   "title": "Sheet and panel protocol v1 (postMessage)",
-  "description": "SPEC §7.14. Every message carries the envelope {proto: 'taflor-sheet', v: 1, id?, re?, type, ...payload}. 'id' and 're' pair requests with responses; messages without a matching 're' are events. The page's requests (roll.request, doc.get, doc.update) carry 'id'; the table answers each with '<type>.result' carrying 're' and the result, or with 'error' {re, code, message} using the codes of SPEC §6.3. Payload fields sit next to the envelope fields. Origin and event.source checks are the receiver's job, not the schema's.",
+  "description": "SPEC §7.14. Every message carries the envelope {proto: 'taflor-sheet', v: 1, id?, re?, type, ...payload}. 'id' and 're' pair requests with responses; messages without a matching 're' are events. The page's requests (roll.request, doc.get, doc.update, and content.get since Taflor 1.8) carry 'id'; the table answers each with '<type>.result' carrying 're' and the result, or with 'error' {re, code, message} using the codes of SPEC §6.3. Payload fields sit next to the envelope fields. Origin and event.source checks are the receiver's job, not the schema's.",
   "type": "object",
   "required": ["proto", "v", "type"],
   "properties": {
@@ -25,6 +25,14 @@
       "required": ["re", "doc"],
       "properties": {"doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"}}
     },
+    "contentResult": {
+      "required": ["re", "plugin", "path", "data"],
+      "properties": {
+        "plugin": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+        "path": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"},
+        "data": {"description": "The file's bytes as an ArrayBuffer, transferred to the page (not JSON, so this schema can't check it)."}
+      }
+    },
     "error": {
       "required": ["re", "code", "message"],
       "properties": {
@@ -34,7 +42,7 @@
     },
     "tableToPage": {
       "description": "Messages the table sends to the frame.",
-      "properties": {"type": {"enum": ["hello", "auth", "refresh", "token.changed", "theme", "close", "roll.request.result", "doc.get.result", "doc.update.result", "error"]}},
+      "properties": {"type": {"enum": ["hello", "auth", "refresh", "token.changed", "theme", "close", "roll.request.result", "doc.get.result", "doc.update.result", "content.get.result", "error"]}},
       "allOf": [
         {"if": {"properties": {"type": {"const": "hello"}}}, "then": {"$ref": "#/$defs/hello"}},
         {"if": {"properties": {"type": {"const": "auth"}}}, "then": {"$ref": "#/$defs/auth"}},
@@ -44,12 +52,13 @@
         {"if": {"properties": {"type": {"const": "roll.request.result"}}}, "then": {"$ref": "#/$defs/rollRequestResult"}},
         {"if": {"properties": {"type": {"const": "doc.get.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
         {"if": {"properties": {"type": {"const": "doc.update.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
+        {"if": {"properties": {"type": {"const": "content.get.result"}}}, "then": {"$ref": "#/$defs/contentResult"}},
         {"if": {"properties": {"type": {"const": "error"}}}, "then": {"$ref": "#/$defs/error"}}
       ]
     },
     "pageToTable": {
       "description": "Messages the frame sends to the table.",
-      "properties": {"type": {"enum": ["ready", "key", "notice", "portrait", "roll.request", "resize", "open", "doc.get", "doc.update"]}},
+      "properties": {"type": {"enum": ["ready", "key", "notice", "portrait", "roll.request", "resize", "open", "doc.get", "doc.update", "content.get"]}},
       "allOf": [
         {"if": {"properties": {"type": {"const": "ready"}}}, "then": {"$ref": "#/$defs/ready"}},
         {"if": {"properties": {"type": {"const": "key"}}}, "then": {"$ref": "#/$defs/key"}},
@@ -59,7 +68,8 @@
         {"if": {"properties": {"type": {"const": "resize"}}}, "then": {"$ref": "#/$defs/resize"}},
         {"if": {"properties": {"type": {"const": "open"}}}, "then": {"$ref": "#/$defs/open"}},
         {"if": {"properties": {"type": {"const": "doc.get"}}}, "then": {"$ref": "#/$defs/docGet"}},
-        {"if": {"properties": {"type": {"const": "doc.update"}}}, "then": {"$ref": "#/$defs/docUpdate"}}
+        {"if": {"properties": {"type": {"const": "doc.update"}}}, "then": {"$ref": "#/$defs/docUpdate"}},
+        {"if": {"properties": {"type": {"const": "content.get"}}}, "then": {"$ref": "#/$defs/contentGet"}}
       ]
     },
     "ref": {
@@ -82,7 +92,26 @@
           }
         },
         "ref": {"$ref": "#/$defs/ref"},
-        "token": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId", "description": "Optional: the token a token-keyed frame was opened for (SPEC §7.14). A roll.request may name it as the token the dice land on."}
+        "token": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId", "description": "Optional: the token a token-keyed frame was opened for (SPEC §7.14). A roll.request may name it as the token the dice land on."},
+        "caps": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true,
+          "description": "Optional (since Taflor 1.8): the requests the table answers for this frame beyond roll.request, doc.get and doc.update. 'content' stands for content.get. A page ignores names it doesn't know."
+        },
+        "content": {
+          "type": "array",
+          "description": "With 'content' in caps (since Taflor 1.8): the installed content plugins the game has switched on whose 'systems' name the game's system, the packs content.get reads from. Only a sheet of the game's system gets them.",
+          "items": {
+            "type": "object",
+            "required": ["id", "version", "title"],
+            "properties": {
+              "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+              "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"},
+              "title": {"type": "string", "description": "The pack's title in the page's language."}
+            }
+          }
+        }
       }
     },
     "auth": {
@@ -91,7 +120,7 @@
     },
     "refresh": {
       "required": ["reason"],
-      "properties": {"reason": {"type": "string", "description": "What changed, e.g. 'health'. Informational: a page reloads what it mirrors whatever the reason. Sent when a mirrored key of the frame's ref changes, and for a frame opened for a token when that token's data outside data.ext changes (SPEC §7.14). After ready with 'refresh' in caps the table sends only this message, not the legacy table-panel-refresh as well."}}
+      "properties": {"reason": {"type": "string", "description": "What changed, e.g. 'health'. Informational: a page reloads what it mirrors whatever the reason. Sent when a mirrored key of the frame's ref changes, for a frame opened for a token when that token's data outside data.ext changes, and since Taflor 1.8 when a document the page may read with doc.get changed ('document') or may have while the table was offline ('reconnect') (SPEC §7.14). After ready with 'refresh' in caps the table sends only this message, not the legacy table-panel-refresh as well."}}
     },
     "tokenChanged": {
       "required": ["id", "patch"],
@@ -175,6 +204,13 @@
         "doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "The document to change."},
         "base": {"type": "integer", "minimum": 0},
         "patch": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/jsonPatch"}
+      }
+    },
+    "contentGet": {
+      "required": ["id", "plugin", "path"],
+      "properties": {
+        "plugin": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId", "description": "The id of a pack of hello.content."},
+        "path": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath", "description": "A .json or .bin file inside the pack, relative to its folder. The table also refuses segments that start with a dot and the characters '%', '?' and '#'."}
       }
     }
   }
