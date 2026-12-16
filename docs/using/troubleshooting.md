@@ -18,6 +18,10 @@ The status in the bar shows *Connection lost – reconnecting…* while the tabl
 again, which it does by itself. Changes you make meanwhile wait and go out when the connection is
 back, and the bar says *Not connected – your changes will be sent on reconnect*.
 
+A line can also die without the browser noticing, for example when a router goes away. The table finds
+out by itself (since Taflor 1.9), usually within 40 seconds, and connects again. Changes you made in
+those seconds may be missing afterwards, so look at them again.
+
 If the status stays like that, check your own internet connection, then reload the page. The
 list *At the table* ([The table](the-table.md#presence)) shows each person's connection quality,
 so you can see whether one person has a problem or everyone has.

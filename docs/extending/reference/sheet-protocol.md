@@ -64,8 +64,8 @@ A refusal is `error {re, code, message}`. `connectSheet` turns it into a rejecte
   plain numbers, so the page adds what it reads from its document.
 - `sheet.roll` waits up to 150 seconds (since Taflor 1.9, before that 15), since the dice may have
   fallen although the answer is late, for example while the table draws its first 3D dice on a slow
-  computer. The table itself gives up after 120 seconds, or at once when its connection closes, and
-  the sheet gets `internal.error`. The roll may still have happened then, so send the user to the
+  computer. The table itself gives up after 120 seconds, at once when its connection closes, or
+  within about 40 seconds when the connection is dead, and the sheet gets `internal.error`. The roll may still have happened then, so send the user to the
   table's dice log instead of rolling again on your own.
 - All other requests wait 15 seconds, or as long as `connectSheet({ timeout })` says, and
   `getContent` [longer](#content).

@@ -55,8 +55,8 @@ const VERSION = 1;
  *   the table loads two files at a time for a page.
  * - `roll.request`: the dice may have fallen although the answer is late, for example while the
  *   table's page is busy with its first 3D dice. The table itself gives up after 120 s (since
- *   Taflor 1.9), or at once when its connection closes, and says so. The page waits longer than
- *   that, so it hears what became of the roll.
+ *   Taflor 1.9), or when its connection is lost, and says so. The page waits longer than that, so
+ *   it hears what became of the roll.
  */
 const WAIT_AT_LEAST = new Map([["content.get", 120000], ["roll.request", 150000]]);
 

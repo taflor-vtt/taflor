@@ -55,8 +55,8 @@ export const EVENT_INTERVAL_MS = 250;
 export const FOLLOW_DELAY_MS = 1000;
 /**
  * How long a sheet's roll waits for the server. The server answers every roll, with the dice or a
- * refusal, and a closed connection ends the wait at once. So a late answer only means that
- * something is busy, such as this page with its first 3D dice, and the roll may have happened.
+ * refusal, and a lost connection ends the wait early. So a late answer only means that something
+ * is busy, such as this page with its first 3D dice, and the roll may have happened.
  * `taflor-sheet.js` waits a little longer than this.
  */
 export const ROLL_TIMEOUT_MS = 120_000;

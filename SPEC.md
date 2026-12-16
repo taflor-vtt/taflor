@@ -847,6 +847,7 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 - Documents (§5.5): `object.unknown` answers an id of a document that doesn't exist, one the user can't read and one of another game alike, so none of them can be told from the others. `doc.forbidden` answers a write to a document the user may read but not write, a create the user may not make, and a `doc.access` from anyone but the GM. The server checks the role before it looks an id up, so a `doc.access` from anyone but the GM gets `doc.forbidden` and a viewer's write gets `role.viewer` whatever the id names.
 - `object.unknown` answers both an id that names no object and one hidden from the sender (by the GM or by fog): a player MUST NOT be able to tell them apart, so there is no "hidden" code. A code is lower case: `<area>` matches `[a-z][a-z0-9-]*`, `<reason>` `[a-z][a-z0-9_-]*`.
 - Close codes: **4403** no (more) access, the client shows why and does not reconnect; **4426** protocol mismatch, the client reloads. 4400-4499 are reserved for the core.
+- A connection can die without a close. The client pings with `presence.ping {t, rtt}` every 15 s (a hidden tab every minute), and since 1.9.0 also when a request that may wait longer has had no answer for 15 s. The server answers with `presence.pong {t}`, except a ping within 5 s of the last one it answered, which it drops. A client therefore waits until 5 s after the last `presence.pong` before it pings again. Any message is a sign of life. When none comes within 20 s of a ping, and none waits to be read, the client SHOULD treat the connection as closed: the requests that wait end, and it connects again. It SHOULD NOT hang up earlier, since a server whose process is busy can't answer either.
 - A malformed or failing message MUST NOT close the socket: the server answers with an error and continues.
 
 ### 6.4 `state`
@@ -1727,8 +1728,9 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     can't roll in another actor's name, and `token` MUST be the token of `hello`. The server
     checks both again, and `context.taflor` is the server's. The server answers every `roll` while
     the connection stands, without a limit in time, so the dice may have fallen although the answer
-    is late. Since 1.9.0 the table waits 120 s for it, and refuses at once with `internal.error`
-    when its connection closes. A page SHOULD wait longer than that before it gives up
+    is late. Since 1.9.0 the table waits 120 s for it. It refuses with `internal.error` at once
+    when its connection closes, and within about 40 s when the connection is dead (§6.3). A page
+    SHOULD wait longer than 120 s before it gives up
   - `resize {height}` (the content height in CSS pixels; the table may cap the frame)
   - `open {ref}`: ask to open another sheet; only for documents embedded in the frame's `ref`
     (an actor's items), else ignored
