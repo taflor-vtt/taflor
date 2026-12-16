@@ -48,7 +48,8 @@ class SetupTestCase(TestCase):
         self.addCleanup(shutil.rmtree, self.data, ignore_errors=True)
         middleware = list(settings.MIDDLEWARE)
         middleware.insert(
-            middleware.index("whitenoise.middleware.WhiteNoiseMiddleware") + 1,
+            middleware.index("taflor_server.standalone.static.StaticFilesMiddleware")
+            + 1,
             SETUP_MIDDLEWARE,
         )
         overrides = override_settings(
@@ -110,7 +111,10 @@ class MiddlewareTests(SetupTestCase):
         middleware = standalone.MIDDLEWARE
         self.assertEqual(
             middleware[
-                middleware.index("whitenoise.middleware.WhiteNoiseMiddleware") + 1
+                middleware.index(
+                    "taflor_server.standalone.static.StaticFilesMiddleware"
+                )
+                + 1
             ],
             SETUP_MIDDLEWARE,
         )

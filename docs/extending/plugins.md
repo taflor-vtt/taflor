@@ -239,7 +239,7 @@ npx esbuild main.js --bundle --format=esm --outfile=dist/main.js \
   bundle would have registries and classes of its own. The same holds for `@plugin/*`, the
   entries of plugins you require.
 - Leave out `--minify`. Readable code gives readable stack traces in the GM's error reports, and
-  the web server usually compresses the file anyway.
+  Taflor sends the file compressed anyway.
 - Point the manifest's `entry` at the bundle (`"entry": "dist/main.js"`) and ship the `.map` next
   to it. Shipping the sources too is up to you.
 - The bundle lives in another folder than the sources, so `import.meta.url` changes its base. Use

@@ -1,5 +1,6 @@
 """Serving installed plugins and their frame pages (``installs.serve``, SPEC §10.8)."""
 
+import gzip
 import html
 import json
 import os
@@ -9,7 +10,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from unittest import skipUnless
+from unittest import mock, skipUnless
 
 from asgiref.sync import sync_to_async
 from django.http import HttpResponse
@@ -18,9 +19,11 @@ from django.urls import include, reverse
 from django.urls import path as route
 from django.utils.http import http_date
 
+from taflor_server import compression
+from taflor_server.installs import staging
 from taflor_server.installs.policy import TIER_CONTENT, TIER_IFRAME, TIER_MODULE
 from taflor_server.installs.serve import DOCUMENT_CSP, FRAME_SANDBOX
-from taflor_server.installs.staging import target_of
+from taflor_server.installs.staging import compressed_of, target_of
 from taflor_server.models import PluginRecord
 from taflor_server.responses import StreamingFileResponse
 from taflor_server.tests.asgi import asgi_request
@@ -257,6 +260,179 @@ class ServeTests(TestCase):
                 wsgi.close()
                 self.assertEqual(answer.headers, dict(wsgi.items()))
                 self.assertEqual(answer.headers["Content-Length"], str(len(expected)))
+
+
+SCRIPT = "export const move = (name) => `The move ${name}`;\n" * 60
+
+
+class CompressionTests(TestCase):
+    """The text files go out with gzip, from one copy per file (``compression``)."""
+
+    def setUp(self):
+        create_table_world(self)
+        self.data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(override_settings(TABLE_DATA_DIR=self.data))
+        self.root = self.data / "plugins"
+        self.folder = target_of(self.root, "lantern", "1.2.0")
+        write(
+            self.folder,
+            {
+                "main.js": SCRIPT,
+                "small.js": "export default {};",
+                "art/lamp.svg": f"<svg xmlns='http://www.w3.org/2000/svg'>{' ' * 900}</svg>",
+                "art/lamp.png": "png" * 900,
+                "frames/sheet.js": SCRIPT,
+            },
+        )
+        self.record = PluginRecord.objects.create(
+            sha256=HASH,
+            plugin_id="lantern",
+            version="1.2.0",
+            kind="client",
+            tier=TIER_MODULE,
+            manifest={"id": "lantern", "frames": "frames/"},
+            source={"type": "zip"},
+        )
+
+    def get(self, path, accept="gzip, deflate, br, zstd", route="plugins", **headers):
+        if accept is not None:
+            headers["Accept-Encoding"] = accept
+        return self.client.get(f"/{route}/lantern/1.2.0/{path}", headers=headers)
+
+    def copies(self):
+        folder = self.root / ".compressed"
+        return sorted(
+            file.relative_to(folder).as_posix()
+            for file in folder.rglob("*")
+            if file.is_file()
+        )
+
+    def test_only_the_encoding_the_length_and_vary_differ(self):
+        for prefix, path in (
+            ("plugins", "main.js"),
+            ("plugins", "art/lamp.svg"),
+            ("plugin-frames", "frames/sheet.js"),
+        ):
+            with self.subTest(path=path):
+                plain = self.get(path, accept=None, route=prefix)
+                packed = self.get(path, route=prefix)
+                body = b"".join(packed.streaming_content)
+                content = (self.folder / path).read_bytes()
+                self.assertEqual(b"".join(plain.streaming_content), content)
+                self.assertEqual(gzip.decompress(body), content)
+                self.assertLess(len(body), len(content) / 2)
+                self.assertEqual(plain["Content-Length"], str(len(content)))
+                self.assertEqual(
+                    dict(packed.items()),
+                    {
+                        **dict(plain.items()),
+                        "Content-Encoding": "gzip",
+                        "Content-Length": str(len(body)),
+                    },
+                )
+                self.assertNotIn("Content-Encoding", plain)
+                self.assertIn("Accept-Encoding", plain["Vary"])
+                self.assertIn("immutable", packed["Cache-Control"])
+                self.assertNotIn("ETag", packed)
+
+    def test_what_stays_as_it_is(self):
+        for path, accept in (
+            ("main.js", "gzip;q=0"),
+            ("main.js", "br, *"),
+            ("main.js", "identity"),
+            ("art/lamp.png", "gzip"),
+            ("small.js", "gzip"),
+        ):
+            with self.subTest(path=path, accept=accept):
+                response = self.get(path, accept=accept)
+                self.assertNotIn("Content-Encoding", response)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    (self.folder / path).read_bytes(),
+                )
+        self.assertNotIn("Accept-Encoding", self.get("art/lamp.png")["Vary"])
+        self.assertEqual(self.copies(), [])
+
+    def test_one_copy_per_file_outside_the_install_folder(self):
+        before = sorted(self.folder.rglob("*"))
+        with mock.patch.object(
+            compression.gzip, "GzipFile", wraps=gzip.GzipFile
+        ) as packing:
+            for _ in range(3):
+                self.assertEqual(self.get("main.js")["Content-Encoding"], "gzip")
+        self.assertEqual(packing.call_count, 1)
+        self.assertEqual(self.copies(), ["lantern/1.2.0/main.js.gz"])
+        # ``taflor plugin verify`` hashes every file of the folder.
+        self.assertEqual(sorted(self.folder.rglob("*")), before)
+        # Another state of the file, as after a restored backup, has another copy.
+        (self.folder / "main.js").write_text(SCRIPT + "// new")
+        os.utime(self.folder / "main.js", (1, 1))
+        body = b"".join(self.get("main.js").streaming_content)
+        self.assertTrue(gzip.decompress(body).endswith(b"// new"))
+        self.assertEqual(self.copies(), ["lantern/1.2.0/main.js.gz"])
+
+    def test_without_a_place_for_the_copy_the_file_goes_out_as_it_is(self):
+        (self.root / ".compressed").write_text("no folder")
+        response = self.get("main.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Content-Encoding", response)
+        self.assertEqual(b"".join(response.streaming_content), SCRIPT.encode())
+        (self.root / ".compressed").unlink()
+        with mock.patch.object(compression.os, "replace", side_effect=OSError):
+            self.assertNotIn("Content-Encoding", self.get("main.js"))
+        self.assertEqual(self.copies(), [], "nothing half done stays")
+
+    def test_the_copies_go_with_the_plugin(self):
+        self.get("main.js")
+        staging.uninstall(self.root, "lantern", "1.2.0")
+        self.assertFalse(compressed_of(self.root, "lantern", "1.2.0").exists())
+
+    def test_the_copies_are_no_files_of_the_routes(self):
+        self.get("main.js")
+        for path in (
+            "/plugins/lantern/1.2.0/main.js.gz",
+            "/plugins/.compressed/lantern",
+        ):
+            self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_a_games_plugin_stays_private(self):
+        write(
+            target_of(self.root, "maps", "1.0.0", self.game.key), {"moves.json": SCRIPT}
+        )
+        PluginRecord.objects.create(
+            sha256=HASH,
+            plugin_id="maps",
+            version="1.0.0",
+            kind="content",
+            tier=TIER_CONTENT,
+            game=self.game,
+        )
+        path = f"/plugins/g/{self.game.key}/maps/1.0.0/moves.json"
+        headers = {"Accept-Encoding": "gzip"}
+        self.client.force_login(self.player)
+        response = self.client.get(path, headers=headers)
+        self.assertEqual(response["Content-Encoding"], "gzip")
+        self.assertIn("private", response["Cache-Control"])
+        self.assertIn("Accept-Encoding", response["Vary"])
+        self.assertEqual(self.copies(), [f"g/{self.game.key}/maps/1.0.0/moves.json.gz"])
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(path, headers=headers).status_code, 404)
+
+    @override_settings(DEBUG=True)
+    def test_a_dev_links_files_stay_as_they_are(self):
+        self.record.source = {"type": "folder", "path": str(self.folder), "dev": True}
+        self.record.save()
+        self.assertNotIn("Content-Encoding", self.get("main.js"))
+        self.assertEqual(self.copies(), [])
+
+    async def test_asgi_streams_the_copy(self):
+        answer = await asgi_request(
+            "/plugin-frames/lantern/1.2.0/frames/sheet.js",
+            extra=[("Accept-Encoding", "gzip")],
+        )
+        self.assertEqual(gzip.decompress(answer.body), SCRIPT.encode())
+        self.assertEqual(answer.headers["Content-Length"], str(len(answer.body)))
+        self.assertEqual(answer.iterator_warnings, [])
 
 
 class GameScopedTests(TestCase):

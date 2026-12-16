@@ -2300,6 +2300,20 @@ confirmed again (SAS3 L-C12).
 
 Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins. A host's own plugins (`TABLE_HOST_PLUGIN_DIRS`, §2.3) are served the same way, from the host's directories, and `bundle-plugins.mjs --plugins <directory>` builds their bundles.
 
+**Compression** (since 1.8.0).
+- The text files of installed plugins (JavaScript, CSS, HTML, JSON, SVG, glTF, Markdown and text
+  from 500 bytes on) go out with gzip to a client that accepts it. The other headers are the same
+  for both forms, and `Vary` names `Accept-Encoding`. The files of a dev link go out as they are.
+- Each file is compressed once, at its first request. The copies are kept in `.compressed/` of the
+  plugin storage, outside the install folders, so `taflor plugin verify` and a game's quota don't
+  count them. They go with the plugin, and MAY be deleted at any time. A file whose copy can't be
+  written goes out as it is.
+- In the standalone host `collectstatic` writes the copies of the static files. A file and its copy
+  have different ETags, and a range is one of the form the client gets. Another host serves its
+  static files itself and decides about their compression.
+- Pages and API answers MUST NOT be compressed by the server: they can hold a secret next to
+  something a person sent, and the length would tell about the secret (BREACH).
+
 **Plugin bundles.**
 - The release job bundles each bundled code plugin with a pinned esbuild
   (`scripts/bundle/`, `npm ci --ignore-scripts --prefix scripts/bundle`, then

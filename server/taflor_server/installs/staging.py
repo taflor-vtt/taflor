@@ -19,6 +19,8 @@ file system:
   what is left there from installs that never finished.
 - ``verify`` hashes an installed plugin's files again and compares them
   with its ``.install.json``.
+- ``uninstall`` removes the folder, and with it the gzip copies of its files
+  that serving keeps in ``<root>/.compressed/`` (``compressed_of``).
 
 ``.install.json`` records the plugin, its tier and source, the archive's
 sha256 and whether it was verified, every file's sha256, who installed it
@@ -42,6 +44,7 @@ from pathlib import Path
 from django.utils import timezone
 
 STAGING_DIR = ".staging"
+COMPRESSED_DIR = ".compressed"
 GAMES_DIR = "g"
 INSTALL_FILE = ".install.json"
 INSTALL_FORMAT = 1
@@ -121,6 +124,13 @@ def target_of(root, plugin_id, version, game=None):
     return root / GAMES_DIR / game / plugin_id / version
 
 
+def compressed_of(root, plugin_id, version, game=None):
+    """Where the gzip copies of the files of ``plugin_id@version`` are kept
+    (``installs.serve``): the install folder's path below ``<root>/.compressed/``. They can
+    be deleted at any time and are made again."""
+    return target_of(Path(root) / COMPRESSED_DIR, plugin_id, version, game)
+
+
 def commit(root, staged, *, game=None):
     """Move ``staged`` to its install folder (``target_of``) and make it
     read-only; the folder. ``StagingError`` when that version is installed
@@ -179,8 +189,10 @@ def sweep(root, *, keep, before):
 
 def uninstall(root, plugin_id, version, game=None):
     """Remove the installed folder of ``plugin_id@version`` (``target_of``), read-only
-    folders included. Nothing happens when it isn't there."""
+    folders included, and the copies of its files. Nothing happens when it isn't there."""
     _remove(target_of(root, plugin_id, version, game))
+    # A request may be writing one right now.
+    shutil.rmtree(compressed_of(root, plugin_id, version, game), ignore_errors=True)
 
 
 def verify(folder):

@@ -146,6 +146,10 @@ address of its own
 Run `manage.py collectstatic` on every deploy, as for any Django app. The bundled plugins' files
 come along through the finder above.
 
+Taflor itself sends the text files of installed plugins compressed with gzip (since 1.8). For the
+static files that is up to whatever serves them, such as your web server or WhiteNoise with its
+`CompressedStaticFilesStorage`.
+
 Uploads from the table go to `MEDIA_ROOT` and are read at `MEDIA_URL`. Serve them as you serve
 your other uploads, with a web server or a storage service. Taflor checks every upload, and you
 should still serve them with a policy that runs no script, as the standalone server does:
