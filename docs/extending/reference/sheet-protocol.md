@@ -26,10 +26,13 @@ same protocol once the host turns it on ([Sheets and rolls](../../integrating/sh
 
 ## The handshake { #handshake }
 
-1. When the frame has loaded, the table sends `hello {versions, origin, lang, theme, ref, token?}`.
+1. When the frame has loaded, the table sends
+   `hello {versions, origin, lang, theme, ref, token?, caps?, content?}`.
    `ref` is what the sheet shows, `{provider, kind, id}`, for a document
    `{provider: "docs", kind: "actor", id: <document id>}`. `token` is the token the sheet was
-   opened for, if any.
+   opened for, if any. `caps` and `content` are there since Taflor 1.8 and only for the sheets of the
+   game's system: `caps: ["content"]` says that the table answers `content.get`, and `content` lists
+   the [content packs](#content) of the game.
 2. The page answers `ready {caps}`, the events of the table it handles: `refresh`,
    `token.changed` and `theme`.
 3. A page that doesn't answer within 10 seconds is shown as it is, without the protocol.
@@ -43,6 +46,7 @@ The page takes messages only from `window.parent` and from the origin that `hell
 |---|---|---|
 | `doc.get` | `doc` (the document's id) | `doc.get.result {doc}` |
 | `doc.update` | `doc`, `base`, `patch` | `doc.update.result {doc}` |
+| `content.get` | `plugin`, `path` | `content.get.result {plugin, path, data}`, `data` the file as an `ArrayBuffer` ([Content packs](#content)) |
 | `roll.request` | `spec`, `label`, `actorRef`, `description?`, `token?`, `context?` | `roll.request.result {roll}`, the `dice.rolled` the table got |
 
 A refusal is `error {re, code, message}`. `connectSheet` turns it into a rejected promise with a
@@ -56,13 +60,61 @@ A refusal is `error {re, code, message}`. `connectSheet` turns it into a rejecte
   of `hello`. The table rolls through its socket with the game's dice. `spec` is an expression with
   plain numbers, so the page adds what it reads from its document.
 
+## Content packs { #content }
+
+Since Taflor 1.8 a sheet can read the files of a [content plugin](../content-plugins.md) made for its
+system, such as a catalogue of spells. The sheets of the game's system get the content plugins that
+are installed, switched on in the game and name the system in `systems`:
+
+```js
+for (const pack of sheet.content ?? []) {
+  const catalogue = await sheet.getContent(pack.id, "data/catalogue.json");
+}
+```
+
+`sheet.content` is a list of `{id, version, title}`, with the title in the language of the page. It
+is empty when the game has no such pack, and null on a table before Taflor 1.8, where `getContent`
+is refused as `capability.missing` at once. The list is the one of the page load, so a pack
+switched on later shows up after a reload of the table.
+
+The table page fetches the file with the session of the user and hands it to the sheet. A pack that
+is installed into one game can therefore be read by the sheets of that game, although the sheet
+itself has no session and gets no answer for such a file.
+
+`getContent` returns a `.json` file parsed and a `.bin` file as an `ArrayBuffer`. A packed catalogue
+is smaller on the way: name the gzip file `.bin`, as `.gz` isn't an allowed file type, and unpack it
+in the sheet:
+
+```js
+const bytes = await sheet.getContent(pack.id, "data/catalogue.bin");
+const unpacked = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+const catalogue = await new Response(unpacked).json();
+```
+
+| code | when |
+|---|---|
+| `object.unknown` | the pack isn't in `sheet.content`, or it has no such file |
+| `payload.invalid` | the path isn't a `.json` or `.bin` file inside the pack. Refused are `..` and every other segment that starts with a dot, absolute paths, backslashes, `%`, `?` and `#`. `getContent` also uses it for a `.json` file that can't be parsed |
+| `payload.too_large` | the file is larger than 8 MiB |
+| `rate.limited` | more than 100 requests of the sheet are waiting already |
+| `capability.missing` | the table has no packs for this sheet |
+| `internal.error` | the file couldn't be fetched, for example without a connection or because of a redirect, or `getContent` waited 120 seconds |
+
+The table loads two files at a time for a sheet, and further requests wait in order. `getContent`
+gives up with `internal.error` after 120 seconds, counted from the call, so the time in line counts.
+Put a catalogue into a few larger files rather than into hundreds of small ones. Downloads end when
+the sheet is closed or reloads.
+
+A sheet runs in a sandbox, but it can send what it reads to another server. Whoever installs a
+private pack should trust the system whose sheets read it.
+
 ## Events { #events }
 
 From the table:
 
 | event | when |
 |---|---|
-| `refresh {reason}` | the sheet should read its document again. For a sheet opened for a token: on every change of the token's data outside `data.ext`, at most every 250 ms |
+| `refresh {reason}` | the sheet should read its document again, see [below](#refresh). At most every 250 ms |
 | `token.changed {id, patch}` | the token's fields changed |
 | `theme {skin, tokens}` | the skin changed. `tokens` holds the skin's `--table-*` custom properties |
 | `close` | the panel closes |
@@ -76,6 +128,24 @@ From the page:
 | `portrait {actorRef, name, imageUrl}` | shows the name and picture in the panel's portrait card, only for the sheet's own actor and only with an `http` or `https` picture URL |
 | `resize {height}` | nothing: the frame fills the panel |
 | `open {ref}` | opens another sheet, only for a document embedded in the sheet's own |
+
+### When `refresh` comes { #refresh }
+
+Since Taflor 1.8 a sheet that lists `refresh` hears of every change of the documents it can read: its
+own, the ones embedded in it and the state documents of its plugin. It doesn't matter whether it was
+opened from a token or from the *Characters* drawer. Before 1.8 only a sheet opened for a token
+got `refresh`, for the token's data, which of the document includes little more than the health.
+
+- `reason` is `document` for such a change, `token` for the token's data and `reconnect` after the
+  table lost its connection. The page reads its document again whatever the reason.
+- Changes that come together are one `refresh`.
+- The page's own `doc.update` brings none, because the answer has the new document already. Only a
+  write that changes the sheet's token, such as its health, still comes back as `token`.
+- The first second after `ready` is no gap: a change the page's first read didn't have is reported
+  afterwards.
+
+A `refresh` can come while the viewer types. Redraw the fields, but leave the one with the focus
+alone.
 
 ## The frame { #frame }
 

@@ -183,8 +183,39 @@ the schema goes under `/data`. A new character is called "Character (new)", afte
 
 `sheet.update` takes a JSON Patch and the revision it is based on. A change based on an old
 revision is refused with `doc.conflict`, and the sheet says so and reads the character again. The
-table sends `refresh` when the token's data changes, and the sheet reads the character again then
-too. The table's skin reaches the page as `--table-*` custom properties, in `hello` and in `theme`.
+table sends `refresh` when somebody else changes the character (since Taflor 1.8, before that only
+when the token's data changed), and the sheet reads it again then too
+([When `refresh` comes](reference/sheet-protocol.md#refresh)). The table's skin reaches the page as `--table-*` custom properties, in `hello` and in `theme`.
+
+A kind of document has one sheet. Two entries in `sheets` with the same `kind` are refused at
+install, as the table would refuse the plugin. A page for several subtypes looks at the `subtype` of
+its document and shows each in its own way.
+
+### Rules content in a plugin of its own { #content-packs }
+
+Catalogues such as spells, weapons or monsters can live in a [content plugin](content-plugins.md)
+next to the system. It names the system in `systems`, holds its data as JSON files, and needs no
+`contributes` for them:
+
+```json
+{
+  "manifestVersion": 2,
+  "id": "saga-content",
+  "version": "1.0.0",
+  "kind": "content",
+  "title": {"en": "Saga: spells"},
+  "description": {"en": "The spells of Saga."},
+  "license": "CC0-1.0",
+  "systems": [{"id": "saga-system"}],
+  "requires": [{"id": "saga-system", "version": "^1.0"}]
+}
+```
+
+Since Taflor 1.8 the system's sheets find the packs of their game in `sheet.content` and read the
+files with `sheet.getContent(id, path)` ([Content packs](reference/sheet-protocol.md#content)).
+`systems` decides which sheets get the pack. A version range there is information only, while one
+in `requires` keeps the pack from being switched on with another version. The sheet should work
+without a pack as well, because a game may have none.
 
 ## Migrations { #migrations }
 

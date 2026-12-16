@@ -9384,6 +9384,15 @@ msgstr "sheets brauchen einen Frames-Ordner"
 msgid "%(path)s holds no file of the plugin"
 msgstr "%(path)s enthält keine Datei des Plugins"
 
+#: installs/validate.py:845
+#, python-format
+msgid ""
+"%(kind)s has a sheet already (sheets[%(first)d]): a kind opens one page, "
+"which can show each subtype in its own way"
+msgstr ""
+"%(kind)s hat schon einen Bogen (sheets[%(first)d]): Für jede Art gibt es eine "
+"Seite, die jeden Untertyp auf eigene Weise zeigen kann"
+
 #: installs/validate.py:838
 #, python-format
 msgid "a %(tier)s plugin (tier %(label)s) may name no CSP origins"

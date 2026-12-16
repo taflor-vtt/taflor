@@ -131,6 +131,13 @@ export function manifestProblems(manifest, { dir } = {}) {
       problems.push(`contributes.${registry}.data in ${MANIFEST_FILE}: ${registry} takes no data file, its defs come from the plugin's code only`);
     }
   }
+  /** @type {Map<string, number>} */
+  const kinds = new Map();
+  for (const [index, { kind }] of (/** @type {Record<string, any>} */ (manifest).sheets ?? []).entries()) {
+    const first = kinds.get(kind);
+    if (first === undefined) kinds.set(kind, index);
+    else problems.push(`sheets[${index}].kind in ${MANIFEST_FILE}: '${kind}' has a sheet already (sheets[${first}]): a kind opens one page, which can show each subtype in its own way`);
+  }
   if (dir === undefined || problems.length) return problems;
   const root = resolve(dir);
   for (const [where, path, schema] of namedFiles(/** @type {Record<string, any>} */ (manifest))) {

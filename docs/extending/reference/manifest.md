@@ -60,7 +60,7 @@ not leave it.
 | `messages` | no | list | the plugin's own socket messages, `{name, mode, to?, roles, schema, rate?}`: `mode` `relay` or `query`, `to` `all`, `gm` or `others`, `schema` the path of the payload's JSON Schema, `rate` such as `"5/s"` or `"30/m"` |
 | `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}` |
 | `csp` | no | origins by directive | extra origins: `frame-src` from T2, and `connect-src`, `img-src`, `media-src` and `font-src` for T3 only. `https` origins, `http` only for `localhost`, `127.0.0.1` and `[::1]`. No wildcards, paths or keywords |
-| `sheets` | no | list | sheet pages, `{kind, url, origins?}`: `kind` the kind of document, `url` inside `frames` with `{ref}` for the sheet's source ([Systems](../systems.md#sheets)) |
+| `sheets` | no | list | sheet pages, `{kind, url, origins?}`: `kind` the kind of document, `url` inside `frames` with `{ref}` for the sheet's source. Each kind at most once ([Systems](../systems.md#sheets)) |
 | `frames` | with own sheets | path | the folder of the frame pages, such as `"frames/"`. Its files are served only on the frames path. Makes the plugin at least T2 |
 | `types` | no | object | document types for `system`, `{type: {subtype: {schema, schemaVersion, playerCreatable?, title?, initialData?, token?}}}`. A `client` plugin may declare `plugin-state` subtypes for its own state ([Systems](../systems.md#types)) |
 | `dice` | no | object | the declarative dice, `system` only ([Dice notation](dice-notation.md)) |

@@ -1,6 +1,11 @@
 // @ts-check
 import { ERROR } from "../errorCodes.js";
 import { sameSource } from "../objectSource.js";
+import { ContentQueue, readContent } from "./content.js";
+import { SheetRefusal } from "./refusal.js";
+
+export { contentPacks } from "./content.js";
+export { SheetRefusal } from "./refusal.js";
 
 /**
  * The table's side of the sheet and panel protocol v1 (SPEC §7.14) for one frame: the handshake,
@@ -21,8 +26,14 @@ import { sameSource } from "../objectSource.js";
  *   for the frame's set (`DocSet`): the document it shows, the documents embedded in it and the
  *   `plugin-state` documents of its plugin. Any other id is refused here, and the server never
  *   hears of it.
+ * - `content.get` reads a file of a content pack of `hello.content` (`content.js`). Only the
+ *   sheets of the game's system get packs; `hello.caps` names `content` where they do. A page
+ *   downloads two files at a time, and its downloads end when it reloads or the frame closes.
  * - `refresh` (throttled), `token.changed` and `theme` go only to a page that listed them in
  *   `ready`. `close` goes to every ready page.
+ * - A page that listed `refresh` hears of every change of its set's documents: the channel
+ *   subscribes to them and compares their revisions with those the page has (`DocSet`), so the
+ *   page's own writes bring none.
  */
 
 /** @typedef {import("../types.js").SourceRef} SourceRef */
@@ -33,6 +44,20 @@ export const VERSION = 1;
 export const READY_TIMEOUT_MS = 10_000;
 /** At most one `refresh` and one `token.changed` per frame in this time; more are merged. */
 export const EVENT_INTERVAL_MS = 250;
+/**
+ * The subscriptions behind `refresh` start this long after `ready`: the server takes 10 document
+ * reads a second per socket, and the page's own first reads come first. What changes meanwhile
+ * isn't missed, since the subscription's answer has each document's revision.
+ */
+export const FOLLOW_DELAY_MS = 1000;
+/** A failed subscription is tried again after this long, then after twice as long each time. */
+const FOLLOW_RETRY_MS = 2000;
+const FOLLOW_RETRY_MAX_MS = 60_000;
+/**
+ * A changed document waits this long before its `refresh`: the answer to the page's own write is
+ * the page's by then, and changes that come together are one.
+ */
+export const SETTLE_MS = 50;
 /** The table → page events a page may list in `ready`. */
 const CAPS = new Set(["refresh", "token.changed", "theme"]);
 /** The sandbox of a plugin's frame: never `allow-same-origin` (§7.14, §10.8). */
@@ -130,6 +155,9 @@ function isPlainObject(value) {
  * @property {() => void} [onKey]  Escape, pressed in the page
  * @property {(portrait: {name: string, image_url: string | null}) => void} [onPortrait]
  * @property {(ref: SourceRef) => void} [onOpen]  open the sheet of an embedded document
+ * @property {import("./content.js").ContentPack[] | null} [content]  the packs of `hello.content`;
+ *   null or absent: the frame gets none and `content.get` is refused
+ * @property {typeof fetch} [fetch]  how `content.get` reads a file (the page's `fetch`)
  * @property {Window} [window]  where messages arrive (the page's window)
  * @property {() => number} [now]  the clock of the throttle (`performance.now`)
  */
@@ -157,7 +185,17 @@ export class SheetChannel {
     this._timer = 0;
     /** A refresh and a token change waiting for the end of the interval, and when the last went out. */
     this._events = { refresh: /** @type {string | null} */ (null), patch: /** @type {Record<string, unknown> | null} */ (null), last: { refresh: -Infinity, patch: -Infinity }, timer: { refresh: 0, patch: 0 } };
-    this.docs = new DocSet({ ref: options.ref, plugin: options.plugin, sync: options.sync });
+    /** The loaded page's `content.get` requests. */
+    this._files = new ContentQueue();
+    this.docs = new DocSet({
+      ref: options.ref,
+      plugin: options.plugin,
+      sync: options.sync,
+      onChange: () => this._docsChanged(),
+      onReconnect: () => this._follow({ again: true }),
+    });
+    this._followTimer = 0;
+    this._settleTimer = 0;
     this._listener = (/** @type {MessageEvent} */ event) => {
       this.receive(event);
     };
@@ -178,6 +216,10 @@ export class SheetChannel {
     this.generation += 1;
     this.state = "waiting";
     this.caps = new Set();
+    this.docs.forget();
+    this._files.close();
+    this._files = new ContentQueue();
+    this._window.clearTimeout(this._followTimer);
     this._window.clearTimeout(this._timer);
     this._timer = this._window.setTimeout(() => {
       if (this.state === "waiting") this.state = "none";
@@ -190,6 +232,10 @@ export class SheetChannel {
       theme,
       ref: this.ref,
       ...(this.token ? { token: this.token } : {}),
+      ...(this.options.content ? {
+        caps: ["content"],
+        content: this.options.content.map(({ id, version, title }) => ({ id, version, title })),
+      } : {}),
     }));
   }
 
@@ -232,6 +278,9 @@ export class SheetChannel {
       case "doc.update":
         void this._answer(data, () => this._docUpdate(data));
         break;
+      case "content.get":
+        void this._answer(data, () => this._contentGet(data));
+        break;
       default:
         break;
     }
@@ -243,6 +292,41 @@ export class SheetChannel {
     this._window.clearTimeout(this._timer);
     this.state = "ready";
     this.caps = new Set((Array.isArray(data.caps) ? data.caps : []).filter((cap) => CAPS.has(cap)));
+    if (this._follows) this._followTimer = this._window.setTimeout(() => void this._follow(), FOLLOW_DELAY_MS);
+  }
+
+  /** Whether the page hears of its documents' changes. */
+  get _follows() {
+    return this.isReady && this.caps.has("refresh") && this.options.capabilities().has("docs") && !!this.options.sync && !this.docs.isEmpty;
+  }
+
+  /**
+   * Subscribe to the documents of the frame's set, and try again later what fails (too many
+   * reads, no connection). `again`: the connection was lost, and with it the subscriptions and
+   * whatever changed meanwhile, so the page reads once more when they are back.
+   * @param {{again?: boolean, wait?: number}} [options]
+   */
+  async _follow({ again = false, wait = FOLLOW_RETRY_MS } = {}) {
+    this._window.clearTimeout(this._followTimer);
+    if (!this._follows) return;
+    const generation = this.generation;
+    const complete = await this.docs.follow();
+    if (this.generation !== generation || !this._follows) return;
+    if (complete) {
+      if (again) this.refresh("reconnect");
+      return;
+    }
+    this._window.clearTimeout(this._followTimer);
+    this._followTimer = this._window.setTimeout(() => void this._follow({ again, wait: Math.min(wait * 2, FOLLOW_RETRY_MAX_MS) }), wait);
+  }
+
+  /** A document of the set changed: `refresh` in a moment, unless the page has it by then. */
+  _docsChanged() {
+    if (this._settleTimer || !this._follows) return;
+    this._settleTimer = this._window.setTimeout(() => {
+      this._settleTimer = 0;
+      if (this._follows) this._flush("refresh");
+    }, SETTLE_MS);
   }
 
   /** @param {Record<string, any>} data */
@@ -276,7 +360,11 @@ export class SheetChannel {
       answer = sheetMessage("error", { re: data.id, code: refusal.code, message: refusal.message });
     }
     // A page that reloaded meanwhile asked nothing.
-    if (this.generation === generation && this.state === "ready") this._post(answer);
+    if (this.generation !== generation || this.state !== "ready") return;
+    // What the page has now needs no `refresh`.
+    this.docs.given(/** @type {Record<string, any>} */ (answer).doc);
+    const file = /** @type {Record<string, any>} */ (answer).data;
+    this._post(answer, file instanceof ArrayBuffer ? [file] : []);
   }
 
   /**
@@ -325,6 +413,23 @@ export class SheetChannel {
     if (reply.type !== "doc.upserted") throw unexpected(reply);
     this.docs.learn(reply.doc);
     return { doc: reply.doc };
+  }
+
+  /**
+   * A file of one of the packs of `hello.content`, as its bytes.
+   * @param {Record<string, any>} data
+   */
+  async _contentGet(data) {
+    const { plugin, path } = data;
+    const packs = this.options.content;
+    if (!packs) throw new SheetRefusal(ERROR.capabilityMissing, "the table has no content packs for this sheet");
+    const win = this._window;
+    const bytes = await this._files.run((signal) => readContent(packs, { plugin, path }, {
+      page: win.location.href,
+      fetch: this.options.fetch ?? ((url, init) => win.fetch(url, init)),
+      signal,
+    }));
+    return { plugin, path, data: bytes };
   }
 
   /**
@@ -377,6 +482,7 @@ export class SheetChannel {
   _flush(kind) {
     const events = this._events;
     if (events.timer[kind]) return;
+    if (kind === "refresh" && events.refresh === null && !this.docs.hasChanges()) return;
     const now = (this.options.now ?? (() => performance.now()))();
     const wait = events.last[kind] + EVENT_INTERVAL_MS - now;
     if (wait > 0) {
@@ -387,9 +493,10 @@ export class SheetChannel {
       return;
     }
     events.last[kind] = now;
-    if (kind === "refresh" && events.refresh !== null) {
-      this._post(sheetMessage("refresh", { reason: events.refresh }));
+    if (kind === "refresh") {
+      this._post(sheetMessage("refresh", { reason: events.refresh ?? "document" }));
       events.refresh = null;
+      this.docs.announced();
     } else if (kind === "patch" && events.patch) {
       this._post(sheetMessage("token.changed", { id: this.token, patch: events.patch }));
       events.patch = null;
@@ -409,35 +516,27 @@ export class SheetChannel {
     if (this.isReady) this._post(sheetMessage("close"));
   }
 
-  /** The frame is gone: nothing more is sent or taken, its documents are let go. */
+  /** The frame is gone: nothing more is sent or taken, its documents are let go, its downloads end. */
   dispose() {
     if (this.state === "closed") return;
     this.state = "closed";
     this._window.clearTimeout(this._timer);
+    this._window.clearTimeout(this._followTimer);
+    this._window.clearTimeout(this._settleTimer);
     this._window.clearTimeout(this._events.timer.refresh);
     this._window.clearTimeout(this._events.timer.patch);
     this._window.removeEventListener("message", this._listener);
     this.docs.dispose();
+    this._files.close();
   }
 
   /**
    * To the page: to its origin, a sandboxed one's with `"*"` (its origin is opaque).
    * @param {Record<string, unknown>} message
+   * @param {Transferable[]} [transfer]  moved to the page instead of copied
    */
-  _post(message) {
-    this.frame.contentWindow?.postMessage(message, this.options.sandboxed ? "*" : this.origin);
-  }
-}
-
-/** A refusal the table answers a page's request with (`error {re, code, message}`). */
-export class SheetRefusal extends Error {
-  /**
-   * @param {string} code
-   * @param {string} message
-   */
-  constructor(code, message) {
-    super(message);
-    this.code = code;
+  _post(message, transfer = []) {
+    this.frame.contentWindow?.postMessage(message, this.options.sandboxed ? "*" : this.origin, transfer);
   }
 }
 
@@ -488,26 +587,46 @@ function originOf(url, base) {
  * sheet's own plugin. Which documents those are the table learns from one subscription each,
  * made at the first request for any other document and kept while the frame lives; changes
  * the socket brings (`doc.upserted`, `doc.deleted`) keep the set current.
+ *
+ * For a page that wants `refresh` the set also follows its documents (`follow`): with a
+ * subscription to the document itself, since the server sends changes only to subscribers. It
+ * keeps the revision of each document the page has (`given`, or a `refresh` told it of), and a
+ * newer one is a change the page doesn't know. Any message with a document counts, because the
+ * server doesn't repeat a revision it has sent to this socket already, whoever asked for it.
  */
 export class DocSet {
   /**
-   * @param {{ref: SourceRef, plugin: string | null, sync: SheetSync | null}} options
+   * @param {{ref: SourceRef, plugin: string | null, sync: SheetSync | null,
+   *   onChange?: () => void, onReconnect?: () => void}} options
    */
-  constructor({ ref, plugin, sync }) {
+  constructor({ ref, plugin, sync, onChange, onReconnect }) {
     /** The document the frame shows, or null for a frame of another provider. */
     this.root = ref.provider === "docs" && DOC_ID_RE.test(String(ref.id)) ? String(ref.id) : null;
     this.plugin = plugin;
     this.sync = sync;
+    this._onChange = onChange;
+    this._onReconnect = onReconnect;
     /** @type {Set<string>} documents embedded in the root, at any depth */
     this.embedded = new Set();
     /** @type {Set<string>} the plugin's `plugin-state` documents */
     this.state = new Set();
+    /** Whether the page wants to hear of changes (`follow`). */
+    this._following = false;
+    /** @type {Map<string, number>} the revision of each document that the page needs no news of */
+    this._known = new Map();
+    /** @type {Map<string, number>} what changed since, by document: its revision, `Infinity` once it is gone */
+    this._changed = new Map();
     /** @type {Promise<void> | null} */
     this._loading = null;
-    /** @type {string[]} the requests of the subscriptions, for `doc.unsubscribe` */
-    this._subscriptions = [];
+    /** @type {Map<string, string>} the subscriptions, by query (as JSON): their requests, for `doc.unsubscribe` */
+    this._subscriptions = new Map();
     this._disposed = false;
     this._off = sync?.on("message", (message) => this._message(message)) ?? (() => {});
+  }
+
+  /** Whether the frame has no documents at all (a host's sheet of its own source). */
+  get isEmpty() {
+    return !this.root && !this.plugin;
   }
 
   /**
@@ -515,10 +634,14 @@ export class DocSet {
    * @param {string} id
    */
   async allows(id) {
-    if (id === this.root) return true;
-    if (this.embedded.has(id) || this.state.has(id)) return true;
+    if (this._has(id)) return true;
     await this.load();
-    return this.embedded.has(id) || this.state.has(id);
+    return this._has(id);
+  }
+
+  /** @param {string} id */
+  _has(id) {
+    return id === this.root || this.embedded.has(id) || this.state.has(id);
   }
 
   /** @param {string} id */
@@ -526,69 +649,160 @@ export class DocSet {
     return this.embedded.has(id);
   }
 
-  /** Subscribe once to the documents the set is made of. */
-  load() {
-    this._loading ??= this._subscribe();
-    return this._loading;
+  /**
+   * Subscribe to the set's documents, the one the frame shows included.
+   * @returns {Promise<boolean>} whether every subscription stands
+   */
+  async follow() {
+    this._following = true;
+    // A load under way may have started without the document itself.
+    if (this._loading) await this._loading;
+    await this.load();
+    return !this._missing().length;
   }
 
-  async _subscribe() {
-    const sync = this.sync;
-    if (!sync) return;
-    /** @type {Record<string, string>[]} */
+  /** The queries of the set's subscriptions that don't stand yet. */
+  _missing() {
+    /** @type {Record<string, unknown>[]} */
     const queries = [];
+    if (this.root && this._following) queries.push({ ids: [this.root] });
     if (this.root) queries.push({ parent: this.root });
     if (this.plugin) queries.push({ system: this.plugin, type: "plugin-state" });
-    await Promise.all(queries.map(async (query) => {
-      let reply;
+    return queries.filter((query) => !this._subscriptions.has(JSON.stringify(query)));
+  }
+
+  /** Make the subscriptions that are missing. One that failed is tried again at the next call. */
+  load() {
+    if (this._loading) return this._loading;
+    const missing = this._missing();
+    if (!missing.length) return Promise.resolve();
+    const loading = Promise.all(missing.map((query) => this._subscribe(query))).then(() => {
+      if (this._loading === loading) this._loading = null;
+    });
+    this._loading = loading;
+    return loading;
+  }
+
+  /** @param {Record<string, unknown>} query */
+  async _subscribe(query) {
+    const sync = this.sync;
+    if (!sync) return;
+    let reply;
+    try {
+      reply = await sync.request({ type: "doc.subscribe", query });
+    } catch {
+      return;
+    }
+    const request = typeof reply.request === "string" ? reply.request : null;
+    if (reply.type !== "doc.subscribed" || !request) return;
+    if (this._disposed) {
+      sync.send({ type: "doc.unsubscribe", request });
+      return;
+    }
+    this._subscriptions.set(JSON.stringify(query), request);
+    for (let page = 1; ; page += 1) {
+      for (const doc of Array.isArray(reply.docs) ? reply.docs : []) this.learn(doc);
+      if (!reply.cursor || page >= SET_PAGES) break;
       try {
-        reply = await sync.request({ type: "doc.subscribe", query });
+        reply = await sync.request({ type: "doc.subscribe", query, cursor: reply.cursor }, { request });
       } catch {
-        return;
+        break;
       }
-      const request = typeof reply.request === "string" ? reply.request : null;
-      if (reply.type !== "doc.subscribed" || !request) return;
-      if (this._disposed) {
-        sync.send({ type: "doc.unsubscribe", request });
-        return;
-      }
-      this._subscriptions.push(request);
-      for (let page = 1; ; page += 1) {
-        for (const doc of Array.isArray(reply.docs) ? reply.docs : []) this.learn(doc);
-        if (!reply.cursor || page >= SET_PAGES) break;
-        try {
-          reply = await sync.request({ type: "doc.subscribe", query, cursor: reply.cursor }, { request });
-        } catch {
-          break;
-        }
-        if (reply.type !== "doc.subscribed") break;
-      }
-    }));
+      if (reply.type !== "doc.subscribed") break;
+    }
   }
 
   /**
    * A document the socket brought: in the set if its parent is, or if it is the plugin's state.
    * @param {unknown} doc
+   * @param {{changed?: boolean}} [options]  `changed`: the message says the document changed, so
+   *   one the page never heard of is news too
    */
-  learn(doc) {
+  learn(doc, { changed = false } = {}) {
     if (!isPlainObject(doc) || typeof doc.id !== "string") return;
     if (this.plugin && doc.system === this.plugin && doc.type === "plugin-state") this.state.add(doc.id);
     const parent = doc.parent;
     if (typeof parent === "string" && (parent === this.root || this.embedded.has(parent)) && doc.id !== this.root) this.embedded.add(doc.id);
+    if (!this._following || typeof doc.revision !== "number" || !this._has(doc.id)) return;
+    const known = this._known.get(doc.id);
+    if (known === undefined && !changed) this._known.set(doc.id, doc.revision);
+    else if (known === undefined || doc.revision > known) this._change(doc.id, doc.revision);
+  }
+
+  /**
+   * @param {string} id
+   * @param {number} revision
+   */
+  _change(id, revision) {
+    this._changed.set(id, revision);
+    this._onChange?.();
+  }
+
+  /**
+   * The page got this document as the answer to its own request.
+   * @param {unknown} doc
+   */
+  given(doc) {
+    if (!isPlainObject(doc) || typeof doc.id !== "string" || typeof doc.revision !== "number") return;
+    this._known.set(doc.id, Math.max(doc.revision, this._known.get(doc.id) ?? 0));
+  }
+
+  /** Whether a document changed that the page doesn't have as it is now. */
+  hasChanges() {
+    for (const [id, revision] of this._changed) {
+      if (revision <= (this._known.get(id) ?? -1)) this._changed.delete(id);
+    }
+    return this._changed.size > 0;
+  }
+
+  /** The page was told to read again: what changed so far is no news any more. */
+  announced() {
+    for (const [id, revision] of this._changed) {
+      // A document that is gone may come back (its reader's access), and that is news.
+      if (revision === Infinity) this._known.delete(id);
+      else this._known.set(id, Math.max(revision, this._known.get(id) ?? 0));
+    }
+    this._changed.clear();
+  }
+
+  /** The frame loads another page, which has read nothing yet. The subscriptions stay. */
+  forget() {
+    this._known.clear();
+    this._changed.clear();
   }
 
   /** @param {Record<string, any>} message */
   _message(message) {
-    if (message?.type === "doc.upserted" || message?.type === "doc.got") this.learn(message.doc);
-    else if (message?.type === "doc.deleted" && typeof message.id === "string") {
-      this.embedded.delete(message.id);
-      this.state.delete(message.id);
+    switch (message?.type) {
+      case "doc.upserted":
+        this.learn(message.doc, { changed: true });
+        break;
+      case "doc.got":
+        this.learn(message.doc);
+        break;
+      case "doc.subscribed":
+        for (const doc of Array.isArray(message.docs) ? message.docs : []) this.learn(doc);
+        break;
+      case "doc.deleted":
+        if (typeof message.id !== "string" || !this._has(message.id)) break;
+        this.embedded.delete(message.id);
+        this.state.delete(message.id);
+        if (this._following) this._change(message.id, Infinity);
+        break;
+      case "state":
+        // A new connection: the server knows none of the old one's subscriptions.
+        this._subscriptions.clear();
+        this._onReconnect?.();
+        break;
+      default:
+        break;
     }
   }
 
   dispose() {
     this._disposed = true;
     this._off();
-    for (const request of this._subscriptions.splice(0)) this.sync?.send({ type: "doc.unsubscribe", request });
+    for (const request of this._subscriptions.values()) this.sync?.send({ type: "doc.unsubscribe", request });
+    this._subscriptions.clear();
   }
 }

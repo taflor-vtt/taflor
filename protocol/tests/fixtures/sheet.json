@@ -269,6 +269,82 @@
     "context": {
      "can_crit": true
     }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "hello",
+    "versions": [
+     1
+    ],
+    "origin": "https://table.example.org",
+    "lang": "de",
+    "theme": {
+     "skin": "default",
+     "tokens": {}
+    },
+    "ref": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "caps": [
+     "content"
+    ],
+    "content": [
+     {
+      "id": "saga-content",
+      "version": "1.0.0",
+      "title": "Saga: Regeln"
+     }
+    ]
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "hello",
+    "versions": [
+     1
+    ],
+    "origin": "https://table.example.org",
+    "lang": "de",
+    "theme": {
+     "skin": "default",
+     "tokens": {}
+    },
+    "ref": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "caps": [
+     "content",
+     "later"
+    ],
+    "content": []
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "r3",
+    "type": "content.get",
+    "plugin": "saga-content",
+    "path": "data/catalogue.json"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "r3",
+    "type": "content.get.result",
+    "plugin": "saga-content",
+    "path": "data/catalogue.json",
+    "data": {}
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "refresh",
+    "reason": "document"
    }
   ],
   "invalid": [
@@ -602,6 +678,80 @@
      "context": {
       "can_crit": true
      }
+    }
+   },
+   {
+    "why": "a content pack without its version",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "hello",
+     "versions": [
+      1
+     ],
+     "origin": "https://table.example.org",
+     "lang": "de",
+     "theme": {
+      "skin": "default",
+      "tokens": {}
+     },
+     "ref": {
+      "provider": "docs",
+      "kind": "actor",
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+     },
+     "caps": [
+      "content"
+     ],
+     "content": [
+      {
+       "id": "saga-content",
+       "title": "Saga"
+      }
+     ]
+    }
+   },
+   {
+    "why": "content.get without an id",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "content.get",
+     "plugin": "saga-content",
+     "path": "data/catalogue.json"
+    }
+   },
+   {
+    "why": "content.get that leaves the pack",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "r3",
+     "type": "content.get",
+     "plugin": "saga-content",
+     "path": "../other/a.json"
+    }
+   },
+   {
+    "why": "content.get with an absolute path",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "r3",
+     "type": "content.get",
+     "plugin": "saga-content",
+     "path": "/accounts/"
+    }
+   },
+   {
+    "why": "content.get.result without the file",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "re": "r3",
+     "type": "content.get.result",
+     "plugin": "saga-content",
+     "path": "a.json"
     }
    }
   ]

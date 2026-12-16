@@ -583,7 +583,7 @@ export class CharacterPanel {
     const known = { spec: target, channel: /** @type {SheetChannel | null} */ (null), seen: data ? tokenSignature(data) : null, shape: data ?? null };
     this._frames.set(frame, known);
     const module = loadSheetModule();
-    void module.then(({ SheetChannel }) => {
+    void module.then(({ SheetChannel, contentPacks }) => {
       if (this._frames.get(frame) !== known) return;
       known.channel = new SheetChannel({
         frame,
@@ -593,6 +593,7 @@ export class CharacterPanel {
         url: target.url,
         origins: target.origins,
         plugin: target.plugin,
+        content: target.sandboxed && protocol.plugins ? contentPacks(protocol.plugins(), target.plugin) : null,
         sync: protocol.sync ?? null,
         capabilities: protocol.capabilities,
         context: protocol.context,
@@ -721,6 +722,8 @@ const FRAME_SANDBOX = "allow-scripts allow-forms allow-popups";
  *   documents are refused)
  * @property {() => Set<string>} capabilities  the table's
  * @property {() => {lang: string, theme: {skin: string, tokens: Record<string, string>}}} context
+ * @property {() => import("./types.js").PluginLockEntry[]} [plugins]  the page's plugin lock, for
+ *   the content packs of the system's sheets
  * @property {(tokenId: string) => Record<string, any> | null | undefined} [tokenData]  a token's
  *   confirmed object shape
  * @property {(ref: SourceRef) => void} [onOpen]  open the sheet of a document embedded in the

@@ -450,7 +450,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
   plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
                 contributes, performance, styles, labels, sheets} for the loader, and
-                frames_url? */ ] }
+                frames_url?, content?: {title} */ ] }
 ```
 
 - The provider parts are URLs and initial values; the client builds the provider objects from them
@@ -497,6 +497,10 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   table loads the manifest's `sheets` from below it. Documents open only in their system's
   sheets (§8.3), so no other plugin gets one, whatever its manifest declares, and the loader
   registers sheets only of a plugin of kind `system`. Game-scoped and bundled plugins have none.
+- `content` (since 1.8.0) marks the installed content plugins whose `systems` name the game's
+  system, when that system has a `frames_url`. `title` is the plugin's title in the page's
+  language. The table tells the system's sheets of them and reads their files for them (§7.14).
+  A version range in `systems` doesn't count here. A pack that needs one puts it in `requires`.
 - A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
   back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
   The core never asks `page_config()` for a denied page.
@@ -1658,17 +1662,24 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     `hello`.
 - **Envelope:** `{proto: "taflor-sheet", v: 1, id?: string, re?: string, type: string, ...payload}`.
   `id` and `re` pair requests with responses. Messages without a matching `re` are events.
-  - The page's requests are `roll.request`, `doc.get` and `doc.update`; they MUST carry `id`.
+  - The page's requests are `roll.request`, `doc.get`, `doc.update` and, where `hello.caps` names
+    `content`, `content.get`; they MUST carry `id`.
   - The table answers each with `<type>.result` carrying `re`: `roll.request.result {roll}` (the
-    `dice.rolled` message it received), `doc.get.result {doc}` and `doc.update.result {doc}`. A
+    `dice.rolled` message it received), `doc.get.result {doc}`, `doc.update.result {doc}` and
+    `content.get.result {plugin, path, data}`. A
     refusal is `error {re, code, message}` with the codes of §6.3.
   - `ref` and `actorRef` are source references `{provider, kind, id}` (§5.4); document-backed
     sheets use `{provider: "docs", kind: <type>, id: <document id>}`, e.g. `kind: "actor"`. The
     subtype isn't part of the reference: a sheet reads it from the document.
 - **Handshake:**
-  1. The table sends `hello {versions: [1], origin, lang, theme, ref, token?}` once the frame loads.
+  1. The table sends `hello {versions: [1], origin, lang, theme, ref, token?, caps?, content?}` once
+     the frame loads.
      `token` is the id of the token the frame was opened for, absent for a sheet opened from its
      source.
+     `caps` (since 1.8.0) lists the requests the table answers for this frame beyond the first
+     three, so far only `content`. `content` then holds the game's packs, `[{id, version, title}]`.
+     Both are absent on an older table and for any frame but a sheet of the game's system. A page
+     ignores caps it doesn't know.
      `hello` carries nothing secret, so it MAY be posted with `targetOrigin "*"` to an
      opaque-origin frame.
   2. The page answers `ready {v: 1, caps: [...]}`. `caps` lists the table → page events it
@@ -1684,7 +1695,14 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
   `theme {skin, tokens}` (`tokens`: the active skin's `--table-*` custom properties, §7.6), `close`.
   `hello.theme` has the shape of the `theme` payload.
   - `refresh` goes out when a mirrored value of the frame's `ref` changes (e.g. health), and for a
-    frame opened for a token whenever that token's data outside `data.ext` changes, throttled. The
+    frame opened for a token whenever that token's data outside `data.ext` changes, throttled.
+    Since 1.8.0 it also goes out when a document the frame may read with `doc.get` is changed,
+    added or deleted, however the frame was opened (reason `document`), and after the table's
+    connection was lost (`reconnect`). The table subscribes to these documents for the frame
+    (`doc.subscribe`, §6.6), since the server sends their changes to subscribers only. Changes
+    that come together are one `refresh`, and one the page has got meanwhile in an answer to its
+    own request brings none, so the page's own `doc.update` doesn't either. The exception is a
+    write that changes the token the frame was opened for, such as its mirrored health. The
     reason is informational: the page reloads what it mirrors. After `ready` with `refresh` in
     `caps` the table sends only this message, never the legacy `table-panel-refresh` as well.
 - **Page → table:**
@@ -1709,6 +1727,23 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     the sheet's own plugin; any other id is refused without asking the server. Within that set
     the user's access level applies (§5.5). Rationale: for a GM the access level alone covers
     every document of the game, and a catalogue plugin's frame must not get that.
+  - `content.get {plugin, path}` (since 1.8.0, cap `content`): a file of a content pack, by the
+    pack's id and the file's path inside it. The table page fetches it with the user's session, so
+    a pack installed into one game (§10.5) reaches the sheets of those who may open its tables, and
+    nobody else. `data` is the file's bytes as an `ArrayBuffer`, transferred and not copied. The
+    page parses them, so a large file costs the table page no parsing. The sheet is untrusted, so
+    the table MUST hold to these rules:
+    - `plugin` MUST be one of `hello.content`, else `object.unknown`.
+    - `path` MUST name a `.json` or `.bin` file by plain segments. An empty segment, one that starts
+      with a dot (`..`, `.install.json`), a backslash, `%`, `?`, `#` and control characters are
+      refused with `payload.invalid`, before anything is fetched. The table builds the URL from the
+      pack's folder itself and encodes each segment. A page never names a URL.
+    - A redirect is an error, also one inside the pack, and so is an HTML answer:
+      `internal.error`. A missing file is `object.unknown`.
+    - A file over 8 MiB is refused with `payload.too_large`, whatever its `Content-Length` says.
+    - The downloads share the table page's connections. A page gets two at a time, up to 100 more
+      requests wait in order, and beyond that the table refuses with `rate.limited`. When the page
+      reloads or its frame goes, the table aborts its downloads and drops what waits.
 - **Auth across sites.** When the page is on another site than the table, cookies MUST NOT be
   relied on.
   - The table passes a token in `auth` (step 3), obtained from the host's `sheets` provider:
@@ -2089,7 +2124,7 @@ configured.
 | archive | compressed ≤ `plugins.max_archive_mb` (default 50); uncompressed ≤ 200 MB; ≤ 2,000 entries; per-entry compression ratio ≤ 100 |
 | paths | NFC-normalized; refuse absolute paths, `..`, backslashes, drive letters, NUL and control characters, symlinks and hardlinks, device files, duplicates and case-folded collisions; one top-level folder MAY be stripped |
 | file types | an allowlist per tier. T0: `json svg png webp jpg avif woff2 glb gltf bin ogg mp3 webm md txt` (no CSS); T1 adds `css`; T2 adds `html js mjs` inside the `frames` directory only (§7.3); T3 adds `js mjs map` outside it. Python files MUST be refused (server code is a server extension, §9) |
-| manifest | the file is named `table-plugin.json` (§7.3) and schema-valid; `id` equals the folder; `api`, `protocol` and `manifestVersion` supported; every `contributes` entry is a valid short name (charset and length, no `.` or `:`, §7.3); `csp` only with the directives and tiers §7.3 allows |
+| manifest | the file is named `table-plugin.json` (§7.3) and schema-valid; `id` equals the folder; `api`, `protocol` and `manifestVersion` supported; every `contributes` entry is a valid short name (charset and length, no `.` or `:`, §7.3); `csp` only with the directives and tiers §7.3 allows; `sheets` names each `kind` once (since 1.8.0: the table registers one sheet per kind and refuses the plugin over a second one). What is installed already isn't checked again |
 | content data | every data file validates against its registry's schema, `content/v1/<registry>.json` in `@taflor/protocol`, which the client's registry checks agree with. SVG files MUST NOT contain `<script>`, `<foreignObject>`, event-handler attributes, `javascript:` URLs, external references or `<style>` (a lint, not the security boundary). The security rule: plugin SVG files are only ever used through `<img>`, CSS `url()` or SVG `<image>`, never inlined into the DOM. Inline SVG comes only from T3 code (frame builders and the like) |
 | hash | the archive sha256 MUST match the catalogue or manifest value when one is given. Otherwise it is computed and recorded, and the install is marked **unverified** (trust on first use) |
 | immutability | the same `id@version` with different bytes MUST be refused within one namespace: the instance, or one game for game-scoped installs (§10.5) |
