@@ -112,7 +112,7 @@
         "additionalProperties": false,
         "properties": {
           "name": {
-            "enum": ["objects.write", "messages", "sound", "network"],
+            "enum": ["objects.write", "messages", "sound", "network", "documents"],
             "description": "A name from the permission catalogue (data/permissions.json, SPEC §7.3)."
           },
           "reason": {"type": "string", "minLength": 1, "description": "Shown on install as the author wrote it."}

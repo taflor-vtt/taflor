@@ -33,6 +33,17 @@
  * }
  * ```
  *
+ * With the permission `documents` in the system's manifest a sheet can use the other documents of
+ * its system too, as far as the user may (since Taflor 1.8). `sheet.docs` is null without it:
+ *
+ * ```js
+ * if (sheet.docs) {
+ *   const query = { type: "actor", subtypes: ["character"] };
+ *   const characters = await sheet.list(query, { fields: ["/data/level"], follow: true });
+ *   sheet.on("refresh", ({ docs }) => reload(docs));        // ids, or undefined for everything
+ * }
+ * ```
+ *
  * A refused request rejects with a `SheetError` (`code`, `message`, the codes of §6.3).
  */
 
@@ -61,6 +72,8 @@ export class SheetError extends Error {
  * @typedef {{provider: string, kind: string, id: string}} SourceRef
  * @typedef {{skin: string, tokens: Record<string, string>}} Theme
  * @typedef {{id: string, version: string, title: string}} ContentPack
+ * @typedef {{type: string, subtype: string, title: string}} CreatableDoc
+ * @typedef {{type: string, subtypes?: string[], ids?: string[], parent?: string}} DocQuery
  */
 
 /**
@@ -73,9 +86,13 @@ export class SheetError extends Error {
  * @property {string} origin  the table's origin
  * @property {ContentPack[] | null} content  the content packs the page may read with
  *   `getContent`, possibly none; null when the table can't hand over any (before Taflor 1.8)
+ * @property {{gm: boolean, creatable: CreatableDoc[]} | null} docs  the other documents of the
+ *   page's system: whether the user is a game master, who reads all of them, and the subtypes the
+ *   user may create. null when the page has only its own documents (no permission `documents` in
+ *   the manifest, or a table before Taflor 1.8)
  * @property {(type: string, payload?: Record<string, unknown>) => Promise<Record<string, any>>} request
- *   a request (`roll.request`, `doc.get`, `doc.update`, `content.get`): resolves with the
- *   `<type>.result`
+ *   a request (`roll.request`, `doc.get`, `doc.update`, `doc.list`, `doc.create`, `content.get`):
+ *   resolves with the `<type>.result`
  * @property {(type: string, payload?: Record<string, unknown>) => void} send  an event
  *   (`key`, `notice`, `portrait`, `resize`, `open`)
  * @property {(type: string, handler: (message: Record<string, any>) => void) => () => void} on
@@ -85,6 +102,12 @@ export class SheetError extends Error {
  * @property {(id: string) => Promise<Record<string, any>>} get  `doc.get`: the document
  * @property {(id: string, base: number, patch: Record<string, unknown>[]) => Promise<Record<string, any>>} update
  *   `doc.update`: the document after the patch
+ * @property {(query: DocQuery, options?: {fields?: string[], follow?: boolean}) => Promise<Record<string, any>[]>} list
+ *   `doc.list` to its end: the documents of the system that match and that the user may read.
+ *   `fields`: only these parts of `data`, such as `/data/level`; `follow`: `refresh` tells of
+ *   changed, new and gone ones
+ * @property {(doc: {type: string, subtype: string, name: string, data?: Record<string, unknown>, parent?: string}) => Promise<Record<string, any>>} create
+ *   `doc.create`: the new document, with the subtype's starting data under `data`
  * @property {(plugin: string, path: string) => Promise<any>} getContent  `content.get`: a file of
  *   the pack `plugin` by its path inside it, a `.json` file parsed, a `.bin` file as `ArrayBuffer`
  * @property {() => void} disconnect  stop listening
@@ -165,6 +188,10 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
      * @returns {Sheet}
      */
     const makeSheet = (hello) => {
+      // A table that doesn't offer it ignores the request: say so now instead of waiting.
+      const needDocs = () => {
+        if (!made.docs) throw new SheetError("capability.missing", "this sheet has only its own documents");
+      };
       /** @type {Sheet} */
       const made = {
         ref: hello.ref,
@@ -173,6 +200,7 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         theme: hello.theme,
         origin: hello.origin,
         content: Array.isArray(hello.caps) && hello.caps.includes("content") && Array.isArray(hello.content) ? hello.content : null,
+        docs: Array.isArray(hello.caps) && hello.caps.includes("docs") && hello.docs && Array.isArray(hello.docs.creatable) ? { gm: hello.docs.gm === true, creatable: hello.docs.creatable } : null,
         request(type, payload = {}) {
           return ask(type, payload, timeout);
         },
@@ -200,6 +228,27 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         },
         async update(id, base, patch) {
           return (await made.request("doc.update", { doc: id, base, patch })).doc;
+        },
+        async list(query, { fields, follow } = {}) {
+          needDocs();
+          const docs = [];
+          /** @type {string | null} */
+          let cursor = null;
+          do {
+            const reply = await made.request("doc.list", {
+              query,
+              ...(fields ? { fields } : {}),
+              ...(follow ? { follow } : {}),
+              ...(cursor ? { cursor } : {}),
+            });
+            docs.push(...reply.docs);
+            cursor = reply.cursor;
+          } while (cursor);
+          return docs;
+        },
+        async create(doc) {
+          needDocs();
+          return (await made.request("doc.create", { doc })).doc;
         },
         async getContent(plugin, path) {
           // An older table ignores the request: say so now instead of waiting for nothing.

@@ -3,6 +3,7 @@ import { ERROR } from "../errorCodes.js";
 import { sameSource } from "../objectSource.js";
 import { ContentQueue, readContent } from "./content.js";
 import { SheetRefusal } from "./refusal.js";
+import { DOC_ID_RE, matchesQuery, Pace, refusal, SystemDocs, unknownDocument } from "./systemDocs.js";
 
 export { contentPacks } from "./content.js";
 export { SheetRefusal } from "./refusal.js";
@@ -26,6 +27,8 @@ export { SheetRefusal } from "./refusal.js";
  *   for the frame's set (`DocSet`): the document it shows, the documents embedded in it and the
  *   `plugin-state` documents of its plugin. Any other id is refused here, and the server never
  *   hears of it.
+ * - A system's sheet whose manifest has the permission `documents` gets the cap `docs`: the other
+ *   documents of its system too, with `doc.list` and `doc.create` (`systemDocs.js`).
  * - `content.get` reads a file of a content pack of `hello.content` (`content.js`). Only the
  *   sheets of the game's system get packs; `hello.caps` names `content` where they do. A page
  *   downloads two files at a time, and its downloads end when it reloads or the frame closes.
@@ -72,7 +75,8 @@ const DESCRIPTION_MAX = 2000;
 const PATCH_MAX = 100;
 /** Pages of a cut `doc.subscribed` the set reads at most (500 documents each). */
 const SET_PAGES = 10;
-const DOC_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A `refresh` names the changed documents, up to this many. */
+const REFRESH_DOCS_MAX = 200;
 
 /**
  * A message of the protocol to the page.
@@ -157,6 +161,9 @@ function isPlainObject(value) {
  * @property {(ref: SourceRef) => void} [onOpen]  open the sheet of an embedded document
  * @property {import("./content.js").ContentPack[] | null} [content]  the packs of `hello.content`;
  *   null or absent: the frame gets none and `content.get` is refused
+ * @property {{gm: boolean, creatable: import("./systemDocs.js").CreatableDoc[]} | null} [documents]
+ *   for a sheet that may use the other documents of its system (`plugin`): whether the user is a
+ *   game master, who reads all of them, and the subtypes they may create; null or absent: the frame has its own documents only
  * @property {typeof fetch} [fetch]  how `content.get` reads a file (the page's `fetch`)
  * @property {Window} [window]  where messages arrive (the page's window)
  * @property {() => number} [now]  the clock of the throttle (`performance.now`)
@@ -194,6 +201,15 @@ export class SheetChannel {
       onChange: () => this._docsChanged(),
       onReconnect: () => this._follow({ again: true }),
     });
+    /** The other documents of the system, for a sheet that may use them. */
+    this.system = options.documents && options.plugin && options.sync
+      ? new SystemDocs({
+          system: options.plugin,
+          sync: options.sync,
+          docs: this.docs,
+          pace: new Pace({ window: win, now: options.now ?? (() => performance.now()) }),
+        })
+      : null;
     this._followTimer = 0;
     this._settleTimer = 0;
     this._listener = (/** @type {MessageEvent} */ event) => {
@@ -217,6 +233,7 @@ export class SheetChannel {
     this.state = "waiting";
     this.caps = new Set();
     this.docs.forget();
+    this.system?.clear();
     this._files.close();
     this._files = new ContentQueue();
     this._window.clearTimeout(this._followTimer);
@@ -225,6 +242,8 @@ export class SheetChannel {
       if (this.state === "waiting") this.state = "none";
     }, READY_TIMEOUT_MS);
     const { lang, theme } = this.options.context();
+    const { content, documents } = this.options;
+    const docs = this._offersDocs;
     this._post(sheetMessage("hello", {
       versions: [VERSION],
       origin: this._window.location.origin,
@@ -232,10 +251,9 @@ export class SheetChannel {
       theme,
       ref: this.ref,
       ...(this.token ? { token: this.token } : {}),
-      ...(this.options.content ? {
-        caps: ["content"],
-        content: this.options.content.map(({ id, version, title }) => ({ id, version, title })),
-      } : {}),
+      ...(content || docs ? { caps: [...(content ? ["content"] : []), ...(docs ? ["docs"] : [])] } : {}),
+      ...(content ? { content: content.map(({ id, version, title }) => ({ id, version, title })) } : {}),
+      ...(docs && documents ? { docs: { gm: documents.gm, creatable: documents.creatable.map(({ type, subtype, title }) => ({ type, subtype, title })) } } : {}),
     }));
   }
 
@@ -278,6 +296,12 @@ export class SheetChannel {
       case "doc.update":
         void this._answer(data, () => this._docUpdate(data));
         break;
+      case "doc.list":
+        void this._answer(data, () => this._docList(data));
+        break;
+      case "doc.create":
+        void this._answer(data, () => this._docCreate(data));
+        break;
       case "content.get":
         void this._answer(data, () => this._contentGet(data));
         break;
@@ -293,6 +317,11 @@ export class SheetChannel {
     this.state = "ready";
     this.caps = new Set((Array.isArray(data.caps) ? data.caps : []).filter((cap) => CAPS.has(cap)));
     if (this._follows) this._followTimer = this._window.setTimeout(() => void this._follow(), FOLLOW_DELAY_MS);
+  }
+
+  /** Whether the page gets at the other documents of its system (the cap `docs`). */
+  get _offersDocs() {
+    return !!this.system && this.options.capabilities().has("docs");
   }
 
   /** Whether the page hears of its documents' changes. */
@@ -396,9 +425,10 @@ export class SheetChannel {
 
   /** @param {Record<string, any>} data */
   async _docGet(data) {
-    const id = await this._docId(data);
+    const { id, system } = await this._docId(data);
+    if (system) return { doc: await system.get(id) };
     const reply = await ask(this._sync("docs"), { type: "doc.get", id });
-    if (reply.type !== "doc.got") throw unexpected(reply);
+    if (reply.type !== "doc.got") throw refusal(reply);
     this.docs.learn(reply.doc);
     return { doc: reply.doc };
   }
@@ -408,11 +438,30 @@ export class SheetChannel {
     const { base, patch } = data;
     if (!Number.isInteger(base) || base < 0) throw invalid("base");
     if (!Array.isArray(patch) || !patch.length || patch.length > PATCH_MAX || !patch.every(isPlainObject)) throw invalid("patch");
-    const id = await this._docId(data);
+    const { id, system } = await this._docId(data);
+    if (system) return { doc: await system.update(id, base, patch) };
     const reply = await ask(this._sync("docs"), { type: "doc.update", id, base, patch });
-    if (reply.type !== "doc.upserted") throw unexpected(reply);
+    if (reply.type !== "doc.upserted") throw refusal(reply);
     this.docs.learn(reply.doc);
     return { doc: reply.doc };
+  }
+
+  /** @param {Record<string, any>} data */
+  _docList(data) {
+    return this._system().list(data, this.caps.has("refresh"));
+  }
+
+  /** @param {Record<string, any>} data */
+  async _docCreate(data) {
+    const doc = await this._system().create(data.doc);
+    this.docs.learn(doc);
+    return { doc };
+  }
+
+  /** The other documents of the system, for a frame that was offered them. */
+  _system() {
+    if (!this.system || !this._offersDocs) throw new SheetRefusal(ERROR.capabilityMissing, "the table has no documents of the system for this sheet");
+    return this.system;
   }
 
   /**
@@ -433,16 +482,18 @@ export class SheetChannel {
   }
 
   /**
-   * The document a request names, if it is in the frame's set: else refused as unknown, without
-   * a word to the server about it.
+   * The document a request names: in the frame's set, or with `system` one it may ask the
+   * system's documents for. Else refused as unknown, without a word to the server about it.
    * @param {Record<string, any>} data
+   * @returns {Promise<{id: string, system: SystemDocs | null}>}
    */
   async _docId(data) {
     const id = data.doc;
     if (typeof id !== "string" || !DOC_ID_RE.test(id)) throw invalid("doc");
     this._sync("docs");
-    if (!(await this.docs.allows(id))) throw new SheetRefusal(ERROR.objectUnknown, "unknown document");
-    return id;
+    if (await this.docs.allows(id)) return { id, system: null };
+    if (!this._offersDocs) throw unknownDocument();
+    return { id, system: this.system };
   }
 
   /**
@@ -494,9 +545,11 @@ export class SheetChannel {
     }
     events.last[kind] = now;
     if (kind === "refresh") {
-      this._post(sheetMessage("refresh", { reason: events.refresh ?? "document" }));
+      const docs = this.docs.announced();
+      // Which documents changed, when that is all there is to say.
+      const named = events.refresh === null && docs.length <= REFRESH_DOCS_MAX;
+      this._post(sheetMessage("refresh", { reason: events.refresh ?? "document", ...(named ? { docs } : {}) }));
       events.refresh = null;
-      this.docs.announced();
     } else if (kind === "patch" && events.patch) {
       this._post(sheetMessage("token.changed", { id: this.token, patch: events.patch }));
       events.patch = null;
@@ -526,6 +579,7 @@ export class SheetChannel {
     this._window.clearTimeout(this._events.timer.refresh);
     this._window.clearTimeout(this._events.timer.patch);
     this._window.removeEventListener("message", this._listener);
+    this.system?.clear();
     this.docs.dispose();
     this._files.close();
   }
@@ -593,6 +647,9 @@ function originOf(url, base) {
  * keeps the revision of each document the page has (`given`, or a `refresh` told it of), and a
  * newer one is a change the page doesn't know. Any message with a document counts, because the
  * server doesn't repeat a revision it has sent to this socket already, whoever asked for it.
+ *
+ * Lists of other documents that the page follows (`systemDocs.js`) are watched the same way
+ * (`followQuery`). Their documents aren't the frame's own.
  */
 export class DocSet {
   /**
@@ -616,6 +673,10 @@ export class DocSet {
     this._known = new Map();
     /** @type {Map<string, number>} what changed since, by document: its revision, `Infinity` once it is gone */
     this._changed = new Map();
+    /** @type {Map<string, Record<string, unknown>>} the queries the page follows, by their JSON */
+    this._lists = new Map();
+    /** @type {Set<string>} the documents of those lists */
+    this._listed = new Set();
     /** @type {Promise<void> | null} */
     this._loading = null;
     /** @type {Map<string, string>} the subscriptions, by query (as JSON): their requests, for `doc.unsubscribe` */
@@ -634,13 +695,13 @@ export class DocSet {
    * @param {string} id
    */
   async allows(id) {
-    if (this._has(id)) return true;
+    if (this.owns(id)) return true;
     await this.load();
-    return this._has(id);
+    return this.owns(id);
   }
 
-  /** @param {string} id */
-  _has(id) {
+  /** Whether the document is known to be one of the frame's own. @param {string} id */
+  owns(id) {
     return id === this.root || this.embedded.has(id) || this.state.has(id);
   }
 
@@ -661,14 +722,70 @@ export class DocSet {
     return !this._missing().length;
   }
 
-  /** The queries of the set's subscriptions that don't stand yet. */
-  _missing() {
+  /**
+   * How many queries the page would follow with these too.
+   * @param {Record<string, unknown>[]} queries
+   */
+  followedWith(queries) {
+    return new Set([...this._lists.keys(), ...queries.map((query) => JSON.stringify(query))]).size;
+  }
+
+  /**
+   * The subscription to a query that stands already.
+   * @param {Record<string, unknown>} query
+   */
+  subscription(query) {
+    return this._subscriptions.get(JSON.stringify(query)) ?? null;
+  }
+
+  /**
+   * The page follows a list's query from now on, whose subscription is `request`.
+   * @param {Record<string, unknown>} query
+   * @param {string} request
+   */
+  followQuery(query, request) {
+    const key = JSON.stringify(query);
+    this._following = true;
+    this._lists.set(key, query);
+    this._subscriptions.set(key, request);
+  }
+
+  /**
+   * The page got this document in a list it follows.
+   * @param {Record<string, unknown>} doc
+   * @param {{whole: boolean}} options  whether with all of its data: else a change of it that is
+   *   no news for the list may be news for what the page read before
+   */
+  listed(doc, { whole }) {
+    const id = String(doc.id);
+    this._listed.add(id);
+    if (whole || !this._known.has(id)) this.given(doc);
+  }
+
+  /** The page follows no list any more. */
+  unfollow() {
+    for (const key of this._lists.keys()) {
+      const request = this._subscriptions.get(key);
+      if (request) this.sync?.send({ type: "doc.unsubscribe", request });
+      this._subscriptions.delete(key);
+    }
+    this._lists.clear();
+    this._listed.clear();
+  }
+
+  /** The queries of the set's subscriptions, the followed lists' among them. */
+  _queries() {
     /** @type {Record<string, unknown>[]} */
     const queries = [];
     if (this.root && this._following) queries.push({ ids: [this.root] });
     if (this.root) queries.push({ parent: this.root });
     if (this.plugin) queries.push({ system: this.plugin, type: "plugin-state" });
-    return queries.filter((query) => !this._subscriptions.has(JSON.stringify(query)));
+    return [...queries, ...this._lists.values()];
+  }
+
+  /** Those that don't stand yet. */
+  _missing() {
+    return this._queries().filter((query) => !this._subscriptions.has(JSON.stringify(query)));
   }
 
   /** Make the subscriptions that are missing. One that failed is tried again at the next call. */
@@ -695,11 +812,13 @@ export class DocSet {
     }
     const request = typeof reply.request === "string" ? reply.request : null;
     if (reply.type !== "doc.subscribed" || !request) return;
-    if (this._disposed) {
+    const key = JSON.stringify(query);
+    // The frame is gone, or it follows the list no more, or the list was read again meanwhile.
+    if (this._disposed || this._subscriptions.has(key) || !this._queries().some((wanted) => JSON.stringify(wanted) === key)) {
       sync.send({ type: "doc.unsubscribe", request });
       return;
     }
-    this._subscriptions.set(JSON.stringify(query), request);
+    this._subscriptions.set(key, request);
     for (let page = 1; ; page += 1) {
       for (const doc of Array.isArray(reply.docs) ? reply.docs : []) this.learn(doc);
       if (!reply.cursor || page >= SET_PAGES) break;
@@ -723,7 +842,8 @@ export class DocSet {
     if (this.plugin && doc.system === this.plugin && doc.type === "plugin-state") this.state.add(doc.id);
     const parent = doc.parent;
     if (typeof parent === "string" && (parent === this.root || this.embedded.has(parent)) && doc.id !== this.root) this.embedded.add(doc.id);
-    if (!this._following || typeof doc.revision !== "number" || !this._has(doc.id)) return;
+    if (!this._listed.has(doc.id) && [...this._lists.values()].some((query) => matchesQuery(query, doc))) this._listed.add(doc.id);
+    if (!this._following || typeof doc.revision !== "number" || !this._hears(doc.id)) return;
     const known = this._known.get(doc.id);
     if (known === undefined && !changed) this._known.set(doc.id, doc.revision);
     else if (known === undefined || doc.revision > known) this._change(doc.id, doc.revision);
@@ -755,14 +875,24 @@ export class DocSet {
     return this._changed.size > 0;
   }
 
-  /** The page was told to read again: what changed so far is no news any more. */
+  /** Whether the page hears of this document's changes. @param {string} id */
+  _hears(id) {
+    return this.owns(id) || this._listed.has(id);
+  }
+
+  /**
+   * The page was told to read again: what changed so far is no news any more.
+   * @returns {string[]} the documents that changed
+   */
   announced() {
+    const changed = [...this._changed.keys()];
     for (const [id, revision] of this._changed) {
       // A document that is gone may come back (its reader's access), and that is news.
       if (revision === Infinity) this._known.delete(id);
       else this._known.set(id, Math.max(revision, this._known.get(id) ?? 0));
     }
     this._changed.clear();
+    return changed;
   }
 
   /** The frame loads another page, which has read nothing yet. The subscriptions stay. */
@@ -784,8 +914,9 @@ export class DocSet {
         for (const doc of Array.isArray(message.docs) ? message.docs : []) this.learn(doc);
         break;
       case "doc.deleted":
-        if (typeof message.id !== "string" || !this._has(message.id)) break;
+        if (typeof message.id !== "string" || !this._hears(message.id)) break;
         this.embedded.delete(message.id);
+        this._listed.delete(message.id);
         this.state.delete(message.id);
         if (this._following) this._change(message.id, Infinity);
         break;

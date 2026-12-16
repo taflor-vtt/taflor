@@ -191,6 +191,10 @@ A kind of document has one sheet. Two entries in `sheets` with the same `kind` a
 install, as the table would refuse the plugin. A page for several subtypes looks at the `subtype` of
 its document and shows each in its own way.
 
+A sheet has its own document and the ones embedded in it. One that shows or changes others, such as a
+game master's board over all characters, needs Taflor 1.8 and the permission `documents` in the
+manifest ([Other documents of the system](reference/sheet-protocol.md#docs)).
+
 ### Rules content in a plugin of its own { #content-packs }
 
 Catalogues such as spells, weapons or monsters can live in a [content plugin](content-plugins.md)

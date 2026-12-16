@@ -501,6 +501,9 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   system, when that system has a `frames_url`. `title` is the plugin's title in the page's
   language. The table tells the system's sheets of them and reads their files for them (§7.14).
   A version range in `systems` doesn't count here. A pack that needs one puts it in `requires`.
+- `documents: true` (since 1.8.0) marks the game's system when it has a `frames_url` and its
+  manifest has the permission `documents` (§7.3). The table then offers its sheets the other
+  documents of the system (§7.14).
 - A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
   back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
   The core never asks `page_config()` for a denied page.
@@ -942,7 +945,7 @@ Documents (capability `docs`, §5.5):
 - `doc.subscribe` takes a `query` of `system`, `type`, `subtype`, `parent` and `ids` (at most 200). `doc.subscribed` answers with the matching documents the user may read, at most 500, and the server MAY cut a page earlier by size (the reference server at 4 MiB of documents, but never before the first). A `cursor` that isn't null says the answer was cut: `doc.subscribe` with the same `request`, the same `query` and that `cursor` sends the next part. That is the same subscription, not a new one against the limit, and a `cursor` for a `request` without an open subscription is refused with `payload.invalid`. Changes follow as `doc.upserted` and `doc.deleted` from the first answer on, until `doc.unsubscribe` with the same `request`. A client keeps the higher `revision` of a document it gets twice. A socket holds at most 20 subscriptions, and one more is refused with `payload.invalid`.
 - `doc.get` reads one document once, without a subscription, and is answered by `doc.got`. The sheet proxy uses it (§7.14).
 - `doc.create` MAY name a `parent` (an embedded document). Who may create what is in §5.5. The server sets `schema_version`, the owner and the access.
-- `doc.update` patches `{name, data}` (§5.5). The server limits `doc.update` per socket (§6.7).
+- `doc.update` patches `{name, data}` (§5.5). The server limits `doc.update` and `doc.create` per socket (§6.7).
 - `doc.access` (GM only) sets `owner` (a user id or null), `default_access` and per-user levels (`users`, where level 0 removes the user's row). The owner and the users MUST be members of the game (§5.5). Fields it leaves out stay as they are. Its HTTP twin and the GM's read of a document's access are in §6.9.
 - Creates, updates and access changes are answered by `doc.upserted` echoing `request`, a delete by `doc.deleted` echoing it. That answer goes to the writer's socket at once. The other sockets get the changes of one document at most every 250 ms, with its latest revision. Deleting a document deletes the documents embedded in it.
 - A reader who loses access to a document gets `doc.deleted`. One whose level drops or rises gets the document again in the new shape.
@@ -972,7 +975,7 @@ Diagnostics:
 - A drag preview follows the same rule (since 0.12.0): a preview that would put the object in unexplored fog (a path by its previewed nodes too) goes to the GM alone, and the players get `object.deleted` once, as for a move into the fog. The first preview out of the fog gives them the object back as it is stored (`object.upserted`), then the preview. It is never thinned out. The commit tells them again, and a socket that closes in the middle of such a drag gives them the object back too.
 - A path's box covers its curve (since 0.12.0), so the fog decides by the whole stroke. The client fits the box to the curve. A path created or changed through the API or a plugin with a curve that reaches more than 0.5 px out of its box gets its box grown to the curve, with the curve where it was on the table, rotation included. The box only grows.
 - Broadcast groups: GM sockets, player+viewer sockets, per-user sockets. Every broadcast MUST pass the per-socket membership re-check (§4.3).
-- Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket, document updates 10/s per socket, document reads (`doc.subscribe` and `doc.get` together) 10/s per socket.
+- Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket, document updates 10/s per socket, new documents (`doc.create`, since 1.8.0) 10/s per socket, document reads (`doc.subscribe` and `doc.get` together) 10/s per socket.
 
 ### 6.8 Change paths
 
@@ -1107,7 +1110,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `contributes` | object | per registry, the **short names** the plugin registers (§7.6), declared up front, as `[name]` or `{names?, data?}` with a data file for content. Unknown registry names are refused; a new registry comes with a new API minor. Short names match `^[a-z0-9][a-z0-9-]{0,31}$`. The persisted id and a kind's wire id are `<id>:<name>`, and the core adds the prefix (§7.11) |
 | `contributes.objectKinds` | `{<name>: KindSpec}` | the server half of each object kind (§7.7): `dataSchema`, `playerFields`, `layer`, `snap`, `minSize`, `maxSize`, `fixedSize`, `carriedByMaps` (`true` like a token, `{"keepsSize": true}` like a measure), `unit`, `defaults`. The server enforces these except `snap`, which only the client applies (§7.7). The JS registration MUST match them (it MAY add client-only carry rules) |
 | `settings` | path | JSON Schema of the plugin's settings, with a `scope` and a `visibility` per key (§7.12) |
-| `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
+| `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `documents` (for a system: its sheets list, read, change and create every document of the system within the user's rights, §7.14), `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
 | `needs` | `[capability]` | table capabilities the plugin requires (§6.4), e.g. `["combat"]`; the client does not activate it on tables without them |
 | `messages` | `[{name, mode: "relay"\|"query", to?: "all"\|"gm"\|"others", roles, schema, rate?}]` | the plugin's `x.<id>.<name>` messages; the server registers them from here (§6.6). `name` is a short name, `schema` the path of the payload's JSON Schema in the plugin, `rate` `"<n>/s"` or `"<n>/m"`. `to` is for `relay` only. `command` messages need a server extension (§9.3) |
 | `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1) |
@@ -1672,14 +1675,17 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     sheets use `{provider: "docs", kind: <type>, id: <document id>}`, e.g. `kind: "actor"`. The
     subtype isn't part of the reference: a sheet reads it from the document.
 - **Handshake:**
-  1. The table sends `hello {versions: [1], origin, lang, theme, ref, token?, caps?, content?}` once
+  1. The table sends `hello {versions: [1], origin, lang, theme, ref, token?, caps?, content?, docs?}` once
      the frame loads.
      `token` is the id of the token the frame was opened for, absent for a sheet opened from its
      source.
      `caps` (since 1.8.0) lists the requests the table answers for this frame beyond the first
-     three, so far only `content`. `content` then holds the game's packs, `[{id, version, title}]`.
-     Both are absent on an older table and for any frame but a sheet of the game's system. A page
-     ignores caps it doesn't know.
+     three: `content` and `docs`. With `content`, `content` holds the game's packs,
+     `[{id, version, title}]`. With `docs`, `docs` is `{gm, creatable: [{type, subtype, title}]}`:
+     whether the user is a game master of the table, and the subtypes they may create. Both are
+     hints as of the load, and the server decides about each request. All of these are absent on an
+     older table and for any frame but a sheet of the game's system, and `docs` also for a system
+     without the permission `documents` (§7.3). A page ignores caps it doesn't know.
      `hello` carries nothing secret, so it MAY be posted with `targetOrigin "*"` to an
      opaque-origin frame.
   2. The page answers `ready {v: 1, caps: [...]}`. `caps` lists the table → page events it
@@ -1690,7 +1696,7 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
      the `doc.*` proxy below.
   4. A page that does not answer within 10 s is shown as is, without the protocol (today's
      same-origin pages degrade this way).
-- **Table → page:** `hello`, `auth`, `refresh {reason}`, `token.changed {id, patch}` (the token's changed fields in
+- **Table → page:** `hello`, `auth`, `refresh {reason, docs?}`, `token.changed {id, patch}` (the token's changed fields in
   the object shape of §6.5, as the reader sees them; not a JSON Patch),
   `theme {skin, tokens}` (`tokens`: the active skin's `--table-*` custom properties, §7.6), `close`.
   `hello.theme` has the shape of the `theme` payload.
@@ -1703,7 +1709,9 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     that come together are one `refresh`, and one the page has got meanwhile in an answer to its
     own request brings none, so the page's own `doc.update` doesn't either. The exception is a
     write that changes the token the frame was opened for, such as its mirrored health. The
-    reason is informational: the page reloads what it mirrors. After `ready` with `refresh` in
+    reason is informational: the page reloads what it mirrors. `docs` (with the reason `document`)
+    holds the ids of the documents that changed, are new or are gone. It is absent when there are
+    more than 200 or when something else changed as well. After `ready` with `refresh` in
     `caps` the table sends only this message, never the legacy `table-panel-refresh` as well.
 - **Page → table:**
   - `ready`
@@ -1726,7 +1734,29 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     them to the frame's `ref` and the documents embedded in it, plus `plugin-state` documents of
     the sheet's own plugin; any other id is refused without asking the server. Within that set
     the user's access level applies (§5.5). Rationale: for a GM the access level alone covers
-    every document of the game, and a catalogue plugin's frame must not get that.
+    every document of the game, and a catalogue plugin's frame must not get that. The cap
+    `docs` widens the set for a system that asks for it at install.
+  - `doc.list {query, fields?, cursor?, follow?}`, `doc.create {doc}`, and `doc.get` and
+    `doc.update` of other documents (since 1.8.0, cap `docs` in `hello`): the documents of the
+    sheet's system. `query` is `{type, subtypes?, ids?, parent?}`, and the answer `{docs, cursor}`.
+    The page asks again with the same query and the `cursor` until it is null, and a page of the
+    list may be empty. `fields` (JSON Pointers below `/data`) cuts `data` to these parts. `follow`
+    has `refresh` tell of changes to the list. `doc` is `{type, subtype, name, data?, parent?}`, and
+    `data` goes over the subtype's starting data. Everything goes over the socket of whoever has the
+    sheet open, so the server checks it like their own actions (§5.5). The sheet is untrusted, and
+    the table MUST hold to these rules on top:
+    - Only documents of the sheet's system. The table sets `system` itself and refuses any key it
+      doesn't know with `payload.invalid`, `system`, `owner` and access fields included. It MUST know
+      a document's system before it sends a change of it. `plugin-state` can't be listed or created.
+    - There is no request to delete a document or to change its owner or access.
+    - A document that doesn't exist, one the user can't read and one of another system or game have
+      the same answer, `object.unknown` with the same text. `doc.list` leaves them out.
+    - Nothing of the user's rights is kept: `doc.get`, `doc.update` and each `doc.list` are checked
+      by the server when they are made, so a right taken away counts at once.
+    - The socket is the table's as well. A page gets 5 reads and 5 writes a second, 20 more requests
+      wait, and beyond that and beyond 60 new documents a minute the table refuses with
+      `rate.limited`. It follows at most 4 queries, where each subtype is one. When the page reloads
+      or its frame goes, the table drops what waits and ends the subscriptions.
   - `content.get {plugin, path}` (since 1.8.0, cap `content`): a file of a content pack, by the
     pack's id and the file's path inside it. The table page fetches it with the user's session, so
     a pack installed into one game (§10.5) reaches the sheets of those who may open its tables, and

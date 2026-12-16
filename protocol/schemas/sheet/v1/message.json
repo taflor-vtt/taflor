@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/sheet/v1/message.json",
   "title": "Sheet and panel protocol v1 (postMessage)",
-  "description": "SPEC §7.14. Every message carries the envelope {proto: 'taflor-sheet', v: 1, id?, re?, type, ...payload}. 'id' and 're' pair requests with responses; messages without a matching 're' are events. The page's requests (roll.request, doc.get, doc.update, and content.get since Taflor 1.8) carry 'id'; the table answers each with '<type>.result' carrying 're' and the result, or with 'error' {re, code, message} using the codes of SPEC §6.3. Payload fields sit next to the envelope fields. Origin and event.source checks are the receiver's job, not the schema's.",
+  "description": "SPEC §7.14. Every message carries the envelope {proto: 'taflor-sheet', v: 1, id?, re?, type, ...payload}. 'id' and 're' pair requests with responses; messages without a matching 're' are events. The page's requests (roll.request, doc.get, doc.update, and since Taflor 1.8 content.get, doc.list and doc.create) carry 'id'; the table answers each with '<type>.result' carrying 're' and the result, or with 'error' {re, code, message} using the codes of SPEC §6.3. Payload fields sit next to the envelope fields. Origin and event.source checks are the receiver's job, not the schema's.",
   "type": "object",
   "required": ["proto", "v", "type"],
   "properties": {
@@ -42,7 +42,7 @@
     },
     "tableToPage": {
       "description": "Messages the table sends to the frame.",
-      "properties": {"type": {"enum": ["hello", "auth", "refresh", "token.changed", "theme", "close", "roll.request.result", "doc.get.result", "doc.update.result", "content.get.result", "error"]}},
+      "properties": {"type": {"enum": ["hello", "auth", "refresh", "token.changed", "theme", "close", "roll.request.result", "doc.get.result", "doc.update.result", "content.get.result", "doc.list.result", "doc.create.result", "error"]}},
       "allOf": [
         {"if": {"properties": {"type": {"const": "hello"}}}, "then": {"$ref": "#/$defs/hello"}},
         {"if": {"properties": {"type": {"const": "auth"}}}, "then": {"$ref": "#/$defs/auth"}},
@@ -53,12 +53,14 @@
         {"if": {"properties": {"type": {"const": "doc.get.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
         {"if": {"properties": {"type": {"const": "doc.update.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
         {"if": {"properties": {"type": {"const": "content.get.result"}}}, "then": {"$ref": "#/$defs/contentResult"}},
+        {"if": {"properties": {"type": {"const": "doc.list.result"}}}, "then": {"$ref": "#/$defs/docListResult"}},
+        {"if": {"properties": {"type": {"const": "doc.create.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
         {"if": {"properties": {"type": {"const": "error"}}}, "then": {"$ref": "#/$defs/error"}}
       ]
     },
     "pageToTable": {
       "description": "Messages the frame sends to the table.",
-      "properties": {"type": {"enum": ["ready", "key", "notice", "portrait", "roll.request", "resize", "open", "doc.get", "doc.update", "content.get"]}},
+      "properties": {"type": {"enum": ["ready", "key", "notice", "portrait", "roll.request", "resize", "open", "doc.get", "doc.update", "content.get", "doc.list", "doc.create"]}},
       "allOf": [
         {"if": {"properties": {"type": {"const": "ready"}}}, "then": {"$ref": "#/$defs/ready"}},
         {"if": {"properties": {"type": {"const": "key"}}}, "then": {"$ref": "#/$defs/key"}},
@@ -69,7 +71,9 @@
         {"if": {"properties": {"type": {"const": "open"}}}, "then": {"$ref": "#/$defs/open"}},
         {"if": {"properties": {"type": {"const": "doc.get"}}}, "then": {"$ref": "#/$defs/docGet"}},
         {"if": {"properties": {"type": {"const": "doc.update"}}}, "then": {"$ref": "#/$defs/docUpdate"}},
-        {"if": {"properties": {"type": {"const": "content.get"}}}, "then": {"$ref": "#/$defs/contentGet"}}
+        {"if": {"properties": {"type": {"const": "content.get"}}}, "then": {"$ref": "#/$defs/contentGet"}},
+        {"if": {"properties": {"type": {"const": "doc.list"}}}, "then": {"$ref": "#/$defs/docList"}},
+        {"if": {"properties": {"type": {"const": "doc.create"}}}, "then": {"$ref": "#/$defs/docCreate"}}
       ]
     },
     "ref": {
@@ -97,7 +101,7 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1},
           "uniqueItems": true,
-          "description": "Optional (since Taflor 1.8): the requests the table answers for this frame beyond roll.request, doc.get and doc.update. 'content' stands for content.get. A page ignores names it doesn't know."
+          "description": "Optional (since Taflor 1.8): the requests the table answers for this frame beyond roll.request, doc.get and doc.update. 'content' stands for content.get, 'docs' for doc.list and doc.create, and for doc.get and doc.update of the system's other documents. A page ignores names it doesn't know."
         },
         "content": {
           "type": "array",
@@ -111,6 +115,27 @@
               "title": {"type": "string", "description": "The pack's title in the page's language."}
             }
           }
+        },
+        "docs": {
+          "type": "object",
+          "description": "With 'docs' in caps (since Taflor 1.8): only for a sheet of the game's system whose manifest has the permission 'documents'.",
+          "required": ["gm", "creatable"],
+          "properties": {
+            "gm": {"type": "boolean", "description": "Whether the user is a game master of the table, who reads every document of the game: only then is a list complete. A hint for what the page shows, as of the frame's load."},
+            "creatable": {
+              "type": "array",
+              "description": "The subtypes the user may create, none for a viewer. As of the table's page load: the server decides at each doc.create.",
+              "items": {
+                "type": "object",
+                "required": ["type", "subtype", "title"],
+                "properties": {
+                  "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+                  "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+                  "title": {"type": "string", "description": "The subtype's title in the page's language."}
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -120,7 +145,7 @@
     },
     "refresh": {
       "required": ["reason"],
-      "properties": {"reason": {"type": "string", "description": "What changed, e.g. 'health'. Informational: a page reloads what it mirrors whatever the reason. Sent when a mirrored key of the frame's ref changes, for a frame opened for a token when that token's data outside data.ext changes, and since Taflor 1.8 when a document the page may read with doc.get changed ('document') or may have while the table was offline ('reconnect') (SPEC §7.14). After ready with 'refresh' in caps the table sends only this message, not the legacy table-panel-refresh as well."}}
+      "properties": {"reason": {"type": "string", "description": "What changed, e.g. 'health'. Informational: a page reloads what it mirrors whatever the reason. Sent when a mirrored key of the frame's ref changes, for a frame opened for a token when that token's data outside data.ext changes, and since Taflor 1.8 when a document the page may read with doc.get changed ('document') or may have while the table was offline ('reconnect') (SPEC §7.14). After ready with 'refresh' in caps the table sends only this message, not the legacy table-panel-refresh as well."}, "docs": {"type": "array", "items": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"}, "maxItems": 200, "uniqueItems": true, "description": "With reason 'document' (since Taflor 1.8): the documents that changed, are new or are gone. Absent when there are more or when other things changed as well: the page then reads everything again."}}
     },
     "tokenChanged": {
       "required": ["id", "patch"],
@@ -204,6 +229,58 @@
         "doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "The document to change."},
         "base": {"type": "integer", "minimum": 0},
         "patch": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/jsonPatch"}
+      }
+    },
+    "docList": {
+      "description": "Documents of the sheet's system that match 'query' and that the user may read (since Taflor 1.8, with 'docs' in hello.caps). The table adds the system itself.",
+      "required": ["id", "query"],
+      "properties": {
+        "query": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName", "not": {"const": "plugin-state"}},
+            "subtypes": {"type": "array", "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"}, "minItems": 1, "maxItems": 10, "uniqueItems": true, "description": "Only these subtypes."},
+            "ids": {"type": "array", "items": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"}, "minItems": 1, "maxItems": 200, "uniqueItems": true},
+            "parent": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "Only documents embedded in this one."}
+          }
+        },
+        "fields": {
+          "type": "array",
+          "description": "Only these parts of each document's data, as JSON Pointers below /data. The rest of the document (id, revision, name, access, subtype, ...) always comes.",
+          "items": {"type": "string", "maxLength": 200, "pattern": "^/data(/([^~/]|~[01])+)+$"},
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "cursor": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The cursor of the page before, with the same query, fields and follow."},
+        "follow": {"type": "boolean", "description": "Report changed, new and gone documents of this query with refresh. Needs 'refresh' in ready.caps. A page follows at most 4 queries, where each subtype counts as one."}
+      }
+    },
+    "docListResult": {
+      "required": ["re", "docs", "cursor"],
+      "properties": {
+        "docs": {"type": "array", "items": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"}},
+        "cursor": {"type": ["string", "null"], "description": "Ask again with it for the next page, which may be empty; null at the end."}
+      }
+    },
+    "docCreate": {
+      "description": "A new document of the sheet's system, created as the user (since Taflor 1.8, with 'docs' in hello.caps).",
+      "required": ["id", "doc"],
+      "properties": {
+        "doc": {
+          "type": "object",
+          "required": ["type", "subtype", "name"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName", "not": {"const": "plugin-state"}},
+            "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+            "name": {"type": "string", "minLength": 1, "maxLength": 200},
+            "data": {"type": "object", "description": "Optional: laid over the subtype's starting data, key by key at the top level."},
+            "parent": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "Optional: the document of the system it is embedded in, which the user must be able to write."}
+          }
+        }
       }
     },
     "contentGet": {

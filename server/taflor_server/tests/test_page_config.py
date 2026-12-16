@@ -323,6 +323,34 @@ class SheetProtocolPageConfigTests(TestCase):
             with self.subTest(system=system):
                 self.assertEqual(marked(system), {})
 
+    def test_the_system_with_the_permission_documents_is_marked(self):
+        """``documents`` (§3.5): the game's system when its manifest asks for it and it
+        has frames. Without the permission nothing changes for an installed system."""
+        asks = {"permissions": [{"name": "documents", "reason": "A GM board"}]}
+        frames = {"frames": "frames/"}
+
+        def marked(kind="system", scope=locks.SCOPE_INSTANCE, **manifest):
+            member = locks.Member(
+                id="saga", version="1.0.0", kind=kind, manifest=manifest, scope=scope
+            )
+            lock = SimpleNamespace(
+                members=(member,), page_entries=lambda: [{"id": "saga"}]
+            )
+            [entry] = views.plugin_entries(lock, SimpleNamespace(system="saga"))
+            return entry.get("documents")
+
+        self.assertIs(marked(**frames, **asks), True)
+        other = {"permissions": [{"name": "sound", "reason": "Gulls"}]}
+        for label, found in {
+            "no permission": marked(**frames),
+            "another permission": marked(**frames, **other),
+            "no frames": marked(**asks),
+            "no system": marked("client", **frames, **asks),
+            "a game's own": marked(scope=locks.SCOPE_GAME, **frames, **asks),
+        }.items():
+            with self.subTest(label):
+                self.assertIsNone(found)
+
     def test_only_the_games_system_gets_a_frames_url(self):
         """A client plugin, or another system, that declares an ``actor``
         sheet gets no frames URL, so it never opens the game's actors."""

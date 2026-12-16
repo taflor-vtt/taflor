@@ -492,6 +492,10 @@ export class Table {
             context: () => ({ lang: this.host.i18n?.lang || "en", theme: this.sheetTheme() }),
             // The packs of the system's sheets (§7.14) come from the page's lock.
             plugins: () => plugins,
+            isGm: () => this.access.role === "gm",
+            creatable: (system) => this.mayCreateDocuments()
+              ? (this.host.docs?.creatable ?? []).filter((item) => item.system === system).map((item) => ({ type: item.type, subtype: item.subtype, title: this._docTitle(item) }))
+              : [],
             // The token's object shape (§6.5), as the server confirmed it.
             tokenData: (tokenId) => this.store.confirmed.get(tokenId),
             onOpen: (ref) => this.openSheetRef(ref),

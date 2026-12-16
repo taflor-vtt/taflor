@@ -221,3 +221,53 @@ test("an older table has no packs: content is null, and getContent is refused at
   sheet.disconnect();
   table.close();
 });
+
+const CREATABLE = [{ type: "actor", subtype: "adversary", title: "Adversary" }];
+const other = (n) => `6f1c0e5a-1111-4222-8333-00000000000${n}`;
+
+test("the other documents of the system: list, follow, create, and what the user can't see", async () => {
+  const table = fakeSheetTable({
+    docs: [
+      { id: ACTOR, type: "actor", subtype: "character", name: "Mara", data: { stress: 2, notes: "long" } },
+      { id: other(1), type: "actor", subtype: "character", name: "Ben", data: { stress: 1 }, access: 2 },
+      { id: other(2), type: "actor", subtype: "character", name: "Secret", access: 0 },
+      { id: other(3), type: "actor", subtype: "gm-board", name: "Board" },
+    ],
+    creatable: CREATABLE,
+    gm: false,
+  });
+  const connecting = connectSheet({ window: table.window });
+  table.open();
+  const sheet = await connecting;
+  assert.deepEqual(sheet.docs, { gm: false, creatable: CREATABLE });
+  const names = async (...subtypes) => (await sheet.list({ type: "actor", subtypes })).map((doc) => doc.name);
+  assert.deepEqual(await names("gm-board", "character"), ["Board", "Mara", "Ben"]);
+  const listed = await sheet.list({ type: "actor", subtypes: ["character"] }, { fields: ["/data/stress"], follow: true });
+  assert.deepEqual(listed.map((doc) => doc.data), [{ stress: 2 }, { stress: 1 }]);
+  await assert.rejects(sheet.update(other(1), 1, [{ op: "remove", path: "/data/stress" }]), { code: "doc.forbidden" });
+  for (const id of [other(2), other(9)]) await assert.rejects(sheet.get(id), { code: "object.unknown", message: "unknown document" });
+  const news = [];
+  sheet.on("refresh", ({ reason, docs }) => news.push([reason, docs]));
+  await turn(1100);
+  table.change(other(1), { stress: 3 });
+  await turn(120);
+  assert.deepEqual(news, [["document", [other(1)]]]);
+  const wolf = await sheet.create({ type: "actor", subtype: "adversary", name: "Wolf", data: { hp: 4 } });
+  assert.deepEqual([wolf.name, table.doc(wolf.id).data], ["Wolf", { hp: 4 }]);
+  await assert.rejects(sheet.create({ type: "actor", subtype: "gm-board", name: "x" }), { code: "doc.forbidden" });
+  sheet.disconnect();
+  table.close();
+});
+
+test("without the permission, or on an older table, docs is null and list and create are refused at once", async () => {
+  const table = fakeSheetTable({ docs: [{ id: ACTOR }, { id: other(1) }] });
+  const connecting = connectSheet({ window: table.window });
+  table.open();
+  const sheet = await connecting;
+  assert.equal(sheet.docs, null);
+  await assert.rejects(sheet.list({ type: "actor" }), { code: "capability.missing" });
+  await assert.rejects(sheet.create({ type: "actor", subtype: "x", name: "x" }), { code: "capability.missing" });
+  await assert.rejects(sheet.get(other(1)), { code: "object.unknown" });
+  sheet.disconnect();
+  table.close();
+});

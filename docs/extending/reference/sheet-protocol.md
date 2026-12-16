@@ -27,12 +27,13 @@ same protocol once the host turns it on ([Sheets and rolls](../../integrating/sh
 ## The handshake { #handshake }
 
 1. When the frame has loaded, the table sends
-   `hello {versions, origin, lang, theme, ref, token?, caps?, content?}`.
+   `hello {versions, origin, lang, theme, ref, token?, caps?, content?, docs?}`.
    `ref` is what the sheet shows, `{provider, kind, id}`, for a document
    `{provider: "docs", kind: "actor", id: <document id>}`. `token` is the token the sheet was
    opened for, if any. `caps` and `content` are there since Taflor 1.8 and only for the sheets of the
    game's system: `caps: ["content"]` says that the table answers `content.get`, and `content` lists
-   the [content packs](#content) of the game.
+   the [content packs](#content) of the game. `docs` in `caps` stands for the
+   [other documents of the system](#docs).
 2. The page answers `ready {caps}`, the events of the table it handles: `refresh`,
    `token.changed` and `theme`.
 3. A page that doesn't answer within 10 seconds is shown as it is, without the protocol.
@@ -46,6 +47,8 @@ The page takes messages only from `window.parent` and from the origin that `hell
 |---|---|---|
 | `doc.get` | `doc` (the document's id) | `doc.get.result {doc}` |
 | `doc.update` | `doc`, `base`, `patch` | `doc.update.result {doc}` |
+| `doc.list` | `query`, `fields?`, `cursor?`, `follow?` | `doc.list.result {docs, cursor}` ([Other documents](#docs)) |
+| `doc.create` | `doc` | `doc.create.result {doc}` ([Other documents](#docs)) |
 | `content.get` | `plugin`, `path` | `content.get.result {plugin, path, data}`, `data` the file as an `ArrayBuffer` ([Content packs](#content)) |
 | `roll.request` | `spec`, `label`, `actorRef`, `description?`, `token?`, `context?` | `roll.request.result {roll}`, the `dice.rolled` the table got |
 
@@ -55,7 +58,7 @@ A refusal is `error {re, code, message}`. `connectSheet` turns it into a rejecte
 - `doc.get` and `doc.update` work on the sheet's own document, the documents embedded in it and the
   state documents of the sheet's own plugin. Any other id is refused as `object.unknown` without
   asking the server. Within that set the user's own access level applies, as in [the document
-  API](documents.md).
+  API](documents.md). A system can ask for [more](#docs).
 - `roll.request` rolls for the sheet's own actor (`actorRef` equal to `ref`), and only on the token
   of `hello`. The table rolls through its socket with the game's dice. `spec` is an expression with
   plain numbers, so the page adds what it reads from its document.
@@ -108,13 +111,69 @@ the sheet is closed or reloads.
 A sheet runs in a sandbox, but it can send what it reads to another server. Whoever installs a
 private pack should trust the system whose sheets read it.
 
+## Other documents of the system { #docs }
+
+Since Taflor 1.8 a system's sheets can use every document of the system, for a game master's board
+that shows all characters, or an adversary the sheet creates. The manifest has to ask for it, and the
+admin sees it at install:
+
+```json
+"permissions": [{"name": "documents", "reason": "The GM board shows and changes all characters"}]
+```
+
+`sheet.docs` is then `{gm, creatable}`. Without the permission and on an older table it is null, and
+`sheet.list` and `sheet.create` are refused as `capability.missing` at once. Keep the rest of the
+sheet working in that case.
+
+```js
+if (sheet.docs) {
+  const query = {type: "actor", subtypes: ["character"]};
+  const characters = await sheet.list(query, {fields: ["/data/stress"], follow: true});
+  const [first] = characters;
+  const doc = await sheet.get(first.id);
+  await sheet.update(doc.id, doc.revision, [{op: "replace", path: "/data/stress", value: 0}]);
+  if (sheet.docs.creatable.some((item) => item.subtype === "adversary")) {
+    await sheet.create({type: "actor", subtype: "adversary", name: "Wolf"});
+  }
+}
+```
+
+- `sheet.list(query, {fields, follow})` reads to the end of the list. `query` has a `type` and, if
+  wanted, `subtypes` (up to 10), `ids` (up to 200) and `parent`. `fields` cuts `data` to the parts the
+  page needs, which keeps a list of large characters small. The table adds the system itself.
+- With `follow` the list's documents count as the page's own for [`refresh`](#refresh): it comes for a
+  changed, a new and a removed one, with their ids in `docs`. A page follows up to 4 queries, where
+  each subtype is one.
+- `sheet.create({type, subtype, name, data, parent})` returns the new document. `data` goes over the
+  subtype's starting data, key by key at the top level. A player's new document belongs to them.
+- `sheet.docs.creatable` lists the subtypes the user may create, as `{type, subtype, title}`.
+  `sheet.docs.gm` says whether the user is a game master. Only a game master reads all documents, so
+  only their list is complete. Both are from the load of the sheet, and the server decides about each
+  request.
+
+The sheet acts as the person who has it open, with their rights and no others. `access` in each
+document says what they may do with it: 3 is writing. There is no request to delete a document or to
+change who may see it. State documents can't be listed or created this way. A document that doesn't
+exist, one the user can't read and one of another system are all refused as `object.unknown`, and a
+list leaves them out.
+
+A page gets 5 reads and 5 writes a second. Faster requests wait, up to 20 of them, and `rate.limited`
+comes beyond that and beyond 60 new documents a minute. So change many documents one after the other,
+with `await`.
+
+!!! warning "Never put a document's text into the page as HTML"
+
+    Names and notes in these documents are written by players. A script that gets into a game
+    master's sheet through them can change every document of the system as the game master. Set text
+    with `textContent`, never with `innerHTML`, and put only `http` and `https` addresses into links.
+
 ## Events { #events }
 
 From the table:
 
 | event | when |
 |---|---|
-| `refresh {reason}` | the sheet should read its document again, see [below](#refresh). At most every 250 ms |
+| `refresh {reason, docs?}` | the sheet should read its document again, see [below](#refresh). At most every 250 ms |
 | `token.changed {id, patch}` | the token's fields changed |
 | `theme {skin, tokens}` | the skin changed. `tokens` holds the skin's `--table-*` custom properties |
 | `close` | the panel closes |
@@ -138,6 +197,8 @@ got `refresh`, for the token's data, which of the document includes little more 
 
 - `reason` is `document` for such a change, `token` for the token's data and `reconnect` after the
   table lost its connection. The page reads its document again whatever the reason.
+- `docs` holds the ids of the documents that changed, are new or are gone. Without it the page
+  reads everything again.
 - Changes that come together are one `refresh`.
 - The page's own `doc.update` brings none, because the answer has the new document already. Only a
   write that changes the sheet's token, such as its health, still comes back as `token`.
