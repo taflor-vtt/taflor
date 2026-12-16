@@ -1725,7 +1725,10 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     The table sends it as the socket message `roll` (§6.6), with `spec` as the expression and
     `description` (at most 2,000 characters) and `context` as they are. `actorRef` MUST be the frame's `ref`, so a sheet
     can't roll in another actor's name, and `token` MUST be the token of `hello`. The server
-    checks both again, and `context.taflor` is the server's
+    checks both again, and `context.taflor` is the server's. The server answers every `roll` while
+    the connection stands, without a limit in time, so the dice may have fallen although the answer
+    is late. Since 1.9.0 the table waits 120 s for it, and refuses at once with `internal.error`
+    when its connection closes. A page SHOULD wait longer than that before it gives up
   - `resize {height}` (the content height in CSS pixels; the table may cap the frame)
   - `open {ref}`: ask to open another sheet; only for documents embedded in the frame's `ref`
     (an actor's items), else ignored
