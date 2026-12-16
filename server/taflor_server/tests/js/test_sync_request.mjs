@@ -115,3 +115,22 @@ test("sendMessage: a namespaced message, on a read-only table too; message.done 
   socket.end();
   await assert.rejects(sync.sendMessage("x.sea-pack.gull-cry", "late"), (/** @type {any} */ error) => error.code === null);
 });
+
+test("a subscription without an answer in time is ended: the server may have made it", async () => {
+  const { sync, socket } = connected();
+  const query = { type: "actor" };
+  const fire = () => [...timers.values()].filter((timer) => timer.ms === 15_000).forEach((timer) => timer.callback());
+  const lost = sync.request({ type: "doc.subscribe", query });
+  const { request } = socket.sent.at(-1);
+  fire();
+  await assert.rejects(lost);
+  assert.deepEqual(socket.sent.at(-1), { type: "doc.unsubscribe", request });
+  // One the caller named stands already, and the caller can end it; other requests leave nothing.
+  for (const [message, options] of [[{ type: "doc.subscribe", query, cursor: "c" }, { request: "r7" }], [{ type: "doc.get", id: "a" }, {}]]) {
+    const unanswered = sync.request(message, options);
+    const count = socket.sent.length;
+    fire();
+    await assert.rejects(unanswered);
+    assert.equal(socket.sent.length, count);
+  }
+});

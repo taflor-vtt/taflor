@@ -56,7 +56,14 @@ function fakeServer({ page = 500 } = {}) {
     }
   };
   let requests = 0;
+  let gate = Promise.resolve();
   return {
+    /** The server takes its time with what comes from now on, until the function it gives is called. */
+    hold() {
+      let go;
+      gate = new Promise((resolve) => (go = resolve));
+      return go;
+    },
     docs,
     sent,
     subscriptions,
@@ -71,6 +78,7 @@ function fakeServer({ page = 500 } = {}) {
     sync: {
       async request(message, { request = `q${(requests += 1)}` } = {}) {
         sent.push(message);
+        await gate;
         const reply = { ...answer(message, request), request };
         if (reply.type !== "error") emit(reply);
         return structuredClone(reply);
@@ -407,5 +415,32 @@ test("a page that reloads, and a frame that closes: what waited never reaches th
     assert.equal(writes(server).length, WRITES_PER_SECOND, end);
     assert.equal([...server.subscriptions.values()].some((query) => query.subtype === "character"), false, end);
     if (end === "close") assert.equal(server.subscriptions.size, 0);
+  }
+});
+
+test("a page that goes while the table still checks a document: its change isn't sent", async () => {
+  const patch = [{ op: "add", path: "/data/level", value: 2 }];
+  const requests = {
+    update: ["doc.update", { doc: ANNA, base: 1, patch }],
+    "create in it": ["doc.create", { doc: { type: "item", subtype: "card", name: "x", parent: ANNA } }],
+  };
+  for (const [name, request] of Object.entries(requests)) {
+    for (const end of ["reload", "close"]) {
+      // At once, while the frame's own documents load, and later, while the server looks at this one.
+      for (const loaded of [false, true]) {
+        const server = fakeServer();
+        const sheet = await sheetOf(server, { caps: [] });
+        if (loaded) await sheet.ask("doc.get", { doc: BOARD });
+        const go = server.hold();
+        sheet.start(...request);
+        await sheet.pass(0);
+        if (end === "reload") sheet.ready();
+        else sheet.channel.dispose();
+        go();
+        await sheet.pass(5000);
+        assert.deepEqual(writes(server), [], `${name}, ${end}, ${loaded}`);
+        if (end === "reload") assert.equal((await sheet.ask(...request)).type, `${request[0]}.result`, "the new page's own");
+      }
+    }
   }
 });

@@ -135,6 +135,8 @@ export class CharactersDrawer {
   _message(message) {
     let changed = false;
     if (message?.type === "doc.upserted" || message?.type === "doc.got") changed = this._learn(message.doc);
+    // Another subscription's answer may bring a newer revision, which the server then doesn't send again.
+    else if (message?.type === "doc.subscribed" && Array.isArray(message.docs)) changed = message.docs.map((doc) => this._learn(doc)).some(Boolean);
     else if (message?.type === "doc.deleted" && typeof message.id === "string") changed = this.docs.delete(message.id);
     if (changed && this.status === "ready") this.render();
   }

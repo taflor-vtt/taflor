@@ -119,3 +119,10 @@ test("empty lists say how to start, and a refused subscription says it failed", 
   await settle();
   assert.deepEqual(texts(body).at(-1), "Couldn't load the characters.");
 });
+
+test("a newer revision that comes with another subscription's answer shows too", async () => {
+  const { body, sync } = drawerFor({ docs: [doc("a", "Dremmer")] });
+  await settle();
+  sync.push({ type: "doc.subscribed", request: "r2", docs: [doc("a", "Renamed", { revision: 2 }), doc("i", "Rope", { type: "item" })], cursor: null });
+  assert.deepEqual(names(body), ["Renamed"]);
+});

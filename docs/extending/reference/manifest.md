@@ -55,7 +55,7 @@ not leave it.
 | `labels` | no | paths by language | flat JSON files of texts, `{"en": "i18n/en.json"}` |
 | `contributes` | no | object | per [registry](registries.md), the short names the plugin registers, as `[name, …]` or `{names?, data?}` with a data file. `objectKinds` holds the server's half of each [object kind](../object-kinds.md#manifest) |
 | `settings` | no | path | the JSON Schema of the plugin's settings, with a scope and a visibility per key |
-| `permissions` | no | list | what the plugin asks to do, `{name, reason}`, shown at install with the author's reason: `objects.write`, `messages`, `sound`, `network` or, for a system whose sheets use [other documents of the system](sheet-protocol.md#docs), `documents` |
+| `permissions` | no | list | what the plugin asks to do, `{name, reason}`, shown at install with the author's reason: `objects.write`, `messages`, `sound`, `network` or, for a system whose sheets use [other documents of the system](sheet-protocol.md#docs), `documents` (needs Taflor 1.8, older versions refuse the manifest) |
 | `needs` | no | list | table capabilities the plugin requires, such as `["combat"]`. The table doesn't start the plugin where one is missing |
 | `messages` | no | list | the plugin's own socket messages, `{name, mode, to?, roles, schema, rate?}`: `mode` `relay` or `query`, `to` `all`, `gm` or `others`, `schema` the path of the payload's JSON Schema, `rate` such as `"5/s"` or `"30/m"` |
 | `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}` |

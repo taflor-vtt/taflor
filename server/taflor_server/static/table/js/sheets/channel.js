@@ -3,7 +3,7 @@ import { ERROR } from "../errorCodes.js";
 import { sameSource } from "../objectSource.js";
 import { ContentQueue, readContent } from "./content.js";
 import { SheetRefusal } from "./refusal.js";
-import { DOC_ID_RE, matchesQuery, Pace, refusal, SystemDocs, unknownDocument } from "./systemDocs.js";
+import { closed, DOC_ID_RE, matchesQuery, Pace, refusal, SystemDocs, unknownDocument } from "./systemDocs.js";
 
 export { contentPacks } from "./content.js";
 export { SheetRefusal } from "./refusal.js";
@@ -491,8 +491,11 @@ export class SheetChannel {
     const id = data.doc;
     if (typeof id !== "string" || !DOC_ID_RE.test(id)) throw invalid("doc");
     this._sync("docs");
+    const generation = this.generation;
     if (await this.docs.allows(id)) return { id, system: null };
     if (!this._offersDocs) throw unknownDocument();
+    // The page went while its own documents were loading: nothing it asked of the others goes out.
+    if (this.generation !== generation || this.state !== "ready") throw closed();
     return { id, system: this.system };
   }
 

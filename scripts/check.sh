@@ -109,7 +109,8 @@ units() {
             testkit/src/browser.js | testkit/package.json | testkit/package-lock.json) set -- client browser ;;
             protocol/pyproject.toml) set -- protocol server client package surface registry ;;
             # The registry service writes and validates the index against the catalogue schema.
-            protocol/schemas/catalogue/*) set -- protocol server client surface registry ;;
+            # It validates submitted plugins against the manifest schema too.
+            protocol/schemas/catalogue/* | protocol/schemas/manifest/*) set -- protocol server client surface registry ;;
             # Before *.md: the scenario format and the README are part of the package. The server
             # depends on taflor-protocol and reads its schemas and catalogues, so it runs too.
             # The client's conformance test (tests/js/test_conformance_offline.mjs) plays the
