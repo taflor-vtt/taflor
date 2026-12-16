@@ -37,8 +37,7 @@ function socket(docs) {
   };
 }
 
-function drawerFor({ docs = [], gm = false, creatable = [CHARACTER] } = {}) {
-  const sync = socket(docs);
+function drawerFor({ docs = [], gm = false, creatable = [CHARACTER], sync = socket(docs) } = {}) {
   const seen = { opened: [], placed: [], created: [] };
   const drawer = new CharactersDrawer({
     sync,
@@ -142,3 +141,96 @@ test("an answer with nothing new leaves the list as it is, so the keyboard's foc
   sync.push({ type: "doc.upserted", doc: doc("a", "Dremmer", { revision: 2, access: 3 }) });
   assert.equal(drawn, 1);
 });
+
+/**
+ * A drawer on a socket whose requests the test answers itself, and whose timers it runs.
+ * @param {(h: any) => Promise<void>} run
+ */
+async function byHand(run) {
+  const timers = [];
+  const { setTimeout: set, clearTimeout: clear } = window;
+  window.setTimeout = /** @type {any} */ ((fn, ms) => timers.push({ fn, ms }));
+  window.clearTimeout = /** @type {any} */ ((id) => { if (id) timers[id - 1] = null; });
+  try {
+    const sync = socket([]);
+    const asked = [];
+    let tags = 0;
+    sync.request = (message, { request = `q${(tags += 1)}` } = {}) => new Promise((resolve, reject) => {
+      asked.push({
+        request,
+        cursor: message.cursor,
+        answer: async (docs, cursor = null) => { resolve({ type: "doc.subscribed", request, docs, cursor }); await settle(); },
+        fail: async () => { reject(new Error("the connection closed")); await settle(); },
+        refuse: async () => { resolve({ type: "error", request, code: "rate.limited" }); await settle(); },
+      });
+    });
+    const waiting = () => timers.filter(Boolean).map(({ ms }) => ms);
+    const later = async () => {
+      const due = timers.map((timer, index) => (timer ? ((timers[index] = null), timer) : null)).filter(Boolean);
+      for (const { fn } of due) fn();
+      await settle();
+    };
+    await run({ ...drawerFor({ sync }), asked, waiting, later });
+  } finally {
+    Object.assign(window, { setTimeout: set, clearTimeout: clear });
+  }
+}
+
+test("after a lost connection the list subscribes again and shows what changed meanwhile", () => byHand(async ({ body, sync, asked, waiting, dispose }) => {
+  await asked[0].answer([doc("a", "Dremmer"), doc("b", "Wren"), doc("c", "Gone")]);
+  const row = body.querySelector("[data-doc-id]");
+  sync.push({ type: "state" });
+  assert.deepEqual(asked.map(({ request }) => request), ["q1", "q1"], "the same request: one subscription at most");
+  assert.equal(body.querySelector("[data-doc-id]"), row, "the old list stays until the new one is there");
+  // One more comes while the answer is on its way, in two pages.
+  sync.push({ type: "doc.upserted", doc: doc("e", "Early") });
+  await asked[1].answer([doc("a", "Dremmer"), doc("b", "Wren the Wise", { revision: 2 })], "b");
+  assert.deepEqual(names(body), ["Dremmer", "Early", "Gone", "Wren"], "nothing goes before the last page");
+  assert.deepEqual([asked[2].request, asked[2].cursor], ["q1", "b"]);
+  await asked[2].answer([doc("n", "New")]);
+  assert.deepEqual(names(body), ["Dremmer", "Early", "New", "Wren the Wise"]);
+  // And with nothing new the rows stay, with the keyboard's focus.
+  const now = body.querySelector("[data-doc-id]");
+  sync.push({ type: "state" });
+  await asked[3].answer([doc("a", "Dremmer"), doc("b", "Wren the Wise", { revision: 2 }), doc("e", "Early"), doc("n", "New")]);
+  assert.equal(body.querySelector("[data-doc-id]"), now);
+  assert.deepEqual(waiting(), []);
+  dispose();
+  assert.deepEqual(sync.sent, [{ type: "doc.unsubscribe", request: "q1" }]);
+}));
+
+test("a subscription that fails is tried again later, and a list that shows stays meanwhile", () => byHand(async ({ body, sync, asked, waiting, later, dispose }) => {
+  await asked[0].fail();
+  assert.equal(texts(body).at(-1), "Couldn't load the characters.");
+  assert.deepEqual(waiting(), [2000]);
+  // The new connection is sooner, and its answer counts.
+  sync.push({ type: "state" });
+  assert.deepEqual(waiting(), []);
+  await asked[1].answer([doc("a", "Dremmer")]);
+  assert.deepEqual(names(body), ["Dremmer"]);
+  sync.push({ type: "state" });
+  await asked[2].refuse();
+  await later();
+  await asked[3].refuse();
+  assert.deepEqual([names(body), waiting()], [["Dremmer"], [4000]]);
+  await later();
+  await asked[4].answer([doc("a", "Dremmer"), doc("n", "New")]);
+  assert.deepEqual(names(body), ["Dremmer", "New"]);
+  sync.push({ type: "state" });
+  await asked[5].refuse();
+  dispose();
+  assert.deepEqual(waiting(), [], "nothing is tried after it closed");
+}));
+
+test("an answer that comes after the drawer closed, or after a newer load, ends its own subscription", () => byHand(async ({ body, sync, asked, dispose }) => {
+  sync.push({ type: "state" });
+  await asked[1].answer([doc("a", "Dremmer")]);
+  await asked[0].answer([doc("o", "Old")]);
+  assert.deepEqual(names(body), ["Dremmer"]);
+  assert.deepEqual(sync.sent, [{ type: "doc.unsubscribe", request: "q1" }]);
+  // Closed while it reads again: the teardown has ended that one.
+  sync.push({ type: "state" });
+  dispose();
+  await asked[2].answer([doc("a", "Dremmer")]);
+  assert.deepEqual(sync.sent.map(({ request }) => request), ["q1", "q2"]);
+}));
