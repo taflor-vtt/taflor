@@ -65,13 +65,15 @@ Each message carries `request`, a text of the client's that comes back in the an
 | `doc.delete` | `id` | `doc.deleted` {id} |
 | `doc.access` | `id`, `owner`, `default_access`, `users` {"<user id>": level} | `doc.upserted` {doc} |
 
-A subscription answers with the first page, at most 500 documents and 4 MiB, and a `cursor` for the
-next. Then it gets `doc.upserted` and `doc.deleted` for the documents it matches, at most every
+A subscription answers with the first page, at most 500 documents and 256 KiB (4 MiB before 1.8.0),
+and a `cursor` for the next. A larger document still comes, on a page of its own. Then the
+subscription gets `doc.upserted` and `doc.deleted` for the documents it matches, at most every
 250 ms per document, with the latest revision. The writer's own answer comes at once. A reader who
 loses access gets `doc.deleted`.
 
 A socket holds at most 20 subscriptions. `doc.update` is limited to 10 per second, `doc.subscribe`
-and `doc.get` together to 10 per second. Viewers may only subscribe and read.
+and `doc.get` together to 10 per second. The further pages of an answer, asked for with a `cursor`, have
+a limit of their own, 160 per second. Viewers may only subscribe and read.
 
 ## Over HTTP { #http }
 
