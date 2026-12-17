@@ -27,11 +27,22 @@ const CLOSE_DENIED = 4403;
 /**
  * Heartbeats (`presence.ping`): every 15 s while the tab is visible, every minute while it is
  * hidden (browsers throttle hidden timers anyway); the second one soon after the first, so the
- * latency shows quickly. The server drops pings closer than 5 s.
+ * latency shows quickly.
  */
 const HEARTBEAT_MS = 15000;
 const HEARTBEAT_HIDDEN_MS = 60000;
 const HEARTBEAT_FIRST_MS = 6000;
+/** The server drops a ping this soon after the last one it answered: no silence may count then. */
+const HEARTBEAT_MIN_MS = 5000;
+/**
+ * How long the table waits for a sign of life after a ping, in steps. A line can die without a
+ * close (a router that goes away, a broken radio link, a laptop that slept), and then only the
+ * silence tells. Any message ends the wait. Each step starts when the one before has run, so a tab
+ * whose timers are late only takes longer, and a laptop that slept since the ping has some seconds
+ * to find its network. The last step lets a page that was busy read what waits for it: its timers
+ * may run before its messages.
+ */
+const SILENCE_STEPS_MS = [10000, 10000, 2000];
 /** Weight of a new round trip sample in the smoothed latency. */
 const RTT_SMOOTHING = 0.3;
 
@@ -52,6 +63,9 @@ const RTT_SMOOTHING = 0.3;
  * §7.4): the handshake and the server's state come in meanwhile, but the client keeps whatever
  * the socket does (its open, messages and close) and acts on it only at `release()`, in order.
  * Until then it sends nothing and tells its listeners nothing, as if the socket weren't open yet.
+ *
+ * A connection that dies without a close is found by its heartbeats: when nothing at all comes
+ * after one (`SILENCE_STEPS_MS`), it counts as closed, and the client connects again.
  *
  * @extends {Emitter<SyncEvents>}
  * @implements {Sync}
@@ -99,6 +113,10 @@ export class SyncClient extends Emitter {
     this.rtt = null;
     this._heartbeatTimer = 0;
     this._heartbeatAt = 0;
+    /** When the last answer to a heartbeat came. */
+    this._pongAt = -Infinity;
+    /** The wait for a sign of life after a ping (`_expectLife`), 0 when nothing is due. */
+    this._silenceTimer = 0;
     document.addEventListener("visibilitychange", () => {
       // Back in view after a long pause: measure again now instead of up to a minute later.
       if (document.visibilityState === "visible" && performance.now() - this._heartbeatAt > HEARTBEAT_MS) this._heartbeat();
@@ -178,6 +196,7 @@ export class SyncClient extends Emitter {
    * @param {number} receivedAt  `Date.now()` when it came
    */
   _onMessage(data, receivedAt) {
+    this._endSilence();
     let message;
     try {
       message = JSON.parse(data);
@@ -216,12 +235,14 @@ export class SyncClient extends Emitter {
   /**
    * The socket closed.
    * @param {WebSocket} socket
-   * @param {CloseEvent} event
+   * @param {{code: number}} event
    */
   _onClose(socket, event) {
     if (this.socket !== socket) return;
     this.socket = null;
     window.clearTimeout(this._heartbeatTimer);
+    this._pongAt = -Infinity;
+    this._endSilence();
     // The answers of pending pastes are lost with the connection.
     for (const resolve of [...this._duplicates.values()]) resolve([]);
     for (const resolve of [...this._converts.values()]) resolve([]);
@@ -314,7 +335,9 @@ export class SyncClient extends Emitter {
    * Send a message live, tagged with a `request`, and resolve with the first message that echoes
    * the tag: its answer (`dice.rolled`, `doc.got`, `doc.upserted`, `doc.subscribed`) or its
    * `error`. Rejects when it can't be sent (offline, read-only), the connection closes first, or
-   * nothing answers in time. Not queued: the answer would come to nobody.
+   * nothing answers in time. Not queued: the answer would come to nobody. One that waits longer
+   * than usual asks for a sign of life after the usual time, so a dead connection doesn't hold it
+   * up to its end.
    * @param {Record<string, any>} message
    * @param {{request?: string, timeout?: number, readOnly?: boolean}} [options]  `request`: the
    *   tag, for a message that continues an earlier one (a cut `doc.subscribed`); a new one
@@ -334,6 +357,8 @@ export class SyncClient extends Emitter {
       return Promise.reject(new Error("not sent"));
     }
     return new Promise((resolve, reject) => {
+      // In a hidden tab the next heartbeat may be a minute away.
+      const ask = timeout > REQUEST_TIMEOUT_MS ? window.setTimeout(() => this._heartbeat(), REQUEST_TIMEOUT_MS) : 0;
       const timer = window.setTimeout(() => {
         // The server may have got it all the same, and a socket holds only so many.
         if (ownSubscription) this._transmit({ type: "doc.unsubscribe", request: tag });
@@ -345,6 +370,7 @@ export class SyncClient extends Emitter {
        */
       const done = (answer, error) => {
         window.clearTimeout(timer);
+        window.clearTimeout(ask);
         this._answers.delete(tag);
         if (answer) resolve(answer);
         else reject(error);
@@ -589,6 +615,7 @@ export class SyncClient extends Emitter {
     this.outdated = true;
     window.clearTimeout(this._reconnectTimer);
     window.clearTimeout(this._heartbeatTimer);
+    this._endSilence();
     this.socket?.close();
     const lost = this.queuedCount > 0;
     this._queuedUpdates.clear();
@@ -601,17 +628,63 @@ export class SyncClient extends Emitter {
 
   /**
    * Send a heartbeat with the latency measured so far, and schedule the next one. Viewers send
-   * it too: it is the only thing they send.
+   * it too: it is the only thing they send. One that the server would drop waits until it doesn't.
    */
   _heartbeat() {
     window.clearTimeout(this._heartbeatTimer);
-    const socket = this._openSocket();
-    if (!socket) return;
+    const early = this._pongAt + HEARTBEAT_MIN_MS - performance.now();
+    if (early > 0) {
+      this._heartbeatTimer = window.setTimeout(() => this._heartbeat(), early);
+      return;
+    }
     const first = this._heartbeatAt === 0 || this.rtt === null;
-    this._heartbeatAt = performance.now();
-    socket.send(JSON.stringify({ type: "presence.ping", t: this._heartbeatAt, rtt: this.rtt }));
+    if (!this._ping()) return;
     const delay = document.visibilityState === "hidden" ? HEARTBEAT_HIDDEN_MS : first ? HEARTBEAT_FIRST_MS : HEARTBEAT_MS;
     this._heartbeatTimer = window.setTimeout(() => this._heartbeat(), delay);
+  }
+
+  /**
+   * Ping the server, and expect a sign of life from now on.
+   * @returns {boolean} false when the socket is not open
+   */
+  _ping() {
+    const at = performance.now();
+    if (!this._transmit({ type: "presence.ping", t: at, rtt: this.rtt })) return false;
+    this._heartbeatAt = at;
+    if (!this._silenceTimer) this._expectLife(0);
+    return true;
+  }
+
+  /**
+   * Wait for any message from the server, one of `SILENCE_STEPS_MS` after the other. After the
+   * last one the connection is dead.
+   * @param {number} step
+   */
+  _expectLife(step) {
+    this._silenceTimer = window.setTimeout(() => {
+      if (step + 1 === SILENCE_STEPS_MS.length) {
+        this._loseConnection();
+        return;
+      }
+      this._expectLife(step + 1);
+    }, SILENCE_STEPS_MS[step]);
+  }
+
+  /** A sign of life, or no connection left to expect one from. */
+  _endSilence() {
+    window.clearTimeout(this._silenceTimer);
+    this._silenceTimer = 0;
+  }
+
+  /**
+   * The connection is dead, though nobody closed it. On a dead line the browser tells of the close
+   * only much later, so the client acts as if it had come, and its real one is ignored.
+   */
+  _loseConnection() {
+    const socket = this.socket;
+    if (!socket) return;
+    socket.close();
+    this._onClose(socket, { code: 1006 });
   }
 
   /**
@@ -619,6 +692,7 @@ export class SyncClient extends Emitter {
    * @param {unknown} sent  the heartbeat's `t`
    */
   _pong(sent) {
+    this._pongAt = performance.now();
     if (typeof sent !== "number") return;
     const sample = performance.now() - sent;
     if (!(sample >= 0 && sample < 60000)) return;

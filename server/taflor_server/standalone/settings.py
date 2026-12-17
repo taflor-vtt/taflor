@@ -184,7 +184,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     # The static files (STATIC_ROOT after collectstatic), served by the process itself.
-    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "taflor_server.standalone.static.StaticFilesMiddleware",
     # Until the setup wizard has finished, every page leads to it (SPEC §2.4).
     "taflor_server.standalone.setup.middleware.SetupMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -317,6 +317,11 @@ STATIC_ROOT = Path(os.environ.get("STATIC_ROOT") or TABLE_DATA_DIR / "static")
 # collectstatic (development, tests) has none: there runserver and the ASGI handler of DEBUG serve
 # the static files, and whitenoise's warning about the missing folder is noise.
 warnings.filterwarnings("ignore", r"No directory at: ", UserWarning)
+# collectstatic writes a gzip copy next to each file that gets smaller by it.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 # Django's finders, plus the bundled table plugins (taflor_server/plugins/, served as
 # table/plugins/<id>/...). A host lists the third one too.
 STATICFILES_FINDERS = [

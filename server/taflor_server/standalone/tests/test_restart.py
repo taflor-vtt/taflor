@@ -498,9 +498,11 @@ class DrainTests(SimpleTestCase):
             self.assertEqual(await middleware.drain(), 1)
             closed = await socket.receive_output()
             self.assertEqual(closed, {"type": "websocket.close", "code": 1012})
-            await asyncio.sleep(0.05)
+            # The app ends in its own time.
+            async with asyncio.timeout(10):
+                while middleware.connections:
+                    await asyncio.sleep(0.01)
             self.assertEqual(EchoConsumer.left, [1012])
-            self.assertEqual(middleware.connections, set())
             late = WebsocketCommunicator(middleware, "/ws/table/1/")
             connected, code = await late.connect()
             self.assertEqual((connected, code), (False, 1012))

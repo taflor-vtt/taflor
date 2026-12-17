@@ -761,8 +761,8 @@ def remove(
 
 
 def verify(plugin_id=None, version=None, *, game=None):
-    """Check the installed files against the hashes in ``.install.json`` (``taflor plugin
-    verify``, §10.2), for one version, one plugin or everything (every namespace unless
+    """Check the installed files and their compressed copies against the hashes in
+    ``.install.json`` (``taflor plugin verify``, §10.2), for one version, one plugin or everything (every namespace unless
     ``game`` is given). Returns the problems, one text each, empty when every file matches. A
     dev link's folder changes by design, so only its presence is checked."""
     records = PluginRecord.objects.filter(bundled=False).select_related("game")
@@ -783,16 +783,19 @@ def verify(plugin_id=None, version=None, *, game=None):
                 problems.append(f"{label}: the linked folder is missing")
             continue
         root = root or plugins_root()
-        folder = staging.target_of(
+        place = (
             root,
             record.plugin_id,
             record.version,
             record.game.key if record.game_id else None,
         )
+        folder = staging.target_of(*place)
         if not folder.is_dir():
             problems.append(f"{label}: its folder is missing")
             continue
-        problems += [f"{label}: {problem}" for problem in staging.verify(folder)]
+        found = staging.verify(folder)
+        found += staging.verify_copies(folder, staging.compressed_of(*place))
+        problems += [f"{label}: {problem}" for problem in found]
     return problems
 
 

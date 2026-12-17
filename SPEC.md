@@ -848,6 +848,7 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 - `object.unknown` answers both an id that names no object and one hidden from the sender (by the GM or by fog): a player MUST NOT be able to tell them apart, so there is no "hidden" code. A code is lower case: `<area>` matches `[a-z][a-z0-9-]*`, `<reason>` `[a-z][a-z0-9_-]*`.
 - Close codes: **4403** no (more) access, the client shows why and does not reconnect; **4426** protocol mismatch, the client reloads. 4400-4499 are reserved for the core. Every other code is a lost connection: the client connects again and gets the full `state`. The server uses **1013** for a client that fell too far behind (below) and **1012** for a restart (§9.5).
 - One client's slow or dead line MUST NOT delay another connection: the server never waits for a client to read. It keeps what a connection still has to send, in order, up to a limit (the reference server: 8 MiB or 10,000 messages behind the one that is being written), and closes a connection that falls further behind with 1013 in place of what still waited. It MAY limit all its connections together as well (the reference server: 64 MiB per process, beyond which a connection keeps at most 1 MiB). The one message that comes next MAY be larger, so a large `state` gets through. (Since 1.8.0)
+- A connection can die without a close. The client pings with `presence.ping {t, rtt}` every 15 s (a hidden tab every minute), and since 1.9.0 also when a request that may wait longer has had no answer for 15 s. The server answers with `presence.pong {t}`, except a ping within 5 s of the last one it answered, which it drops. A client therefore waits until 5 s after the last `presence.pong` before it pings again. Any message is a sign of life. When none comes within 20 s of a ping, and none waits to be read, the client SHOULD treat the connection as closed: the requests that wait end, and it connects again. It SHOULD NOT hang up earlier, since a server whose process is busy can't answer either.
 - A malformed or failing message MUST NOT close the socket: the server answers with an error and continues.
 
 ### 6.4 `state`
@@ -1726,7 +1727,11 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     The table sends it as the socket message `roll` (§6.6), with `spec` as the expression and
     `description` (at most 2,000 characters) and `context` as they are. `actorRef` MUST be the frame's `ref`, so a sheet
     can't roll in another actor's name, and `token` MUST be the token of `hello`. The server
-    checks both again, and `context.taflor` is the server's
+    checks both again, and `context.taflor` is the server's. The server answers every `roll` while
+    the connection stands, without a limit in time, so the dice may have fallen although the answer
+    is late. Since 1.9.0 the table waits 120 s for it. It refuses with `internal.error` at once
+    when its connection closes, and within about 40 s when the connection is dead (§6.3). A page
+    SHOULD wait longer than 120 s before it gives up
   - `resize {height}` (the content height in CSS pixels; the table may cap the frame)
   - `open {ref}`: ask to open another sheet; only for documents embedded in the frame's `ref`
     (an actor's items), else ignored
@@ -2301,6 +2306,20 @@ confirmed again (SAS3 L-C12).
 | T2 frame pages | a separate frames origin or `/plugin-frames/<id>/<version>/` | SHOULD be separate; a different **site** (registrable domain) wherever the host shares session cookies across subdomains (§12.5) | every response MUST carry `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups; frame-ancestors <table origin>`, the same flags as the iframe attribute (§7.14) |
 
 Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins. A host's own plugins (`TABLE_HOST_PLUGIN_DIRS`, §2.3) are served the same way, from the host's directories, and `bundle-plugins.mjs --plugins <directory>` builds their bundles.
+
+**Compression** (since 1.9.0).
+- The text files of installed plugins (JavaScript, CSS, HTML, JSON, SVG, glTF, Markdown and text,
+  from 500 bytes to 5 MB) go out with gzip to a client that accepts it. The other headers are the same
+  for both forms, and `Vary` names `Accept-Encoding`. The files of a dev link go out as they are.
+- Each file is compressed once, at its first request. The copies are kept in `.compressed/` of the
+  plugin storage, outside the install folders, so a game's quota doesn't count them.
+  `taflor plugin verify` compares them with the files' hashes too. They go with the plugin, and MAY
+  be deleted at any time. A file whose copy can't be written goes out as it is.
+- In the standalone host `collectstatic` writes the copies of the static files. A file and its copy
+  have different ETags, and a range is one of the form the client gets. Another host serves its
+  static files itself and decides about their compression.
+- Pages and API answers MUST NOT be compressed by the server: they can hold a secret next to
+  something a person sent, and the length would tell about the secret (BREACH).
 
 **Plugin bundles.**
 - The release job bundles each bundled code plugin with a pinned esbuild

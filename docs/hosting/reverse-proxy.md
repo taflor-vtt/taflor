@@ -33,6 +33,11 @@ docker network inspect taflor_default --format '{{(index .IPAM.Config 0).Gateway
 Name only the proxy, never a network that clients share. When the setting is empty, Taflor can't
 tell the browsers apart, so its limits per address can't protect the logins.
 
+Since 1.9 Taflor sends its static files and the text files of plugins (up to 5 MB) compressed with
+gzip, so the proxy has nothing to do for them. Taflor leaves its pages and the answers of its API
+uncompressed on purpose, since the size of a compressed answer can tell something about a secret in
+it. Leave compression off for them in the proxy too.
+
 ## Caddy { #caddy }
 
 Caddy gets its certificate by itself:

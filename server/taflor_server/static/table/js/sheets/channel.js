@@ -53,6 +53,13 @@ export const EVENT_INTERVAL_MS = 250;
  * isn't missed, since the subscription's answer has each document's revision.
  */
 export const FOLLOW_DELAY_MS = 1000;
+/**
+ * How long a sheet's roll waits for the server. The server answers every roll, with the dice or a
+ * refusal, and a lost connection ends the wait early. So a late answer only means that something
+ * is busy, such as this page with its first 3D dice, and the roll may have happened.
+ * `taflor-sheet.js` waits a little longer than this.
+ */
+export const ROLL_TIMEOUT_MS = 120_000;
 /** A failed subscription is tried again after this long, then after twice as long each time. */
 const FOLLOW_RETRY_MS = 2000;
 const FOLLOW_RETRY_MAX_MS = 60_000;
@@ -138,7 +145,7 @@ function isPlainObject(value) {
 /**
  * The transport the channel asks: `SyncClient.request` and `send`, and its messages.
  * @typedef {Object} SheetSync
- * @property {(message: Record<string, any>, options?: {request?: string}) => Promise<Record<string, any>>} request
+ * @property {(message: Record<string, any>, options?: {request?: string, timeout?: number}) => Promise<Record<string, any>>} request
  * @property {(message: Record<string, any>) => boolean} send
  * @property {(event: "message", handler: (message: any) => void) => () => void} on
  */
@@ -418,7 +425,7 @@ export class SheetChannel {
       ...(token !== undefined ? { token } : {}),
       ...(description ? { description } : {}),
       ...(context !== undefined ? { context } : {}),
-    });
+    }, { timeout: ROLL_TIMEOUT_MS });
     if (reply.type !== "dice.rolled") throw unexpected(reply);
     return { roll: reply };
   }
@@ -615,10 +622,11 @@ function unexpected(reply) {
  * A socket request; a lost or missing answer is the table's error.
  * @param {SheetSync} sync
  * @param {Record<string, any>} message
+ * @param {{timeout?: number}} [options]
  */
-async function ask(sync, message) {
+async function ask(sync, message, options) {
   try {
-    return await sync.request(message);
+    return await sync.request(message, options);
   } catch {
     throw new SheetRefusal(ERROR.internalError, "the table got no answer");
   }

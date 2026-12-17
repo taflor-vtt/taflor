@@ -50,10 +50,15 @@
 const PROTO = "taflor-sheet";
 const VERSION = 1;
 /**
- * How long `getContent` waits (ms): a large file takes its time on a slow line. It counts from the
- * call, and so does the time in line: the table loads two files at a time for a page.
+ * How long some requests wait at least (ms), counted from the call.
+ * - `content.get`: a large file takes its time on a slow line, and so does the time in line, since
+ *   the table loads two files at a time for a page.
+ * - `roll.request`: the dice may have fallen although the answer is late, for example while the
+ *   table's page is busy with its first 3D dice. The table itself gives up after 120 s (since
+ *   Taflor 1.9), or when its connection is lost, and says so. The page waits longer than that, so
+ *   it hears what became of the roll.
  */
-const CONTENT_TIMEOUT = 120000;
+const WAIT_AT_LEAST = new Map([["content.get", 120000], ["roll.request", 150000]]);
 
 /** A refusal the table answered a request with. */
 export class SheetError extends Error {
@@ -116,7 +121,8 @@ export class SheetError extends Error {
 /**
  * Wait for the table's `hello` and answer it.
  * @param {{caps?: string[], window?: Window, timeout?: number}} [options]  `caps`: the table's
- *   events the page handles; `timeout`: how long a request waits for its answer (ms)
+ *   events the page handles; `timeout`: how long a request waits for its answer (ms), a roll and
+ *   a file of a content pack longer
  * @returns {Promise<Sheet>}
  */
 export function connectSheet({ caps = ["refresh"], window: win = globalThis.window, timeout = 15000 } = {}) {
@@ -141,17 +147,16 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
     /**
      * @param {string} type
      * @param {Record<string, unknown>} payload
-     * @param {number} wait  how long for (ms)
      * @returns {Promise<Record<string, any>>}
      */
-    const ask = (type, payload, wait) => {
+    const ask = (type, payload) => {
       counter += 1;
       const id = `r${counter}`;
       return new Promise((resolveRequest, reject) => {
         const timer = win.setTimeout(() => {
           pending.delete(id);
           reject(new SheetError("internal.error", "the table did not answer"));
-        }, wait);
+        }, Math.max(timeout, WAIT_AT_LEAST.get(type) ?? 0));
         pending.set(id, { resolve: resolveRequest, reject, timer });
         post(type, { ...payload, id });
       });
@@ -202,7 +207,7 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         content: Array.isArray(hello.caps) && hello.caps.includes("content") && Array.isArray(hello.content) ? hello.content : null,
         docs: Array.isArray(hello.caps) && hello.caps.includes("docs") && hello.docs && Array.isArray(hello.docs.creatable) ? { gm: hello.docs.gm === true, creatable: hello.docs.creatable } : null,
         request(type, payload = {}) {
-          return ask(type, payload, timeout);
+          return ask(type, payload);
         },
         send(type, payload = {}) {
           post(type, payload);
@@ -253,7 +258,7 @@ export function connectSheet({ caps = ["refresh"], window: win = globalThis.wind
         async getContent(plugin, path) {
           // An older table ignores the request: say so now instead of waiting for nothing.
           if (!made.content) throw new SheetError("capability.missing", "the table has no content packs for this sheet");
-          const { data } = await ask("content.get", { plugin, path }, Math.max(timeout, CONTENT_TIMEOUT));
+          const { data } = await ask("content.get", { plugin, path });
           if (!/\.json$/i.test(path)) return data;
           try {
             return JSON.parse(new TextDecoder().decode(data));

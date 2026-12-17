@@ -23,11 +23,13 @@ class AsgiAnswer:
     iterator_warnings: list
 
 
-async def asgi_request(path, *, method="GET", session=None, csrf=False):
+async def asgi_request(path, *, method="GET", session=None, csrf=False, extra=()):
     """``method`` ``path`` through a new ``ASGIHandler``: the answer and the iterator warnings
     raised meanwhile. ``session`` is a session key to send as the session cookie. ``csrf``
-    sends a CSRF cookie and the same token in ``X-CSRFToken``, for a POST."""
+    sends a CSRF cookie and the same token in ``X-CSRFToken``, for a POST. ``extra`` are more
+    request headers, as pairs of strings."""
     headers = [(b"host", b"testserver")]
+    headers += [(name.lower().encode(), value.encode()) for name, value in extra]
     cookies = {}
     if session:
         cookies[settings.SESSION_COOKIE_NAME] = session

@@ -25,23 +25,31 @@ file (``.install.json``), a folder or an unknown file type answer 404. A
 dev link (``source.dev``, §10.1) is served from its folder on the server,
 with ``no-cache`` so a change shows on reload, and only with DEBUG on.
 
+A text file of up to 5 MB goes out with gzip to whoever accepts it
+(``taflor_server.compression``). Its copy is made at the first request and kept in the plugin storage's ``.compressed/``
+(``staging.compressed_of``), outside the install folder, whose files are verified. A dev
+link's files are sent as they are.
+
 Under ASGI (``taflor serve``) a file streams in chunks
 (``responses.StreamingFileResponse``).
 """
 
+import os
 import re
 from pathlib import Path
 
 from django.conf import settings
 from django.http import Http404, HttpResponseNotModified
+from django.utils.cache import patch_vary_headers
 from django.utils.http import http_date
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_safe
 from django.views.static import was_modified_since
 
+from taflor_server.compression import accepts, gzip_copy, may_shrink
 from taflor_server.host import ROLE_DENIED, get_host
 from taflor_server.installs.policy import is_instance_admin
-from taflor_server.installs.staging import target_of
+from taflor_server.installs.staging import compressed_of, target_of
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.validate import frames_prefix
 from taflor_server.models import PluginRecord, Table
@@ -79,6 +87,10 @@ CONTENT_TYPES = {
     "md": "text/markdown; charset=utf-8",
     "txt": "text/plain; charset=utf-8",
 }
+#: The text among them, which gzip makes smaller.
+TEXT_TYPES = frozenset(
+    {"js", "mjs", "map", "css", "html", "json", "svg", "gltf", "md", "txt"}
+)
 #: The types a browser opens as a document, which then could run script.
 DOCUMENT_TYPES = frozenset({"html", "svg"})
 #: For an SVG or HTML file opened on its own: no script, nothing loaded, a
@@ -157,17 +169,27 @@ def _file(folder, path):
     return target, kind
 
 
-def _respond(request, target, kind, *, dev, private=False):
+def _respond(request, target, kind, *, dev, copy=None, private=False):
+    """``copy`` is where the file's gzip copy belongs, None to send it as it is."""
     stat = target.stat()
+    packable = copy is not None and kind in TEXT_TYPES and may_shrink(stat.st_size)
+    packed = None
     if dev and not was_modified_since(
         request.headers.get("If-Modified-Since"), int(stat.st_mtime)
     ):
         response = HttpResponseNotModified()
     else:
+        if packable and accepts(request.headers.get("Accept-Encoding"), "gzip"):
+            packed = gzip_copy(target, copy)
+        file = (packed or target).open("rb")
         response = StreamingFileResponse(
-            target.open("rb"), content_type=CONTENT_TYPES[kind]
+            file, filename=target.name, content_type=CONTENT_TYPES[kind]
         )
-        response["Content-Length"] = str(stat.st_size)
+        response["Content-Length"] = str(os.fstat(file.fileno()).st_size)
+        if packed:
+            response["Content-Encoding"] = "gzip"
+    if packable:
+        patch_vary_headers(response, ["Accept-Encoding"])
     if dev:
         response["Cache-Control"] = "no-cache"
         response["Last-Modified"] = http_date(stat.st_mtime)
@@ -187,7 +209,14 @@ def _serve(request, record, path, *, frames, private=False):
         # Frame files only on the frames route, and nothing else there.
         raise Http404("No such file.")
     target, kind = _file(folder, path)
-    return _respond(request, target, kind, dev=dev, private=private)
+    copy = None
+    if not dev:
+        game_key = record.game.key if record.game_id else None
+        copies = compressed_of(
+            plugins_root(), record.plugin_id, record.version, game_key
+        )
+        copy = copies / f"{path}.gz"
+    return _respond(request, target, kind, dev=dev, copy=copy, private=private)
 
 
 def may_open_game(game, user):

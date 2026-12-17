@@ -102,6 +102,68 @@ test("connect, then a document, a roll and a refused roll, each paired with its 
   channel.dispose();
 });
 
+/** A sheet on a socket that answers when the test says so, else gives up as `SyncClient` does. */
+async function slowTable(t) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = async () => { for (let n = 0; n < 6; n += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  let answer = (_reply) => {};
+  const sync = {
+    request: (message, { timeout = 15000 } = {}) => new Promise((resolve, reject) => {
+      // The table also subscribes to the sheet's documents meanwhile.
+      if (message.type === "roll") answer = resolve;
+      setTimeout(() => reject(new Error("no answer")), timeout);
+    }),
+    send: () => true,
+    on: () => () => {},
+  };
+  const { page, channel } = wire({ sync });
+  const connecting = connectSheet({ window: /** @type {any} */ (page) });
+  channel.hello();
+  const sheet = await connecting;
+  await settle();
+  const outcome = (promise) => {
+    const seen = { state: "waiting", value: /** @type {any} */ (null) };
+    promise.then((value) => Object.assign(seen, { state: "answered", value }), (error) => Object.assign(seen, { state: "refused", value: error.message }));
+    return seen;
+  };
+  const pass = async (ms) => { await settle(); t.mock.timers.tick(ms); await settle(); };
+  return { sheet, page, outcome, pass, settle, answer: (reply) => answer(reply) };
+}
+
+test("a roll whose answer is late still reaches the sheet", async (t) => {
+  const { sheet, outcome, pass, settle, answer } = await slowTable(t);
+  for (const roll of [() => sheet.roll("2d6"), () => sheet.request("roll.request", { spec: "2d6", label: "", actorRef: ref })]) {
+    const seen = outcome(roll());
+    await pass(110_000);
+    assert.equal(seen.state, "waiting");
+    answer({ type: "dice.rolled", total: 8 });
+    await settle();
+    assert.deepEqual([seen.state, seen.value.roll.total], ["answered", 8]);
+  }
+  // A document is read again without harm, so that still ends after 15 s.
+  const read = outcome(sheet.get(ACTOR));
+  await pass(15_000);
+  assert.equal(read.state, "refused");
+});
+
+test("without any answer the table says so, before the sheet gives up on its own", async (t) => {
+  const { sheet, outcome, pass } = await slowTable(t);
+  const seen = outcome(sheet.roll("2d6"));
+  await pass(120_000);
+  assert.deepEqual(seen, { state: "refused", value: "the table got no answer" });
+});
+
+test("a sheet whose table hangs gives up on a roll after 150 s", async (t) => {
+  const { sheet, page, outcome, pass } = await slowTable(t);
+  // The table's page takes no message at all.
+  page.parent.postMessage = () => {};
+  const seen = outcome(sheet.roll("2d6"));
+  await pass(149_000);
+  assert.equal(seen.state, "waiting");
+  await pass(1_000);
+  assert.deepEqual(seen, { state: "refused", value: "the table did not answer" });
+});
+
 test("a hello from anyone but the parent, or naming another origin, is not taken", async () => {
   const page = fakeWindow("null");
   const posted = [];

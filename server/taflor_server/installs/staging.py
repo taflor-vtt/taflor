@@ -18,7 +18,9 @@ file system:
 - ``discard`` removes a staged folder the review turned down, and ``sweep``
   what is left there from installs that never finished.
 - ``verify`` hashes an installed plugin's files again and compares them
-  with its ``.install.json``.
+  with its ``.install.json``, ``verify_copies`` the gzip copies.
+- ``uninstall`` removes the folder, and with it the gzip copies of its files
+  that serving keeps in ``<root>/.compressed/`` (``compressed_of``).
 
 ``.install.json`` records the plugin, its tier and source, the archive's
 sha256 and whether it was verified, every file's sha256, who installed it
@@ -29,6 +31,7 @@ The caller serialises installs of one ``id@version`` (M2-8 holds a database
 lock), so the check before the rename has no race to lose.
 """
 
+import gzip
 import hashlib
 import json
 import os
@@ -36,12 +39,14 @@ import re
 import shutil
 import stat
 import tempfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
 from django.utils import timezone
 
 STAGING_DIR = ".staging"
+COMPRESSED_DIR = ".compressed"
 GAMES_DIR = "g"
 INSTALL_FILE = ".install.json"
 INSTALL_FORMAT = 1
@@ -121,6 +126,13 @@ def target_of(root, plugin_id, version, game=None):
     return root / GAMES_DIR / game / plugin_id / version
 
 
+def compressed_of(root, plugin_id, version, game=None):
+    """Where the gzip copies of the files of ``plugin_id@version`` are kept
+    (``installs.serve``): the install folder's path below ``<root>/.compressed/``. They can
+    be deleted at any time and are made again."""
+    return target_of(Path(root) / COMPRESSED_DIR, plugin_id, version, game)
+
+
 def commit(root, staged, *, game=None):
     """Move ``staged`` to its install folder (``target_of``) and make it
     read-only; the folder. ``StagingError`` when that version is installed
@@ -179,8 +191,10 @@ def sweep(root, *, keep, before):
 
 def uninstall(root, plugin_id, version, game=None):
     """Remove the installed folder of ``plugin_id@version`` (``target_of``), read-only
-    folders included. Nothing happens when it isn't there."""
+    folders included, and the copies of its files. Nothing happens when it isn't there."""
     _remove(target_of(root, plugin_id, version, game))
+    # A request may be writing one right now.
+    shutil.rmtree(compressed_of(root, plugin_id, version, game), ignore_errors=True)
 
 
 def verify(folder):
@@ -209,6 +223,32 @@ def verify(folder):
             problems.append(f"{relative}: changed since it was installed")
     for relative in sorted(set(expected) - found):
         problems.append(f"{relative}: missing")
+    return problems
+
+
+def verify_copies(folder, copies):
+    """Unpack the gzip copies of an installed plugin's files (``compressed_of``) and compare
+    them with its ``.install.json``: the problems, one line each."""
+    try:
+        record = json.loads((folder / INSTALL_FILE).read_text(encoding="utf-8"))
+        expected = dict(record["files"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return []  # ``verify`` says so
+    problems = []
+    for copy in sorted(copies.rglob("*.gz")):
+        relative = copy.relative_to(copies).as_posix().removesuffix(".gz")
+        try:
+            with gzip.open(copy) as content:
+                found = hashlib.file_digest(content, "sha256").hexdigest()
+        except FileNotFoundError:
+            continue  # uninstalled meanwhile
+        except (OSError, EOFError, zlib.error):
+            found = None
+        if found != expected.get(relative):
+            problems.append(
+                f"{relative}: its compressed copy is not the file "
+                f"(delete {copy}, and it is made again)"
+            )
     return problems
 
 
