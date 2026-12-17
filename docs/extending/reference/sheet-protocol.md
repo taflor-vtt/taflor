@@ -159,11 +159,11 @@ change who may see it. State documents can't be listed or created this way. A do
 exist, one the user can't read and one of another system are all refused as `object.unknown`, and a
 list leaves them out.
 
-For these documents a page gets 5 reads and 5 writes a second. Faster requests wait, up to 20 of them,
-and `rate.limited` comes beyond that and beyond 60 new documents a minute. So change many documents one
-after the other, with `await`. The sheet's own document, the ones embedded in it and the state documents
-don't count here. Only the server's limits apply to them, 10 changes and 10 reads a second for everything
-the user's table sends.
+For these documents a page gets 5 reads and 5 writes a second. A list is one read, or one per subtype,
+however many pages it has. Faster requests wait, up to 20 of them, and `rate.limited` comes beyond that
+and beyond 60 new documents a minute. So change many documents one after the other, with `await`. The
+sheet's own document, the ones embedded in it and the state documents don't count here. Only the
+server's limits apply to them, 10 changes and 10 reads a second for everything the user's table sends.
 
 !!! warning "Never put a document's text into the page as HTML"
 

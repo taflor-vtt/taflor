@@ -489,6 +489,16 @@ test("a page that read the new state while a refresh waited doesn't get it", asy
   assert.deepEqual(refreshes(), ["token"]);
 });
 
+test("the documents embedded in the sheet's are read to the end of a list in many small pages", async () => {
+  let page = 0;
+  const sync = fakeSync((message) => (message.type === "doc.subscribe" && message.query.parent === ACTOR
+    ? { type: "doc.subscribed", docs: [], cursor: (page += 1) < 40 ? `c${page}` : null }
+    : { type: "doc.subscribed", docs: [], cursor: null }));
+  const { pass } = await following({ sync });
+  await pass(SETTLE_MS);
+  assert.equal(page, 40);
+});
+
 test("a change between the page's first read and the subscription isn't missed", async () => {
   const sync = fakeSync((message) => (message.type === "doc.subscribe" && message.query.ids
     ? { type: "doc.subscribed", docs: [{ id: ACTOR, parent: null, revision: 2 }], cursor: null }

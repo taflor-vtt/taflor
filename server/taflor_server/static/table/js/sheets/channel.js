@@ -73,8 +73,8 @@ const SPEC_MAX = 200;
 const LABEL_MAX = 200;
 const DESCRIPTION_MAX = 2000;
 const PATCH_MAX = 100;
-/** Pages of a cut `doc.subscribed` the set reads at most (500 documents each). */
-const SET_PAGES = 10;
+/** Pages of a cut `doc.subscribed` the set reads at most (500 documents or 256 KiB each). */
+const SET_PAGES = 160;
 /** A `refresh` names the changed documents, up to this many. */
 const REFRESH_DOCS_MAX = 200;
 

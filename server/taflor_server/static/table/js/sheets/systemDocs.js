@@ -20,7 +20,10 @@ import { SheetRefusal } from "./refusal.js";
  * - a pace, so that a sheet leaves the socket to the table (`Pace`).
  */
 
-/** Reads and writes a second; what comes faster waits. */
+/**
+ * Reads and writes a second; what comes faster waits. The further pages of an answer the server cut
+ * are no reads of their own: they come one after the other, and each cursor counts once.
+ */
 export const READS_PER_SECOND = 5;
 export const WRITES_PER_SECOND = 5;
 /** New documents a minute, and requests that wait for their turn; beyond them `rate.limited`. */
@@ -198,7 +201,7 @@ export class SystemDocs {
     const key = JSON.stringify([queries, data.fields ?? null, follow]);
     if (cursor !== undefined && typeof cursor !== "string") throw invalid("cursor");
     const page = this._page;
-    await this.pace.turn("read");
+    if (cursor === undefined || !this._open.get(cursor)?.cursor) await this.pace.turn("read");
     const answer = this._line.then(() => {
       if (page !== this._page) throw closed();
       /** @type {OpenList | undefined} */

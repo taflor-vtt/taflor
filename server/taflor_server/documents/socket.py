@@ -25,8 +25,9 @@ too, ``access.set_access``), so the socket keeps the last revision it saw of eac
 other documents.
 
 Reads are bounded too: a ``doc.subscribed`` page holds at most ``PAGE`` documents and
-``store.PAGE_BYTES`` of them, and ``doc.subscribe`` and ``doc.get`` together are limited to
-``READ_LIMIT`` per ``READ_WINDOW`` seconds per socket, like ``doc.update`` (§6.7).
+``PAGE_BYTES`` of them, and ``doc.subscribe`` and ``doc.get`` together are limited to
+``READ_LIMIT`` per ``READ_WINDOW`` seconds per socket, like ``doc.update`` (§6.7). The further
+pages of a cut answer are limited on their own, to ``PAGE_LIMIT``.
 
 Writes go through ``store`` and ``access.set_access``. The writer's socket gets its answer
 (``doc.upserted`` or ``doc.deleted`` with ``request``) at once, and the other sockets get
@@ -67,6 +68,10 @@ SCHEMAS = {name: validator(f"protocol/v3/client/{name}.json") for name in HANDLE
 MAX_SUBSCRIPTIONS = 20
 #: The most documents of one ``doc.subscribed`` (§6.6).
 PAGE = store.QUERY_MAX
+#: The most stored bytes of the documents of one ``doc.subscribed``, past its first document. Less
+#: than an HTTP page (``store.PAGE_BYTES``): everything else the socket sends waits behind it, the
+#: answers to its pings too.
+PAGE_BYTES = 256 * 1024
 #: ``doc.update`` per socket: at most this many in ``UPDATE_WINDOW`` seconds (§6.7).
 UPDATE_LIMIT = 10
 #: The rate limits' clock, which tests set.
@@ -78,6 +83,9 @@ CREATE_LIMIT = 10
 CREATE_WINDOW = 1.0
 #: ``doc.subscribe`` and ``doc.get`` per socket, together (§6.7).
 READ_LIMIT = 10
+#: The further pages of cut answers per socket and ``READ_WINDOW``: ``READ_LIMIT`` times 4 MiB, the
+#: page of 1.7, in pages of ``PAGE_BYTES``.
+PAGE_LIMIT = 160
 READ_WINDOW = 1.0
 #: How many documents' last revisions a socket keeps.
 SEEN_MAX = 4096
@@ -105,6 +113,7 @@ class DocSocket:
         self.update_times = deque(maxlen=UPDATE_LIMIT)
         self.create_times = deque(maxlen=CREATE_LIMIT)
         self.read_times = deque(maxlen=READ_LIMIT)
+        self.page_times = deque(maxlen=PAGE_LIMIT)
         #: document id -> the last revision this socket saw of it
         self.seen = OrderedDict()
         #: (system, type, subtype) -> the data keys a limited reader sees, in ``_keys_of``
@@ -211,18 +220,18 @@ class DocSocket:
             raise ProtocolError(_("invalid %(type)s") % {"type": message_type})
         getattr(self, HANDLERS[message_type])(content)
 
-    def reading(self):
+    def reading(self, further=False):
         self.throttle(
-            self.read_times,
-            READ_LIMIT,
+            self.page_times if further else self.read_times,
+            PAGE_LIMIT if further else READ_LIMIT,
             READ_WINDOW,
             _("too many document reads, slow down"),
         )
 
     def subscribe(self, content):
-        self.reading()
         request, query = content["request"], content["query"]
         cursor = content.get("cursor")
+        self.reading(further=cursor is not None)
         after = None
         if cursor is not None:
             if self.subscriptions.get(request) != query:
@@ -254,6 +263,7 @@ class DocSocket:
             ids=query.get("ids"),
             after=after,
             limit=PAGE,
+            max_bytes=PAGE_BYTES,
         )
         docs = []
         for document, level in found:

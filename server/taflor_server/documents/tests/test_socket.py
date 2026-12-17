@@ -234,9 +234,35 @@ class BoundedReadsTest(DocSocketTestCase):
                 answer = self.ask(gm, {"type": "doc.get", "id": str(sheet.pk)})
             codes.append(answer.get("code"))
         self.assertEqual(codes, [None] * socket.READ_LIMIT + [protocol.RATE_LIMITED])
-        # A cursor continuation is a read like any other.
         gm.consumer.docs.read_times.clear()
         self.assertEqual(self.subscribe(gm)["type"], "doc.subscribed")
+
+    def test_further_pages_have_a_limit_of_their_own(self):
+        self.enterContext(mock.patch.object(socket, "clock", return_value=100.0))
+        self.enterContext(mock.patch.object(socket, "PAGE_BYTES", 10))
+        for i in range(3):
+            self.create(name=f"N{i}")
+        gm = self.join(self.gm)
+        first = self.subscribe(gm)
+        further = {
+            "type": "doc.subscribe",
+            "request": first["request"],
+            "query": {},
+            "cursor": first["cursor"],
+        }
+        codes = []
+        for _ in range(socket.PAGE_LIMIT + 1):
+            gm.send_json_to(further)
+            codes.append(gm.receive_json_from().get("code"))
+        self.assertEqual(codes, [None] * socket.PAGE_LIMIT + [protocol.RATE_LIMITED])
+        # They take nothing from the other reads, and the other way round.
+        self.assertEqual(self.subscribe(gm)["type"], "doc.subscribed")
+
+    def test_a_list_of_the_old_page_size_stays_within_the_limits(self):
+        """What one page of 4 MiB held comes in pages of 256 KiB without a refusal."""
+        self.assertGreaterEqual(
+            socket.PAGE_LIMIT * socket.PAGE_BYTES, socket.READ_LIMIT * store.PAGE_BYTES
+        )
 
     def test_a_page_is_cut_by_bytes_and_goes_on_with_its_cursor(self):
         notes = "n" * 30_000
@@ -244,7 +270,7 @@ class BoundedReadsTest(DocSocketTestCase):
             self.create(name=f"N{i}", data=character(notes=notes)) for i in range(5)
         ]
         gm = self.join(self.gm)
-        with mock.patch.object(store, "PAGE_BYTES", 2 * created[0].size + 10):
+        with mock.patch.object(socket, "PAGE_BYTES", 2 * created[0].size + 10):
             first = self.subscribe(gm)
             ids = [d["id"] for d in first["docs"]]
             self.assertEqual(len(ids), 2)
@@ -266,7 +292,7 @@ class BoundedReadsTest(DocSocketTestCase):
 
     def test_a_document_larger_than_a_page_still_comes(self):
         sheet = self.create(data=character(notes="n" * 5000))
-        with mock.patch.object(store, "PAGE_BYTES", 10):
+        with mock.patch.object(socket, "PAGE_BYTES", 10):
             answer = self.subscribe(self.join(self.gm))
         self.assertEqual([d["id"] for d in answer["docs"]], [str(sheet.pk)])
         self.assertIsNone(answer["cursor"])

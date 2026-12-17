@@ -146,7 +146,9 @@ running:
 2. It closes the open connections of the tables with the close code 1012 ("service restart").
    The tables connect again on their own once the server is back, and changes made in the
    meantime are sent then.
-3. It stops hypercorn and starts it again. The server is gone for a few seconds.
+3. It stops hypercorn and starts it again. The server is gone for a few seconds. It can take about
+   16 seconds when somebody's connection died while the server was sending them several MB, because
+   hypercorn waits for that connection until `taflor serve` ends it.
 
 The request reaches every `taflor serve` that shares the data directory. They run the sync and
 the migrations one after the other, so the later ones find the migrations applied. Processes that
