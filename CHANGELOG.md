@@ -6,6 +6,58 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.8.0 (2026-12-17)
+
+### Added
+
+- A system's sheet can read the files of the content plugins made for its system that the game has
+  switched on, also those installed into one game only. The sheet protocol v1 has `hello.caps`,
+  `hello.content` and the request `content.get`, the page config marks these plugins with `content`, and
+  `taflor-sheet.js` has `sheet.content` and `sheet.getContent(plugin, path)`. The testkit's new
+  `fakeSheetTable` runs a sheet page against the table's side of the protocol.
+- A system's sheet now follows its documents: the table sends `refresh` for every change of the sheet's
+  own document, the ones embedded in it and its plugin's state documents, also when the sheet was opened
+  from the *Characters* drawer, and after a lost connection. The sheet's own changes bring no `refresh`,
+  except those that change the token it was opened for. Until now only a change of the token's data did.
+- The sheets of a system can list, read, change and create the other documents of their system, with the
+  rights of whoever has them open. The system's manifest asks for it with the new permission `documents`,
+  which the admin sees at install. Older Taflor versions refuse a manifest with it. The sheet protocol v1
+  has the cap `docs`, `hello.docs`, the requests `doc.list` and `doc.create`, and `docs` in `refresh`.
+  `taflor-sheet.js` has `sheet.docs`, `sheet.list` and `sheet.create`.
+
+### Changed
+
+- The install refuses a plugin whose manifest names two `sheets` for the same `kind`, and says which. The
+  table refused such a system anyway when it loaded. Plugins that are installed already stay as they are.
+- The server takes at most 10 `doc.create` a second on one socket and refuses more with `rate.limited`.
+  Creating documents over HTTP and importing a game aren't affected.
+- `doc.subscribed` comes in pages of at most 256 KiB instead of 4 MiB, so one long list no longer blocks a
+  slow line. Clients that follow the `cursor` need no change, and these further pages have a limit of
+  their own, 160 a second. Reload a table that was open during the update: until then its "Characters" list
+  may lack some of more than 1 MiB of characters.
+
+### Fixed
+
+- A bundled or host plugin whose marker styles name no group the server knows no longer stops every
+  marker on the table. Only markers of these styles are refused, and `manage.py check` names them with
+  the new warning `taflor_server.W002`. New markers without a style stay `markers:pin` and
+  `markers:fire`, even if another plugin's styles load first.
+- A table effect or cloth pattern of an installed plugin stays after the page is loaded again. The
+  table's state, the host API and the table documents showed the default in its place.
+- One person's slow or dead connection no longer holds up everybody else on the server. Until now all
+  tables stood still while the server waited for that person to read, and sometimes until it was
+  restarted. Now only a connection that falls more than 8 MiB or 10,000 messages behind is closed, and
+  its table connects again. If more than 64 MiB wait for all connections together, 1 MiB is enough for that.
+- The "Characters" drawer can be closed with its close button, with Escape and with the "Characters" button.
+  Until now only a plugin's drawer closed it, and the token and prop pickers opened over it.
+- The open "Characters" drawer follows the characters again after a lost connection. Until now it missed
+  what was created, changed or deleted from then on, until it was closed and opened.
+- The open "Characters" drawer keeps the keyboard focus when a sheet reads a character that hasn't
+  changed.
+- The table ends a subscription to documents whose answer didn't come within 15 seconds. It used to stay
+  on the server and count towards the 20 a connection may have.
+
+
 ## 1.7.0 (2026-12-15)
 
 ### Added
