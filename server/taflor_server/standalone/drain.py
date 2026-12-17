@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 #: The close code of a server that restarts (RFC 6455, IANA registry).
 SERVICE_RESTART = 1012
 WATCH_SECONDS = 1.0
+#: How long a connection gets to take the close. One whose client doesn't read can't, and the
+#: supervisor stops the process after ``supervisor.DRAIN_SECONDS``.
+CLOSE_SECONDS = 1.0
 
 
 class Connection:
@@ -71,7 +74,9 @@ class Connection:
         if self.accepted and not self.closed:
             self.closed = True
             with contextlib.suppress(Exception):
-                await self._send({"type": "websocket.close", "code": code})
+                await asyncio.wait_for(
+                    self._send({"type": "websocket.close", "code": code}), CLOSE_SECONDS
+                )
         await self._injected.put({"type": "websocket.disconnect", "code": code})
 
     def finish(self):
@@ -108,8 +113,8 @@ class Drain:
         """Close every open websocket with ``code``. How many."""
         self.draining = True
         connections = list(self.connections)
-        for connection in connections:
-            await connection.close(code)
+        # At the same time: one that doesn't read holds up no other.
+        await asyncio.gather(*(connection.close(code) for connection in connections))
         return len(connections)
 
 

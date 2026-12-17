@@ -291,6 +291,29 @@ test("a long list comes in pages, subtype after subtype, and a cursor works once
   assert.equal(lists(), 2);
 });
 
+test("the further pages of a cut list don't wait for the pace, a new list does", async () => {
+  const server = fakeServer({ page: 1 });
+  for (let i = 0; i < 4 * READS_PER_SECOND; i++) server.docs.set(uuid(200 + i), doc(uuid(200 + i), "character"));
+  const sheet = await sheetOf(server);
+  /** The answer to a list in the same moment, or undefined. */
+  const list = async (cursor) => {
+    const id = sheet.start("doc.list", { query: { type: "actor", subtypes: ["character"] }, ...(cursor ? { cursor } : {}) });
+    await sheet.pass(0);
+    return sheet.answer(id);
+  };
+  let answer = await list();
+  const found = [...answer.docs];
+  while (answer.cursor) {
+    answer = await list(answer.cursor);
+    found.push(...answer.docs);
+  }
+  assert.equal(found.length, 3 + 4 * READS_PER_SECOND);
+  // All of that was one read. A cursor the table doesn't know is a read like any other.
+  for (let i = 1; i < READS_PER_SECOND; i++) assert.equal((await list("c1")).code, "payload.invalid");
+  assert.equal(await list("c1"), undefined);
+  assert.equal(await list(), undefined);
+});
+
 test("a followed list reports what changed, is new or is gone, and not the page's own writes", async () => {
   const server = fakeServer();
   const sheet = await sheetOf(server);

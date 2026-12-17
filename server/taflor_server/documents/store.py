@@ -53,8 +53,9 @@ DELETED = "deleted"
 ACCESS = "access"
 #: The most documents ``query`` returns at once.
 QUERY_MAX = 500
-#: The most stored bytes of the documents of one ``page`` (past its first document): a
-#: ``doc.subscribed`` or an HTTP list page is cut there and goes on with its cursor (§6.6).
+#: The most stored bytes of the documents of one ``page`` (past its first document): an HTTP list
+#: page is cut there and goes on with its cursor (§6.9), a ``doc.subscribed`` earlier
+#: (``socket.PAGE_BYTES``).
 PAGE_BYTES = 4 * 1024 * 1024
 #: Leave ``owner`` to the store's rule (``create``).
 DEFAULT = object()

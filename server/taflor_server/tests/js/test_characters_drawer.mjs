@@ -199,6 +199,13 @@ test("after a lost connection the list subscribes again and shows what changed m
   assert.deepEqual(sync.sent, [{ type: "doc.unsubscribe", request: "q1" }]);
 }));
 
+test("a list the server cuts into many small pages is read to its end", () => byHand(async ({ body, asked, dispose }) => {
+  for (let page = 0; page < 40; page += 1) await asked[page].answer([doc(`d${page}`, `Nr ${page}`)], page < 39 ? `d${page}` : null);
+  assert.equal(asked.length, 40);
+  assert.equal(names(body).length, 40);
+  dispose();
+}));
+
 test("a subscription that fails is tried again later, and a list that shows stays meanwhile", () => byHand(async ({ body, sync, asked, waiting, later, dispose }) => {
   await asked[0].fail();
   assert.equal(texts(body).at(-1), "Couldn't load the characters.");

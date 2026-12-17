@@ -9,8 +9,8 @@ import { button, message } from "./ui.js";
 
 /** The document type of a character (SPEC §8.4: the `docs` provider's sources). */
 const ACTOR = "actor";
-/** Pages of a cut `doc.subscribed` the drawer reads at most (500 documents each). */
-const PAGES = 4;
+/** Pages of a cut `doc.subscribed` the drawer reads at most (500 documents or 256 KiB each). */
+const PAGES = 64;
 /** A failed subscription is tried again after this long, then after twice as long each time. */
 const RETRY_MS = 2000;
 const RETRY_MAX_MS = 60_000;

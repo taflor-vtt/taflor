@@ -29,6 +29,7 @@ from taflor_server import (
     hooks,
     locks,
     operations,
+    outbox,
     permissions,
     plugin_messages,
     preferences,
@@ -155,7 +156,13 @@ class TableConsumer(WebsocketConsumer):
     so a logout elsewhere or an admin's "end all sessions" closes it with 4403.
     Nothing else asks the host per message: object shapes and ownership come from the cache (``shaping``),
     so moves, previews and cursors never reach it (P-7).
+
+    All sockets of a process share one thread, so nothing here may wait for a client: what a
+    socket sends goes through its ``outbox``.
     """
+
+    async def __call__(self, scope, receive, send):
+        await outbox.serve(super().__call__, scope, receive, send)
 
     def get_language(self):
         """The viewer's language, chosen like LocaleMiddleware does.
