@@ -191,6 +191,12 @@ export class CharacterPanel {
     this._pending = null;
     /** The title shown with the pending page once it is ready. */
     this._pendingTitle = { name: "", frameLabel: /** @type {FrameLabel} */ ("character.frame") };
+    /**
+     * The shown document as the socket last had it, for `_followDocument`. It stays while the panel
+     * is closed, like the page: a page opened again doesn't read its document again.
+     * @type {{id: string, name: string, revision: number} | null}
+     */
+    this._document = null;
     this._hintTimer = 0;
     /** Rolls of the shown character, foe or pet the panel currently steps aside for. */
     this._asideFor = 0;
@@ -283,6 +289,10 @@ export class CharacterPanel {
       if (!(event.target instanceof Node && this.element.contains(event.target))) return;
       event.preventDefault();
       this.close();
+    });
+
+    this.protocol?.sync?.on("message", (message) => {
+      for (const doc of Array.isArray(message?.docs) ? message.docs : [message?.doc]) this._followDocument(doc);
     });
   }
 
@@ -406,6 +416,7 @@ export class CharacterPanel {
    */
   _show(key, url, name, frameLabel, target) {
     const previous = this._openKey;
+    if (this._document?.id !== target.ref.id) this._document = null;
     // The sheet shown so far is closed for its page (§7.14 close), unless it stays.
     if (previous && previous !== key) this._channel(this.frame)?.close();
     this._openKey = key;
@@ -547,7 +558,8 @@ export class CharacterPanel {
 
   /**
    * The title follows the name of the token the panel was opened for: a renamed document or
-   * character renames its tokens (§5.4). A panel opened by its source keeps its title.
+   * character renames its tokens (§5.4). A panel opened by its source follows its document
+   * (`_followDocument`), and a character's keeps its title.
    * @param {string} tokenId
    * @param {Record<string, any> | null | undefined} data
    */
@@ -555,6 +567,34 @@ export class CharacterPanel {
     const target = this.target;
     const name = typeof data?.name === "string" ? data.name : "";
     if (!name || !target || target.token !== tokenId) return;
+    this._rename(target, name);
+  }
+
+  /**
+   * The title of a sheet opened by its document (a new one, or from the "Characters" drawer)
+   * follows the document's name as the socket brings it: in the answers to the page's own requests
+   * and in what the table's subscriptions hear. Until the name changes the title stays as it was
+   * opened, which may be a token's name ("Ghoul 3"). One opened without a name gets the document's.
+   * @param {any} doc
+   */
+  _followDocument(doc) {
+    const target = this.target;
+    if (!target || target.token || target.ref.provider !== "docs" || doc?.id !== target.ref.id) return;
+    const { name, revision } = doc;
+    if (typeof name !== "string" || !name || typeof revision !== "number") return;
+    const known = this._document;
+    if (known && revision < known.revision) return;
+    this._document = { id: doc.id, name, revision };
+    const title = this._pendingKey === target.key ? this._pendingTitle.name : this._title?.name;
+    if (known ? known.name !== name : !title) this._rename(target, name);
+  }
+
+  /**
+   * Another name for the sheet that is open, also while its page still loads.
+   * @param {SheetTarget} target
+   * @param {string} name
+   */
+  _rename(target, name) {
     if (this._pendingKey === target.key) {
       this._pendingTitle = { ...this._pendingTitle, name };
       if (!this._loadedKey) this._setTitle(name, this._pendingTitle.frameLabel);

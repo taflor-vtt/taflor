@@ -47,7 +47,7 @@ const LEGACY_PORTRAIT = {
 const V1_IMAGE = `${TABLE}${LEGACY_PORTRAIT.imageUrl}`;
 
 /** A panel with PhaseSix's sheets, its frames' windows and what reached the table. */
-function panelFor({ v1 = false, sheets = { ...PHASESIX, v1 }, tokens = {}, mayAccess = false } = {}) {
+function panelFor({ v1 = false, sheets = { ...PHASESIX, v1 }, tokens = {}, mayAccess = false, sync = null } = {}) {
   const root = new Element("div");
   globalThis.document.body.append(root);
   const seen = { notices: [], portraits: [], keys: [], access: [] };
@@ -57,7 +57,7 @@ function panelFor({ v1 = false, sheets = { ...PHASESIX, v1 }, tokens = {}, mayAc
     onPortrait: (id, portrait, source) => seen.portraits.push([String(id), portrait, source ?? null]),
     onNotice: (message) => seen.notices.push(message),
     protocol: {
-      sync: null,
+      sync,
       capabilities: () => new Set(["dice"]),
       context: () => ({ lang: "de", theme: { skin: "", tokens: {} } }),
       tokenData: (id) => tokens[id] ?? null,
@@ -287,6 +287,68 @@ test("the title follows the name of the token the sheet was opened for, before a
   panel.followToken("t2", { id: "t2", kind: "token", name: "Rook", data: {} });
   panel.followToken("t1", { id: "t1", kind: "token", data: {} });
   assert.equal(panel.title.textContent, "Wren");
+});
+
+/** A socket that only brings messages, and a sheet opened by its document as the table opens it. */
+function openedByDocument(name, id = "d1") {
+  const handlers = new Set();
+  const sync = { request: async () => ({ type: "error", code: "internal.error" }), send: () => true, on: (_event, fn) => (handlers.add(fn), () => handlers.delete(fn)) };
+  const { panel } = panelFor({ sync });
+  const open = (title, doc) => panel.openSheet({
+    key: `sheet:docs/actor@${doc}`, url: `/plugin-frames/pbta/1.0.0/frames/actor.html?${doc}`, ref: ref("actor", doc, "docs"),
+    token: null, alias: null, sandboxed: true, v1: true, origins: [], plugin: "pbta",
+  }, title);
+  open(name, id);
+  return {
+    panel,
+    open,
+    emit: (message) => [...handlers].forEach((fn) => fn(message)),
+    title: () => [panel.title.textContent, panel.element.getAttribute("aria-label")],
+  };
+}
+
+test("the title of a new character follows its document's name, before and after its page loads", async () => {
+  const { panel, open, emit, title } = openedByDocument("Character (new)");
+  emit({ type: "doc.got", doc: { id: "d1", name: "Character (new)", revision: 1 } });
+  emit({ type: "doc.upserted", doc: { id: "d1", name: "Mara", revision: 2 } });
+  assert.deepEqual(title(), ["Mara", "Mara"]);
+  await loadFrame(panel);
+  assert.deepEqual(title(), ["Mara", "Mara"]);
+  emit({ type: "doc.upserted", doc: { id: "d1", name: "Mara Voss", revision: 3 } });
+  assert.deepEqual(title(), ["Mara Voss", "Mara Voss"]);
+  assert.match(panel.frame.title, /Mara Voss/);
+  // A late answer, another document and messages without one leave it alone.
+  emit({ type: "doc.got", doc: { id: "d1", name: "Mara", revision: 2 } });
+  emit({ type: "doc.upserted", doc: { id: "d2", name: "Rook", revision: 9 } });
+  emit({ type: "state" });
+  assert.equal(title()[0], "Mara Voss");
+  // After a lost connection the subscription brings it.
+  emit({ type: "doc.subscribed", docs: [{ id: "d2", name: "Rook", revision: 9 }, { id: "d1", name: "Mara the Bold", revision: 4 }] });
+  assert.equal(title()[0], "Mara the Bold");
+  // Closed and opened again, the page stays loaded and reads nothing.
+  panel.close();
+  open("Mara the Bold", "d1");
+  emit({ type: "doc.upserted", doc: { id: "d1", name: "Mara the Old", revision: 5 } });
+  assert.equal(title()[0], "Mara the Old");
+  // The next sheet starts anew, and the old document has no say in it.
+  open("Wren", "d3");
+  await loadFrame(panel);
+  emit({ type: "doc.upserted", doc: { id: "d1", name: "Mara", revision: 6 } });
+  emit({ type: "doc.got", doc: { id: "d3", name: "Wren", revision: 1 } });
+  assert.equal(title()[0], "Wren");
+});
+
+test("a title that is a token's name stays until the document's name changes, and an empty one is filled", async () => {
+  const ghoul = openedByDocument("Ghoul 3");
+  await loadFrame(ghoul.panel);
+  ghoul.emit({ type: "doc.got", doc: { id: "d1", name: "Ghoul", revision: 1 } });
+  ghoul.emit({ type: "doc.upserted", doc: { id: "d1", name: "Ghoul", revision: 2 } });
+  assert.equal(ghoul.title()[0], "Ghoul 3");
+  ghoul.emit({ type: "doc.upserted", doc: { id: "d1", name: "Wight", revision: 3 } });
+  assert.equal(ghoul.title()[0], "Wight");
+  const embedded = openedByDocument("");
+  embedded.emit({ type: "doc.got", doc: { id: "d1", name: "Rope", revision: 1 } });
+  assert.equal(embedded.title()[0], "Rope");
 });
 
 test("a character's panel, opened by its source, keeps its title when a token changes", () => {
