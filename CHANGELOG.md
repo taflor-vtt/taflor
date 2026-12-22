@@ -6,6 +6,26 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.9.0 (2026-12-22)
+
+### Changed
+
+- Taflor sends the text files of installed plugins compressed with gzip, and so does the standalone
+  server with its own static files. A system's sheet with 1,290 kB of files now needs 417 kB. Each file
+  is compressed once. Pages and API answers stay uncompressed.
+
+### Fixed
+
+- A system's sheet waits up to 150 seconds for the answer to a roll, not 15. On a slow computer the first
+  3D dice could hold up the table for longer, and the sheet then reported no answer although the dice had
+  fallen. Plugin authors get this with the new `taflor-sheet.js`, which they copy into their plugin.
+- The heading of an open sheet follows the document's name. A new character's stayed "Character (new)"
+  after the character had got its name, until the sheet was opened again.
+- The table notices a connection that died without being closed, for example after a router went away, a
+  radio link broke or a laptop slept. It used to go on showing itself as connected. Now it asks the server
+  for a sign of life and connects again when nothing has come for about 20 seconds.
+
+
 ## 1.8.0 (2026-12-17)
 
 ### Added
