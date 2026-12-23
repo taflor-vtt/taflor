@@ -262,7 +262,7 @@ node --test tests/test_pbta_system.mjs
 
 The release archive is a zip of the plugin folder without `tests/`. Leave your tests out of it:
 JavaScript outside the frames folder makes a plugin T3, and admins would have to trust code they
-don't need. The example's release is `pbta-system-1.1.0.zip` in
+don't need. The example's release is `pbta-system-1.1.1.zip` in
 [taflor/plugins](https://lorebase.eu/taflor/plugins/releases) ([Publishing](publishing.md)). An admin
 installs such an archive under *Manage > Plugins* ([Installing plugins](../hosting/plugins.md)),
 where the review shows it as T2 with its document types, sheets, named rolls and result classes.

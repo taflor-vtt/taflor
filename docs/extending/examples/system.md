@@ -90,4 +90,4 @@ repository of its own, the plugin needs `@taflor/testkit` and `ajv` as developme
 ```
 
 The plugin's release, without its tests, is
-`https://lorebase.eu/taflor/plugins/releases/download/pbta-system@1.1.0/pbta-system-1.1.0.zip`.
+`https://lorebase.eu/taflor/plugins/releases/download/pbta-system@1.1.1/pbta-system-1.1.1.zip`.
