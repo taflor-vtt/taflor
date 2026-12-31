@@ -474,3 +474,52 @@ test("the visible part of a turned object is the box around what shows, before i
   assert.equal(visiblePart(object, { x: 0, y: 0, width: 20, height: 20 }), null);
   assert.deepEqual(near(visiblePart({ ...object, rotation: 0 }, { x: -50, y: 10, width: 100, height: 10 })), [0, 0.2, 0.5, 0.2]);
 });
+
+test("Replace file… (Table.replaceFile): the old overlay ends, a new one is mounted with the new url, once", async () => {
+  const { Table } = await import("../../static/table/js/Table.js");
+  const { ObjectStore } = await import("../../static/table/js/ObjectStore.js");
+  const { ImageOverlays } = await import("../../static/table/js/ImageOverlays.js");
+  const { fakeTable } = await import("../../../../testkit/index.js");
+  const bench = imageOverlayBench();
+  const data = { ...bench.object.data, controlled_by: [], created_by: 1 };
+  const { access, camera } = bench.overlays;
+  // The table's own store and map object, not the bench's.
+  const store = new ObjectStore(access);
+  store.upsert(data);
+  const overlays = new ImageOverlays({ store, camera, access, registry: bench.mounts.imageOverlays, afterClick: (fn) => fn() });
+  const mounted = [];
+  bench.mounts.imageOverlays.register("test:places", {
+    kinds: ["map"], match: () => true,
+    mount(el, overlay) {
+      const one = { el, overlay, url: overlay.object.url, heights: [], ended: 0 };
+      mounted.push(one);
+      overlay.setPoints([{ id: "port", x: 0.5, y: 0.5 }]);
+      return { update: (view) => void one.heights.push(view.height), dispose: () => { one.ended += 1; } };
+    },
+  }, "test");
+  const settle = () => { overlays.restNow(); overlays.flush(); };
+  settle();
+  assert.deepEqual(mounted.map(({ url }) => url), ["/map.webp"]);
+
+  // The new file has another aspect ratio, so the server changes the height with the url.
+  const replaced = { ...data, url: "/new.webp", height: 500 };
+  const sent = [];
+  const table = fakeTable({
+    store, access,
+    host: { files: { replace: async (id, file) => { sent.push([id, file]); return replaced; } } },
+    replaceDialog: { open: async (_target, send) => { await send("the file"); return true; } },
+  });
+  await Table.prototype.replaceFile.call(table, store.get("map-1"));
+  assert.deepEqual(sent, [["map-1", "the file"]]);
+  settle();
+  // The broadcast reaches the GM as well, after the answer.
+  store.apply({ type: "object.upserted", object: { ...replaced } });
+  settle();
+
+  const [before, after] = mounted;
+  assert.deepEqual(mounted.map(({ url }) => url), ["/map.webp", "/new.webp"]);
+  assert.deepEqual([before.ended, before.overlay.signal.aborted, before.el.parentNode ?? null], [1, true, null]);
+  assert.deepEqual([after.ended, after.overlay.signal.aborted, after.heights], [0, false, [500]]);
+  assert.notEqual(after.el, before.el);
+  assert.equal(overlays.hitAt(store.get("map-1"), 500, 250, false)?.point.id, "port", "the new overlay's points count");
+});
