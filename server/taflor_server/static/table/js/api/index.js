@@ -60,9 +60,16 @@ export * as paths from "./paths.js";
 /** @typedef {import("../Ping.js").PingStyleDef} PingStyleDef  a `pingStyles` def (§7.6) */
 /** @typedef {import("../cursorStyles.js").CursorStyleDef} CursorStyleDef  a `cursorStyles` def (§7.6) */
 /** @typedef {import("../userTrails.js").TrailStyleDef} TrailStyleDef  a `trails` def (§7.6) */
+/** @typedef {import("./imageOverlays.js").ImageOverlayDef} ImageOverlayDef  a `ctx.ui.imageOverlay` def (§7.9), since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayHandle} OverlayHandle  since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayHandlers} OverlayHandlers  since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayView} OverlayView  since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayPoint} OverlayPoint  since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayBox} OverlayBox  since 1.1 */
+/** @typedef {import("./imageOverlays.js").OverlayObject} OverlayObject  since 1.1 */
 
 /** The plugin API this client implements (`api` of a manifest is a range over it, §7.3). */
-export const API_VERSION = "1.0.0";
+export const API_VERSION = "1.1.0";
 
 /**
  * The `ctx` a plugin's `activate` gets (§7.5): frozen, made per plugin by the loader. Members of
@@ -165,6 +172,9 @@ export const API_VERSION = "1.0.0";
  *   mount: (el: HTMLElement) => (void | (() => void))}) => () => void}} drawer
  *   the side drawer of the pickers, one at a time; closes when another opens, with its button,
  *   when `gate` turns false (default: not read-only), and with the returned function
+ * @property {(def: import("./imageOverlays.js").ImageOverlayDef) => () => void} imageOverlay
+ *   since 1.1: an element on images and maps, above the picture and below its grid, fog and frame,
+ *   with points that can be clicked; `mount` runs once per object that `match` takes
  *
  * Every `mount` is synchronous: a promise it returns is not awaited, its teardown would be lost
  * (the client warns).

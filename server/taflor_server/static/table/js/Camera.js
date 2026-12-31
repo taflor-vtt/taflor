@@ -129,9 +129,10 @@ export function fitView(rect, bounds, focus) {
  * re-rasterized the whole world. Nothing per frame reads layout: the viewport's rectangle is
  * cached and refreshed when it resizes.
  *
- * `change` fires on every camera frame, `settle` once the camera stopped moving.
+ * `change` fires on every camera frame, `settle` once the camera stopped moving, `resize` when the
+ * viewport's size or the page's pixel ratio changed.
  *
- * @extends {Emitter<{change: Camera, settle: Camera}>}
+ * @extends {Emitter<{change: Camera, settle: Camera, resize: Camera}>}
  */
 export class Camera extends Emitter {
   /**
@@ -190,11 +191,31 @@ export class Camera extends Emitter {
     const refreshRect = () => {
       this._rect = viewport.getBoundingClientRect();
       this._placeDots(true);
+      this.emit("resize", this);
     };
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(refreshRect).observe(viewport);
     window.addEventListener("resize", refreshRect);
+    this._watchPixelRatio();
     this.apply();
     this._settle();
+  }
+
+  /**
+   * A window moved to a screen of another pixel ratio may keep its size in CSS px, so no resize
+   * tells: a media query of the ratio it has now does, once, and the next is made for the new one.
+   */
+  _watchPixelRatio() {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    query.addEventListener?.("change", () => {
+      this.emit("resize", this);
+      this._watchPixelRatio();
+    }, { once: true });
+  }
+
+  /** Whether the camera stands still, `settle` was sent and the content is drawn at its scale. */
+  get settled() {
+    return !this.world.classList.contains("is-moving");
   }
 
   /**

@@ -19,6 +19,7 @@ export { assertOwnNamespace, assertRegisteredAsDeclared, declaredIds, ownedIds }
 export { perfProbe } from "./src/perf.js";
 export { Element, installDom, Text } from "./src/dom.js";
 export { drawOverlays } from "./src/overlays.js";
+export { imageOverlayBench } from "./src/imageOverlays.js";
 export { hideSwitchLabel, hideSwitches, overlayLabel, pageRegistries } from "./src/client.js";
 export { fakeCamera, fakeStore, fakeTable, inert, TABLE_FIELDS } from "./src/table.js";
 export { fakeSheetTable } from "./src/sheetTable.js";

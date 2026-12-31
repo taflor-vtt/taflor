@@ -45,6 +45,7 @@ function table() {
     tableMenu: { menuAt: () => null },
     pressGuard: { forget() {} },
     transformer: { abandon: (pointerId) => abandoned.push(pointerId) },
+    imageOverlays: { dropPress() {} },
     marquee: { drop() {} },
     ping: (point) => pings.push(point),
   };

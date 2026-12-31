@@ -68,5 +68,7 @@ smoke_cleanup() {
         kill -KILL "$smoke_server_pid" 2>/dev/null || true
     fi
     if [ -n "${smoke_python:-}" ] && [ -x "$smoke_python" ]; then smoke_database drop || true; fi
+    # Installed plugins are read-only.
+    chmod -R u+w "$smoke_work" 2>/dev/null || true
     rm -rf "$smoke_work"
 }

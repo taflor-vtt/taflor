@@ -136,6 +136,27 @@ import { CORE_OWNER, Registry, RegistryError, RESERVED_PLUGIN_IDS, SHORT_NAME_RE
  * @typedef {{isOpen: () => boolean | Promise<unknown> | null | undefined}} ModalDef
  */
 
+/**
+ * What an overlay's `mount` returned, made safe for the core to call.
+ * @typedef {Object} MountedOverlay
+ * @property {(view: Readonly<import("../api/imageOverlays.js").OverlayView>) => void} [update]
+ * @property {(point: Readonly<import("../api/imageOverlays.js").OverlayPoint>, info: {pointerType: string}) => void} [click]
+ * @property {(point: Readonly<import("../api/imageOverlays.js").OverlayPoint> | null) => void} [hover]
+ * @property {() => void} dispose
+ */
+
+/**
+ * An overlay on images and maps (§7.9, `ImageOverlays`).
+ * @typedef {Object} ImageOverlayEntry
+ * @property {readonly string[]} kinds
+ * @property {(object: Readonly<import("../api/imageOverlays.js").OverlayObject>) => boolean} match
+ * @property {(element: HTMLElement, overlay: import("../api/imageOverlays.js").OverlayHandle) => MountedOverlay | null} mount
+ *   null when it threw
+ */
+
+/** The kinds of object an overlay may lie on. */
+export const OVERLAY_KINDS = Object.freeze(["image", "map"]);
+
 /** The HUD's groups, in bar order. A plugin's button goes into "tools" unless it names another. */
 export const HUD_GROUPS = Object.freeze(["create", "settings", "panels", "tools", "find"]);
 
@@ -188,6 +209,8 @@ export class Mounts extends Emitter {
     this.inspector = new Registry("ui.inspector", owned);
     /** @type {Registry<DrawerDef>} */
     this.drawers = new Registry("ui.drawer", owned);
+    /** @type {Registry<ImageOverlayEntry>} */
+    this.imageOverlays = new Registry("ui.imageOverlay", owned);
     /** Numbers the ids of contributions that come without one (`ui.contextMenu`). */
     this._serial = 0;
     /** What removes each plugin drawer, by id (`ui.drawer.open`). @type {Map<string, () => void>} */
@@ -198,7 +221,7 @@ export class Mounts extends Emitter {
 
   /** Every registry, for `dropOwner`. */
   get registries() {
-    return [this.addMenu, this.addGroups, this.hud, this.settingsTabs, this.looks, this.modals, this.contextMenu, this.inspector, this.drawers];
+    return [this.addMenu, this.addGroups, this.hud, this.settingsTabs, this.looks, this.modals, this.contextMenu, this.inspector, this.drawers, this.imageOverlays];
   }
 
   /**
@@ -500,6 +523,61 @@ export class Mounts extends Emitter {
           return () => this.closeDrawer(id);
         },
       }),
+      /**
+       * An element of the plugin's own on images and maps, above the picture and below its grid,
+       * fog and frame (§7.9). `mount` runs once per object that `match` takes.
+       * @param {import("../api/imageOverlays.js").ImageOverlayDef} def
+       */
+      imageOverlay: (def) => {
+        const id = idOf(def?.id, "ui.imageOverlay");
+        const { kinds = OVERLAY_KINDS, match, mount } = def;
+        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => OVERLAY_KINDS.includes(kind))) {
+          throw new TypeError(`${plugin.id}: ui.imageOverlay lies on the kinds ${OVERLAY_KINDS.join(" and ")}`);
+        }
+        if (match !== undefined && typeof match !== "function") throw new TypeError(`${plugin.id}: ui.imageOverlay's match is a function`);
+        if (typeof mount !== "function") throw new TypeError(`${plugin.id}: ui.imageOverlay needs mount`);
+        const matches = optional(match, "render");
+        // In an object, so that a `mount` that returns nothing is told from one that threw.
+        const mounted = guard("render", (/** @type {HTMLElement} */ element, /** @type {any} */ overlay) => ({ result: /** @type {any} */ (mount(element, overlay)) }));
+        return this.imageOverlays.register(
+          id,
+          {
+            kinds: Object.freeze([...kinds]),
+            match: (object) => !matches || !!matches(object),
+            mount: (element, overlay) => {
+              const done = mounted(element, overlay);
+              if (!done) return null;
+              if (typeof done.result?.then === "function") {
+                warn(`${plugin.id}: a mount must be synchronous; what its promise brings is not used (no update, no teardown)`);
+                Promise.resolve(done.result).catch(onError);
+                return { dispose() {} };
+              }
+              const handlers = done.result ?? {};
+              /** @param {"update" | "click" | "hover" | "dispose"} name */
+              const own = (name) => (typeof handlers[name] === "function" ? (/** @type {any[]} */ ...args) => handlers[name](...args) : undefined);
+              const update = own("update");
+              return {
+                // What an ended overlay still awaited (a fetch its signal aborted) is no error.
+                update: optional(
+                  update &&
+                    ((/** @type {any} */ view) => {
+                      const result = update(view);
+                      if (typeof result?.then !== "function") return undefined;
+                      return Promise.resolve(result).catch((error) => {
+                        if (!overlay.signal.aborted) throw error;
+                      });
+                    }),
+                  "render",
+                ),
+                click: optional(own("click"), "tool"),
+                hover: optional(own("hover"), "tool"),
+                dispose: returned(own("dispose"), "teardown") ?? (() => {}),
+              };
+            },
+          },
+          plugin.id,
+        );
+      },
     });
   }
 }

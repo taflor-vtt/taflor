@@ -1,5 +1,5 @@
 // @ts-check
-import { decodeMask, isExplored, maskSize } from "./fog.js";
+import { decodeMask, exploredAt, isExplored, maskSize } from "./fog.js";
 import { PLAIN_FOG, fogStyle } from "./fogStyles/index.js";
 import { afterFirstFrame, tileUrl } from "./fogStyles/textures.js";
 
@@ -115,6 +115,19 @@ export class FogOverlay {
         this._decodedFrom = mask ? wire.explored : "";
         this._draw({ ...drawing, mask }, 0);
       });
+  }
+
+  /**
+   * Whether a point of the map's local frame is explored in the fog this layer shows now. Before
+   * its first drawing, or with an unreadable mask, nothing is.
+   * @param {number} width  the map's size
+   * @param {number} height
+   * @param {number} x
+   * @param {number} y
+   */
+  exploredAt(width, height, x, y) {
+    const mask = this._drawn?.mask;
+    return !!mask && exploredAt(mask, width, height, x, y);
   }
 
   /** The next `update` draws again, even of the same view: the theme's colours changed. */

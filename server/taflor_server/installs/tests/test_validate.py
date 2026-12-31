@@ -386,7 +386,7 @@ class ManifestTests(Refusals):
     def test_api_and_protocol_supported(self):
         self.refused_check(
             plugin({"main.js": ""}, kind="client", api="^2.0", entry="main.js"),
-            "doesn't take this server's plugin API 1.0.0",
+            "doesn't take this server's plugin API 1.1.0",
         )
         self.refused_check(
             plugin({"main.js": ""}, kind="client", api="~>1.0", entry="main.js"),
@@ -933,6 +933,7 @@ class ShippedPluginTests(SimpleTestCase):
             "harbour-skin": "skin",
             "ink-cobalt": "skin",
             "lantern": "module",
+            "map-places": "module",
             "pbta-moves": "module",
             # A system whose only code is its sheet page: T2. Its archive leaves its tests out,
             # which would be module code outside the frames (T3).

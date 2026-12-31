@@ -274,6 +274,7 @@ export function createContext(entry, services) {
       contextMenu: Object.freeze({ contribute: wrap((view) => view.contextMenu.contribute) }),
       inspector: Object.freeze({ fieldset: wrap((view) => view.inspector.fieldset) }),
       drawer: Object.freeze({ open: wrap((view) => view.drawer.open) }),
+      imageOverlay: wrap((view) => view.imageOverlay),
     };
   };
 

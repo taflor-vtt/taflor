@@ -154,7 +154,7 @@ export function isExplored(mask, c, r) {
  * @param {number} x
  * @param {number} y
  */
-function exploredAt(mask, width, height, x, y) {
+export function exploredAt(mask, width, height, x, y) {
   if (!(x >= 0 && y >= 0 && x <= width && y <= height)) return false;
   const c = Math.min(mask.cols - 1, Math.floor((x * mask.cols) / width));
   const r = Math.min(mask.rows - 1, Math.floor((y * mask.rows) / height));

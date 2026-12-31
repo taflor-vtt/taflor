@@ -41,7 +41,8 @@ The folder name is the plugin's `id`: lower case letters, digits and `-`, 2 to 3
 
 - `manifestVersion`, `id`, `version` (strict semver), `kind` and `title` (with `en`) are
   required, and a `client` or `system` plugin also needs `api`, the range of plugin API versions
-  it works with. Plugin API 1.0 is the current one, so `"^1.0"`.
+  it works with. Plugin API 1.1 is the current one. `"^1.0"` also runs on older
+  versions of Taflor, `"^1.1"` is for plugins that use what 1.1 added (`ctx.ui.imageOverlay`).
 - `entry` is the JavaScript module the table loads.
 - `contributes` declares, per registry, the short names the plugin registers. Registering a name
   that isn't declared throws.
@@ -116,6 +117,7 @@ entry back.
 | inspector | `ctx.ui.inspector.fieldset(kindOrStar, {id, label, when?, mount(el, objects, update) → show?})` | after the core's fieldsets. `update(patch, final?)` patches the objects the user may edit |
 | drawer | `ctx.ui.drawer.open({id, label, gate?, mount(el) → teardown?})` | the side drawer of the pickers, one at a time |
 | modal | `ctx.ui.modal({id, isOpen})` | while `isOpen()` is true the table's keys stay off |
+| images and maps | `ctx.ui.imageOverlay({id, kinds?, match?, mount(el, overlay) → handlers?})` | an element of yours over the picture, [below](#image-overlays). Since plugin API 1.1 |
 | toast | `ctx.ui.notify(message, level)` | `level` `"info"` or `"error"` |
 
 Without `gate` or `when`, an entry shows while the table is not read-only. Labels are your label
@@ -123,6 +125,142 @@ keys or plain text. Ids are short names: the core stores them as `<plugin>:<name
 `{id: "tide"}` of the plugin `lantern` is `lantern:tide`. A bare id belongs to the core, and the
 mount points refuse it from a plugin. `mount` must be synchronous: a returned promise is not
 awaited, and its teardown would be lost.
+
+## Overlays on images and maps { #image-overlays }
+
+With `ctx.ui.imageOverlay` a plugin can draw on images and battlemaps, such as the names of places or a
+sharper version of the map for a close zoom. It gets an element for each image or map, and the table
+moves, zooms and turns that element with the object. The element lies above the picture and below its
+animated effect, grid, fog of war and frame. It is cut at the picture's edge. Each user's browser
+draws its own, and nothing is stored on the table. Plugin API 1.1 added it, with Taflor 1.10.
+
+```js
+ctx.ui.imageOverlay({
+  id: "places",
+  kinds: ["map"],
+  match: (object) => object.name === "Kesterby",
+  mount(el, overlay) {
+    const sign = document.createElement("div");
+    sign.textContent = "Harbour";
+    el.append(sign);
+    overlay.setPoints([{ id: "harbour", x: 0.61, y: 0.7, label: "Harbour" }]);
+    return {
+      update({ scale }) { sign.style.fontSize = `${14 / scale}px`; },
+      click(point) { ctx.ui.notify(point.label); },
+    };
+  },
+});
+```
+
+`kinds` is `["image", "map"]` by default. `match(object)` gets a frozen copy of the object's data and
+says whether it gets the overlay. The table asks again when the data change, but not after a move.
+Players get no overlay on what they can't see, such as a hidden map.
+
+`mount(el, overlay)` fills the element once per object. `overlay.object` is the object as it is now,
+`overlay.signal` an `AbortSignal` for your requests, and `overlay.setPoints(points)` sets what can be
+clicked. `mount` may return these handlers, all optional:
+
+| handler | when it runs |
+|---|---|
+| `update(view)` | after `mount`, and when the view has changed and come to rest |
+| `click(point, {pointerType})` | a click or tap on a point. `pointerType` is `mouse`, `touch` or `pen` |
+| `hover(point)` | the mouse or pen is over another point, or over none (`null`) |
+| `dispose()` | the overlay ended |
+
+### When update runs { #overlay-update }
+
+`update` never runs while the camera or the object moves. It runs once afterwards, about 200 ms after
+the last movement, and also after a change of the window's size, the screen's pixel ratio or the
+object's data. It doesn't run when nothing in the view changed. `view` has:
+
+- `object`, and its `width` and `height` in world px. The element's CSS px are world px too.
+- `scale`, the CSS px on the screen per world px, from 0.1 to 6, and `pixelRatio`.
+- `visible`, the part of the object in view as `{x, y, width, height}` in fractions of its size, or
+  `null` when it is out of view. On a turned object it is the smallest box, before the rotation,
+  around what shows.
+
+`update` may be async, but the table doesn't wait for it. A slow answer may come after a newer
+`update`, so check that it still fits before you draw it.
+
+The overlay ends when the object goes, when `match` says no, when the plugin stops and when the object
+gets another file. In the last case `mount` runs again with a new element. At the end `signal` is
+aborted, then `dispose` runs and the element goes. A request that rejects because of the abort doesn't
+count as an error.
+
+### Points and clicks { #overlay-points }
+
+Nothing in the element gets the pointer. The table finds the points itself, so the map can be dragged
+and right-clicked as before. `setPoints` replaces the whole list:
+
+| field | what |
+|---|---|
+| `id` | text, once per list |
+| `x`, `y` | the point in fractions of the object, from 0 to 1, before its rotation |
+| `radius` | how far from the point a click still hits, in CSS px on the screen, default 12. A finger gets at least 22 |
+| `boxes` | what a click hits instead of the radius: up to 16 boxes `{x, y, width, height}` in fractions of the object, such as a symbol and the name next to it. A finger may miss a box by 10 px |
+| `label` | the tooltip |
+
+A list has at most 2000 points. `setPoints` throws a `TypeError` that names the point for a wrong value
+or an id that is there twice. A box may reach over the object's edge, for example a long name near it,
+and the table cuts it there. A box wholly outside is left out, and a point whose list of boxes is empty
+can't be hit.
+
+When several points could be meant, the table decides in this order:
+
+1. A point with a box under the pointer goes before every point with a radius. Of several, the first
+   in the list wins.
+2. Then comes the point with a radius whose centre is nearest.
+3. A finger that hit nothing exactly gets the point it missed by the least.
+
+With overlays of several plugins on one map, the one registered last lies on top, and its points go
+first. An exact hit on a lower overlay still goes before a near miss on an upper one.
+
+You can call `setPoints` at any time, also at each zoom while someone hovers or presses. The table
+compares the points by `id`: a point that is still there keeps the hand and the tooltip, and a press
+that began on it still becomes its click.
+
+A click is a plain left click or a tap. A drag, a held press, a pinch and a click with
+++shift++, ++ctrl++, ++alt++ or ++cmd++ aren't clicks on a point, and neither is a click on a token that
+lies on it or one while a tool is active. Players and viewers can click points too, also on a
+read-only table. Under fog of war they can click a point only when both the point's `x`, `y` and the
+spot under the pointer are explored. The game master can click all of them. A click on a point of a
+locked map leaves the selection as it is.
+
+!!! warning "The fog hides, it doesn't protect"
+    Your code gets the whole object and runs in the player's browser. What players must not know,
+    such as the name of a place they haven't found, should not be in the plugin's files or in what
+    your server sends them.
+
+### Sharp pictures { #overlay-sharp }
+
+While the camera moves, the browser stretches the picture it has drawn already, so the overlay may be
+blurred for a moment. Once the camera rests, the browser draws the element's content again at the
+real scale. Text, SVG and `<img>` elements are then as sharp as their files allow, up to the largest
+zoom, and you don't need a canvas for them. Taflor's browser test checks this for an `<img>` in Chromium
+at scale 6.
+
+For tiles that should match the screen pixel for pixel, mind the browser's layout: it rounds sizes
+and positions to 1/64 px, and at scale 6 a tile 42.667 px wide comes out slightly soft. Lay the tiles
+out in their own pixels inside one box and scale that box:
+
+```js
+ctx.ui.imageOverlay({
+  id: "tiles",
+  mount(el, { object }) {
+    const levelWidth = 8192;
+    const box = document.createElement("div");
+    box.style.cssText = `position: absolute; transform-origin: 0 0; transform: scale(${object.width / levelWidth})`;
+    // Tiles of 256 × 256 px go in here at multiples of 256 px.
+    el.append(box);
+    return { update({ width }) { box.style.transform = `scale(${width / levelWidth})`; } };
+  },
+});
+```
+
+A `<canvas>` is drawn by you, so give it `scale * pixelRatio` pixels per world px in `update`, and only
+for the `visible` part.
+
+[Image overlay](examples/overlay.md) in the examples shows a complete plugin with its tests.
 
 ## Tools and keys { #tools }
 

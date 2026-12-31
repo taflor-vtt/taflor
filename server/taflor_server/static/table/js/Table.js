@@ -30,6 +30,7 @@ import { Mounts } from "./plugins/mounts.js";
 import { CORE_OWNER, registries } from "./plugins/registry.js";
 import { t } from "./i18n.js";
 import { ImageEffects } from "./ImageEffects.js";
+import { ImageOverlays } from "./ImageOverlays.js";
 import { InitiativePrompt } from "./InitiativePrompt.js";
 import { alreadyKept, keepLabel, keepTargets, keptByLibraries, keptInfo, libraryErrorText } from "./library.js";
 import { LibraryPicker } from "./LibraryPicker.js";
@@ -310,6 +311,14 @@ export class Table {
     this.mounts = new Mounts();
     /** The tool chain (SPEC §7.8): presses, keys and Escape go through its tools in order. */
     this.tools = new Tools();
+    /** The plugins' overlays on images and maps, and the points on them (`ctx.ui.imageOverlay`). */
+    this.imageOverlays = new ImageOverlays({
+      store: this.store,
+      camera: this.camera,
+      access: this.access,
+      registry: this.mounts.imageOverlays,
+      busy: () => !!this.tools.active || !!this._spaceHeld || !!this.transformer?.isActive || this.camera.isPanning || !!this.marquee?.active,
+    });
     this.hud = new Hud(root, {
       onZoomIn: () => this._zoomStep(ZOOM_STEP),
       onZoomOut: () => this._zoomStep(1 / ZOOM_STEP),
@@ -1863,13 +1872,16 @@ export class Table {
       taps.tapMove(event);
       marquee.move(event);
       taps.panMove(event);
+      this.imageOverlays.move(event);
       this.tools.pointer("pointerMove", event, () => this._worldAt(event));
     });
     /** @param {PointerEvent} event */
     const release = (event) => {
       taps.cancelLongPress(event.pointerId);
-      marquee.end(event);
-      taps.panEnd(event);
+      // A click on a point leaves the selection as it is.
+      const clicked = this.imageOverlays.release(event);
+      marquee.end(event, clicked);
+      taps.panEnd(event, clicked);
       taps.tapEnd(event);
       this.tools.pointer("pointerUp", event, () => this._worldAt(event));
     };
@@ -1879,6 +1891,7 @@ export class Table {
       taps.cancelTap(event.pointerId);
       marquee.end(event, true);
       taps.panEnd(event, true);
+      this.imageOverlays.dropPress();
     };
     viewport.addEventListener("pointerup", release);
     viewport.addEventListener("pointercancel", cancel);
@@ -1891,7 +1904,10 @@ export class Table {
       const object = element ? this.store.get(/** @type {HTMLElement} */ (element).dataset.objectId || "") : undefined;
       this.transformer.hover(object?.kind === "token" ? object.id : null);
     });
-    viewport.addEventListener("pointerleave", () => this.transformer.hover(null));
+    viewport.addEventListener("pointerleave", () => {
+      this.transformer.hover(null);
+      this.imageOverlays.leave();
+    });
     // The middle button only pans: no autoscroll, no paste, no link opened in a new tab.
     for (const type of ["mousedown", "auxclick"]) {
       viewport.addEventListener(type, (event) => {
@@ -1961,6 +1977,7 @@ export class Table {
     this.stepArrows.suspend(true);
     this.taps.pinchStarted();
     this.marquee.drop();
+    this.imageOverlays.dropPress();
     this.transformer.finish();
   }
 
@@ -2369,6 +2386,7 @@ export class Table {
       cancel: () => {
         this.transformer.cancel();
         this.marquee.drop();
+        this.imageOverlays.dropPress();
       },
       keys: reserve(["Escape"], "any"),
       pointerDown: (event) => {
@@ -2420,6 +2438,8 @@ export class Table {
           event.preventDefault();
           focus();
           this.camera.startPan(event);
+          // A point of a plugin's overlay can be clicked here too: that only looks.
+          this.imageOverlays.press(event, this._pressedObject(event));
         }
         return true;
       },
@@ -2452,11 +2472,8 @@ export class Table {
       slot: "object",
       pointerDown: (event) => {
         const target = /** @type {Element} */ (event.target);
-        const objectElement = /** @type {HTMLElement | null} */ (target.closest("[data-object-id]"));
-        const hit = objectElement ? this.store.get(objectElement.dataset.objectId || "") : undefined;
-        // A finger also hits small tokens next to it.
-        const object = isTouch(event) ? touchTarget(this.store.all(), this.camera, event.clientX, event.clientY, hit) : hit;
-        press = { target, object: object || null };
+        const object = this._pressedObject(event);
+        press = { target, object };
         focus();
         if (event.button === 0 && this._spaceHeld) {
           event.preventDefault();
@@ -2473,6 +2490,15 @@ export class Table {
           // objects and handles.
           this.taps.startLongPress(event, object || null);
         }
+        return false;
+      },
+    });
+    core("image-points", {
+      slot: "object",
+      // A press on a point of a plugin's overlay is watched, not taken: it selects, drags and
+      // pans as ever, and its release says whether it was a click.
+      pointerDown: (event) => {
+        this.imageOverlays.press(event, press.target.closest("[data-handle]") ? null : press.object);
         return false;
       },
     });
@@ -2546,7 +2572,21 @@ export class Table {
       ],
     });
     // The plugins' tools' HUD buttons (the ruler's too) show the active tool.
-    tools.on("active", () => this.hud.refresh?.());
+    tools.on("active", () => {
+      this.hud.refresh?.();
+      this.imageOverlays.hoverLater();
+    });
+  }
+
+  /**
+   * The object a press hit; a finger also hits a small token next to it.
+   * @param {PointerEvent} event
+   * @returns {TableObject | null}
+   */
+  _pressedObject(event) {
+    const element = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest("[data-object-id]"));
+    const hit = element ? this.store.get(element.dataset.objectId || "") : undefined;
+    return (isTouch(event) ? touchTarget(this.store.all(), this.camera, event.clientX, event.clientY, hit) : hit) || null;
   }
 
   /**

@@ -6,3 +6,8 @@
 # entry = "server-api:create_object"
 # digest = "<the digest the check prints>"
 # reason = "a new keyword parameter with a default"
+
+[[reviewed]]
+entry = "plugin-api:PluginUi"
+digest = "f49ac0d194972e4a"
+reason = "ctx.ui has the new member imageOverlay (1.1.0). Plugins only read ctx.ui, and its other members are unchanged"

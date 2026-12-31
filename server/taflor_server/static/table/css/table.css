@@ -780,6 +780,33 @@
     rgb(var(--table-fog-rgb));
 }
 
+/* A plugin's overlay on an image or map (ImageOverlays.js): above the picture, under the image
+   effect, the grid, the fog and the frame. It is clipped to the picture and keeps whatever the
+   plugin puts in it (its z-index too) to itself. The table finds the points in it: nothing in it
+   takes the pointer. */
+.table-image-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  contain: strict;
+}
+
+.table-image-overlay,
+.table-image-overlay * {
+  pointer-events: none !important;
+}
+
+/* A hidden picture's dashed mark stays above its overlays (`.has-overlay`), and with it above
+   whatever else lies on the picture. */
+.table-object.is-hidden > .table-object__content.has-overlay::before {
+  z-index: 1;
+}
+
+.table-object.is-over-point {
+  cursor: pointer;
+}
+
 /* The GM sees through the fog. */
 .table-fog.is-gm {
   opacity: 0.5;

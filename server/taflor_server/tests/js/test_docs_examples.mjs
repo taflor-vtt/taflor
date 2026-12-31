@@ -24,6 +24,8 @@ await import("../../../../docs/examples/plugins/sea-patterns/tests/test_sea_patt
 // And the example system's (shown in docs/extending/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
 await import("../../../../docs/examples/plugins/pbta-system/tests/test_pbta_system.mjs");
+// The image overlay example's (docs/extending/examples/overlay.md).
+await import("../../../../docs/examples/plugins/map-places/tests/test_map_places.mjs");
 // And the client half of the server extension example's (docs/extending/first-server-extension.md).
 await import("../../../../docs/examples/plugins/clocks/tests/test_clocks.mjs");
 
@@ -166,7 +168,7 @@ test("every inline js snippet of the extending pages runs in activate(ctx)", asy
     for (const [, code] of text.matchAll(/^```js\n([\s\S]*?)^```$/gm)) {
       if (code.includes("--8<--") || /^\s*import /m.test(code)) continue;
       const manifest = {
-        manifestVersion: 2, id: "docs-snippet", version: "0.1.0", kind: "client", title: { en: "Snippet" }, api: "^1.0", entry: "main.js",
+        manifestVersion: 2, id: "docs-snippet", version: "0.1.0", kind: "client", title: { en: "Snippet" }, api: "^1.1", entry: "main.js",
         performance: [{ key: "glow", cost: { blink: "low", gecko: "low" } }],
       };
       const mounted = await mountPlugin(manifest, { plugin: { activate: new AsyncFunction("ctx", code) } });

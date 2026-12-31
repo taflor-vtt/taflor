@@ -75,6 +75,11 @@ The checks:
 - `perfProbe({budgetMs})` - a frame scheduler on simulated frames that times `ctx.frame` callbacks
   for real: `run(frames)`, `stat(owner)`, `assertWithinBudget(owner)`. `mountPlugin` uses one,
   `mounted.probe`.
+- `imageOverlayBench({object, role, scale, explored})` - a table with one map for
+  [`ctx.ui.imageOverlay`](plugins.md#image-overlays). Pass its `mounts` to `mountPlugin` and call
+  `settle()`. Then `look({x, y, scale})` moves the camera, `click(x, y)` and `hover(x, y)` point at a
+  spot of the map, `change(patch)` changes it and `elements()` are the overlays. It draws nothing, so
+  whether a picture is sharp shows only in a browser.
 - `fakeTable()`, `fakeStore()`, `fakeCamera()` - a real `Table` prototype without the DOM, for
   bundled kinds that attach to the table.
 

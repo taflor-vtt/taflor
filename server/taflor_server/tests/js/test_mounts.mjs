@@ -370,7 +370,7 @@ test("ctx.ui reaches the mount points, and whatever the plugin mounted goes with
       labels: { "rain.label": "Rain" },
     },
   );
-  assert.deepEqual(Object.keys(ctx.ui).sort(), ["addMenu", "contextMenu", "drawer", "hud", "inspector", "looks", "modal", "notify", "settings"]);
+  assert.deepEqual(Object.keys(ctx.ui).sort(), ["addMenu", "contextMenu", "drawer", "hud", "imageOverlay", "inspector", "looks", "modal", "notify", "settings"]);
   assert.ok(Object.isFrozen(ctx.ui) && Object.isFrozen(ctx.ui.hud));
   ctx.ui.hud.button({ id: "rain", label: "rain.label", run() {} });
   ctx.ui.addMenu.contribute({ id: "cloud", label: "Cloud", run() {} });
