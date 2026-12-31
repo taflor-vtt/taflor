@@ -639,6 +639,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {(file: File, x: number, y: number, options?: UploadOptions) => Promise<{object: ObjectData, notice?: string, kept?: unknown}>} upload
  *   a file as a new object; apart from it the server's `notice` (an audio file not kept) and
  *   `kept`, what the library kept
+ * @property {(id: string, file: File) => Promise<ObjectData>} [replace]  a new version of the file of
+ *   an image or map (GM only, since 1.10)
  * @property {(file: File | null) => Promise<TableInfo>} [setCloth]  set or (null) remove the table
  *   cloth's image (GM only)
  */

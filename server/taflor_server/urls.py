@@ -11,6 +11,11 @@ urlpatterns = [
     path("<int:pk>/", views.TableDetailView.as_view(), name="detail"),
     path("<int:pk>/dice-log/", views.TableDiceLogView.as_view(), name="dice_log"),
     path("<int:pk>/upload/", views.TableUploadView.as_view(), name="upload"),
+    path(
+        "<int:pk>/objects/<uuid:object_id>/file/",
+        views.TableObjectFileView.as_view(),
+        name="object_file",
+    ),
     path("<int:pk>/cloth/", views.TableClothView.as_view(), name="cloth"),
     path("<int:pk>/sources/", views.TableSourcesView.as_view(), name="sources"),
     path("<int:pk>/props/", views.TablePropsView.as_view(), name="props"),

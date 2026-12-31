@@ -86,6 +86,16 @@ export class Uploader {
   }
 
   /**
+   * Why a file is too large for the table, or null.
+   * @param {File} file
+   */
+  sizeProblem(file) {
+    // Same unit as the server: TABLE_MAX_UPLOAD_MB * 1024 * 1024 bytes.
+    if (file.size <= this.maxUploadMb * 1024 * 1024) return null;
+    return t("upload.tooLarge", { name: file.name, size: formatMb(file.size / 1024 / 1024), limit: this.maxUploadMb });
+  }
+
+  /**
    * Upload files, cascading them from the given world position; with `ask`, after their names
    * were confirmed.
    * @param {File[]} files
@@ -94,18 +104,10 @@ export class Uploader {
    */
   async uploadFiles(files, at, pasted = false) {
     if (!this.enabled()) return;
-    // Same unit as the server: TABLE_MAX_UPLOAD_MB * 1024 * 1024 bytes.
-    const maxBytes = this.maxUploadMb * 1024 * 1024;
     const accepted = files.filter((file) => {
-      if (file.size <= maxBytes) return true;
-      this.onError(
-        t("upload.tooLarge", {
-          name: file.name,
-          size: formatMb(file.size / 1024 / 1024),
-          limit: this.maxUploadMb,
-        }),
-      );
-      return false;
+      const problem = this.sizeProblem(file);
+      if (problem) this.onError(problem);
+      return !problem;
     });
     if (!accepted.length) return;
     /** @param {UploadEntry} entry @param {number} index */

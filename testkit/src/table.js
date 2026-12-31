@@ -97,7 +97,7 @@ export const TABLE_FIELDS = Object.freeze([
   "_myTokenId", "tokenPicker", "propPicker", "drawers", "_charactersButton", "markerViews", "libraries", "libraryPicker", "mapPanel",
   "savedViews", "startView", "pingStyle", "cursorSection", "_busyToast",
   "_queuedNotice", "touch", "_spaceHeld", "_panKeysHeld", "_keyPanFast", "taps", "pressGuard",
-  "uploadDialog", "keepAsPrompt", "keptObjects", "_lastPaste", "_throttledAt", "_refusalHandlers", "_flingThrottledAt", "_tossed",
+  "uploadDialog", "keepAsPrompt", "replaceDialog", "keptObjects", "_lastPaste", "_throttledAt", "_refusalHandlers", "_flingThrottledAt", "_tossed",
 ]);
 
 /** Fields that stay null until their feature exists (no URL, no preferences, a viewer, ...). */
