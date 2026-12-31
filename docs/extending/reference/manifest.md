@@ -58,7 +58,7 @@ not leave it.
 | `permissions` | no | list | what the plugin asks to do, `{name, reason}`, shown at install with the author's reason: `objects.write`, `messages`, `sound`, `network` or, for a system whose sheets use [other documents of the system](sheet-protocol.md#docs), `documents` (needs Taflor 1.8, older versions refuse the manifest) |
 | `needs` | no | list | table capabilities the plugin requires, such as `["combat"]`. The table doesn't start the plugin where one is missing |
 | `messages` | no | list | the plugin's own socket messages, `{name, mode, to?, roles, schema, rate?}`: `mode` `relay` or `query`, `to` `all`, `gm` or `others`, `schema` the path of the payload's JSON Schema, `rate` such as `"5/s"` or `"30/m"` |
-| `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}` |
+| `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}`. Checked at the install, but [not applied yet](#data-policies) |
 | `csp` | no | origins by directive | extra origins: `frame-src` from T2, and `connect-src`, `img-src`, `media-src` and `font-src` for T3 only. `https` origins, `http` only for `localhost`, `127.0.0.1` and `[::1]`. No wildcards, paths or keywords |
 | `sheets` | no | list | sheet pages, `{kind, url, origins?}`: `kind` the kind of document, `url` inside `frames` with `{ref}` for the sheet's source. Each kind at most once ([Systems](../systems.md#sheets)) |
 | `frames` | with own sheets | path | the folder of the frame pages, such as `"frames/"`. Its files are served only on the frames path. Makes the plugin at least T2 |
@@ -74,6 +74,14 @@ not leave it.
 The tier that decides who may install a plugin comes from its files, not from `kind`: JavaScript
 outside `frames` makes it T3, a `frames` folder or `sheets` T2, CSS T1, and otherwise it is T0
 ([Installing plugins](../../hosting/plugins.md#tiers)).
+
+## Data policies { #data-policies }
+
+!!! warning "The server doesn't apply `dataPolicies` yet"
+    The install checks that the entries are well-formed. The server doesn't read them after that,
+    neither `writable_by` and `visible_to` nor `hidden_by` and `when`. Everything in `data.ext` of an
+    object goes to everyone who sees the object, players and viewers too, and whoever may change the
+    object's data may change every plugin's part. Keep secrets in an object with `hidden: true`.
 
 ## Permissions { #permissions }
 

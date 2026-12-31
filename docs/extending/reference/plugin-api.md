@@ -80,7 +80,7 @@ Since plugin API 1.2. [Reading and changing objects](../plugins.md#objects) expl
 |---|---|
 | `get(id)` | the object as this user's client has it, a frozen copy, or null. The same copy until the object changes. While this user drags it, with the box as it is on screen |
 | `all(filter?)` | all objects, as copies. `filter` is `{kind?, layer?}` with exact values, or a function that gets the copy |
-| `create(kind, fields?) → Promise` | resolves with the new object's id once `get` gives the object. `fields` are `x`, `y`, `width`, `height`, `rotation`, `z`, `name`, `data`, and for a game master `hidden`, `locked`, `layer`, `controlled_by` and a token's `source` |
+| `create(kind, fields?) → Promise` | resolves with the new object's id once `get` gives the object. A player's marker in unexplored fog is the exception: it exists, but players don't receive it, so `get` stays null for them. `fields` are `x`, `y`, `width`, `height`, `rotation`, `z`, `name`, `data`, and for a game master `hidden`, `locked`, `layer`, `controlled_by` and a token's `source` |
 | `update(id, patch) → Promise` | changes the fields the patch names. `data` merges key by key, `data.ext` plugin by plugin (null removes the plugin's part) |
 | `delete(id) → Promise` | deletes the object |
 | `on("added" \| "changed" \| "removed", fn) → off` | `fn(object)` with a copy, on `removed` the last one. Also for the plugin's own writes. `changed` can fire although nothing is different. Quiet during a full state and for an object this user is dragging |
@@ -90,7 +90,8 @@ A copy (`ObjectView`) has the object's fields: `id`, `kind`, `name`, `x`, `y`, `
 `rotation`, `z`, `layer`, `hidden`, `locked`, `controlled_by`, `url`, `data`, and where they apply
 `source` (what a token stands for), `html` (a note's text as the server renders it), `fogged` and
 `meta` (what the host adds). Other fields are the core's and may change. `kind` is always the full id, such as `note` or
-`gminfo:gminfo`. `data.ext` has every plugin's part that this user may see.
+`gminfo:gminfo`. `data.ext` has every
+plugin's part, for players too, so keep secrets in a [hidden object](../plugins.md#objects) only.
 
 `create` takes these kinds:
 
@@ -113,9 +114,13 @@ Images, audio and video need an upload, which `ctx.objects` doesn't have. `creat
 | `role.viewer` | the user is a viewer. Nothing was sent |
 | `object.unknown` | there is no such object, or the user may not know of it |
 | `object.locked` | the object is locked, and the user is no game master |
+| `capability.missing` | the table doesn't offer what the kind belongs to, such as dice, paths or GM info |
 | `kind.unavailable` | the kind doesn't exist in this game or can't be created without an upload |
 | `payload.invalid`, `payload.too_large` | a field or the data is not what the kind allows, or larger than 64 KiB |
+| `internal.error` | the server failed. That is a bug and no refusal by a rule |
 | null | there was no answer. Either the write wasn't sent (no connection, or the table is read-only right now), or the connection was lost or no answer came within 15 s. In that case the server may have done it. Look for the object after the reconnect before you create it again |
+
+Other codes are possible, and later versions can add some, so handle an unknown one like any refusal.
 
 The browser checks the permission and the plugin id in `ext`, because the server can't tell which plugin
 sent a message. That keeps a plugin to what its admin was shown. It is no sandbox.

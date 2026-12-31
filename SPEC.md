@@ -636,6 +636,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 - `writable_by`: `server` (only the server and providers write it; client patches never change it), `gm`, `controller` (GM or a user who controls the object), `player-permission:<switch>` (guarded by the table's player permissions).
 - `visible_to`: `all` or `gm`. `hidden_by` names a GM switch key that hides the key from players while true.
 - The server MUST apply these policies when it validates patches and when it shapes objects for players. Keys without a policy are refused (`payload.invalid`), except under `data.ext.<plugin>` (the plugin's own namespace, policy from its manifest; default `controller`/`all`). A patch to `data.ext` changes only the plugins it names; `null` removes a plugin's part.
+- Not implemented yet (as of 1.11): the server doesn't read a manifest's `dataPolicies` (§7.3). Everything under `data.ext` is `controller`/`all`, whatever the manifest says, so it goes to every player who sees the object. Until then a plugin MUST keep secrets in hidden objects only. The policies of the core, the host's providers and server extensions are applied.
 - Policies come from the host's token source providers, from server extensions (the `data_policies` registry, §9.3) and from the core, in that order of precedence. The core declares a policy for every key of its own kinds (§5.2). Its keys are `controller`/`all`, except those the table's player permissions guard (`player-permission:<kind>.<property>`, e.g. a note's `text`), a marker's `color` (`server`: the creator's colour) and GM info (`gm`). A key a token's source mirrors (`SourceRecord.mirrored_keys`) is its provider's: without a declared policy it is `controller`, and the write-back decides (§5.4).
 - (SAS6 §1 #7: today `SERVER_DATA_KEYS`, `GM_DATA_KEYS`, `GM_FOE_DATA_KEYS`, `PLAYER_HIDDEN_BY` are hard-coded.)
 
@@ -1119,7 +1120,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `documents` (for a system: its sheets list, read, change and create every document of the system within the user's rights, §7.14), `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
 | `needs` | `[capability]` | table capabilities the plugin requires (§6.4), e.g. `["combat"]`; the client does not activate it on tables without them |
 | `messages` | `[{name, mode: "relay"\|"query", to?: "all"\|"gm"\|"others", roles, schema, rate?}]` | the plugin's `x.<id>.<name>` messages; the server registers them from here (§6.6). `name` is a short name, `schema` the path of the payload's JSON Schema in the plugin, `rate` `"<n>/s"` or `"<n>/m"`. `to` is for `relay` only. `command` messages need a server extension (§9.3) |
-| `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1) |
+| `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1). Checked at the install, but not applied yet: the server ignores the policies (§5.3) |
 | `csp` | `{directive: [origin]}` | extra origins the plugin needs (§10.9). Allowed directives: `frame-src` (T2 and up, for its sheet origins) and `connect-src`, `img-src`, `media-src`, `font-src` (T3 only). Values are origins (scheme, host, optional port): no wildcards, paths or keywords. Only `https`, except `http` for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) for plugin development. Never `script-src`, `style-src`, `default-src`, `worker-src`, `base-uri`, `form-action` or `frame-ancestors`. T0 and T1 plugins MUST NOT declare `csp` |
 | `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source kind the sheet opens (as `sheetKinds`), for documents their type (`actor`, §7.14). `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
 | `frames` | path | the directory (e.g. `"frames/"`) holding the plugin's frame pages and everything they load (HTML, JS, CSS). Its files are served only on the frames path or origin (§10.8). REQUIRED when the plugin ships its own sheet pages |
@@ -1299,7 +1300,8 @@ The entries under `contributes` are short names; a table that uses the porthole 
   `data.ext` included, and nothing more. `filter` is a function of the copy or `{kind?, layer?}`.
   `kind` in a copy is the full id.
 - `ctx.objects.create` resolves with the new id, `update` and `delete` with nothing, each once `get`
-  shows the result. The answer is `object.created` for a create, and for the others the sender's
+  shows the result. A player's marker in unexplored fog is the exception: players don't receive it,
+  so `get` stays null for them. The answer is `object.created` for a create, and for the others the sender's
   copy of `object.upserted` or `object.deleted` with the `request` (§6.6). They reject like
   `setExt`, with the refusal's `code` or with null when there was no answer, and then the
   server may have done the write. Nothing is queued.
@@ -1663,7 +1665,7 @@ whether it may be called per frame.
 | what | namespace | stored |
 |---|---|---|
 | wire messages | `x.<id>.<name>` | declared in the manifest; the server checks enablement, registration, schema (≤64 KiB), role and rate; never a protocol bump (§6.2, §6.6) |
-| data on core objects | `object.data.ext.<id>` | inside the object's data budget; policies from the manifest's `dataPolicies` (§5.3) |
+| data on core objects | `object.data.ext.<id>` | inside the object's data budget; policies from the manifest's `dataPolicies`, not applied yet (§5.3) |
 | objects of plugin kinds | kind `<id>:<name>` | own `data`, schema-validated |
 | table data | `table.ext.<id>` | via `ctx.table.setExt` |
 | game data and larger state | documents `system=<id>`, `type="plugin-state"` (§5.5) | via `ctx.documents` |

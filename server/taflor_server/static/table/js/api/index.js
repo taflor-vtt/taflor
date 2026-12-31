@@ -100,8 +100,9 @@ export const API_VERSION = "1.2.0";
 /**
  * An object of the table as `ctx.objects` gives it (§6.5), since 1.2: a frozen copy of what this user's
  * client has. `kind` is the full id (`note`, `sea-pack:buoy`), `data` the kind's own values with every
- * plugin's part under `data.ext.<plugin id>`. Only a game master's client has `hidden` and `fogged` objects.
- * Fields that aren't listed here are the core's and may change.
+ * plugin's part under `data.ext.<plugin id>`, which goes to every player
+ * who sees the object. Only a game master's client has `hidden` and `fogged` objects. Fields that
+ * aren't listed here are the core's and may change.
  * @typedef {Object} ObjectView
  * @property {string} id
  * @property {string} kind
@@ -134,7 +135,8 @@ export const API_VERSION = "1.2.0";
  * @property {(id: string) => ObjectView | null} get  the same copy until the object changes
  * @property {(filter?: {kind?: string, layer?: string} | ((object: ObjectView) => unknown)) => ObjectView[]} all
  * @property {(kind: string, props?: Record<string, any>) => Promise<string>} create  resolves with the new
- *   id once `get()` gives the object. A kind of the plugin's own goes by its short name, before a core
+ *   id once `get()` gives the object (which stays null for a player's marker in unexplored fog: players
+ *   don't receive it). A kind of the plugin's own goes by its short name, before a core
  *   kind of the same name
  * @property {(id: string, patch: Record<string, any>) => Promise<void>} update  only the fields to change;
  *   `data` merges key by key, `data.ext` plugin by plugin. Another plugin's `data.ext` is refused

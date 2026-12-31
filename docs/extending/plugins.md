@@ -420,7 +420,8 @@ The manifest has to ask for the permission, or `create`, `update` and `delete` r
   master's browser. `activate` runs before the objects have arrived, and `on("state", fn)` tells
   when they are there.
 - `create(kind, fields)` resolves with the new object's id, `update(id, patch)` and `delete(id)`
-  with nothing, each as soon as `get` shows the result.
+  with nothing, each as soon as `get` shows the result. One exception: a player's marker placed in
+  unexplored fog gets an id, but players don't receive it, so `get` stays null for them.
 - The server checks every write like a change the user makes by hand: their role, the
   [player permissions](../using/player-permissions.md), locks, the kind and its data. A plugin in a
   player's browser can't do more than that player.
@@ -443,9 +444,11 @@ of a refusal.
     for it with `all` once `state` has fired after the reconnect.
 
 !!! warning "Players can read a visible object's data"
-    `hidden: true` in `create` keeps an object from the players from its first moment. What you
-    keep in `data.ext` of an object the players see goes to them too, unless the manifest's
-    `dataPolicies` say `"visible_to": "gm"` for the key.
+    Whatever is in `data.ext` of an object the players see goes to them, without exception. The
+    manifest's `dataPolicies` don't change that, because the server doesn't apply them yet. Keep
+    secrets in an object of their own with `hidden: true`. In `create` it keeps the object from
+    the players from its first moment. Once the game master shows the object, the players get all
+    of its data.
 
 ## Drawing every frame { #frames }
 
