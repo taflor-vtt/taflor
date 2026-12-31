@@ -731,7 +731,8 @@ Settings):
   already too large);
 - images must be PNG/JPEG/GIF/WEBP, checked with Pillow (SVG is rejected). One with more than
   `TABLE_MAX_IMAGE_PIXELS` pixels (default 64 million) is refused before decoding, and the
-  stored picture is scaled down to `TABLE_MAX_IMAGE_PX` (default 4096) on its longer side. The
+  stored picture is scaled down to `TABLE_MAX_IMAGE_PX` (default 4096) on its longer side. One
+  within the limits and without an EXIF rotation is stored byte for byte. The
   object is scaled so its longer side is ≤ 1024 world px;
 - video/audio are accepted by an allowlist of the content type the client declares (the file
   itself is not sniffed; the stored extension, and so the served type, comes from the

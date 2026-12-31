@@ -30,6 +30,8 @@ Everything an operator sets comes from the environment:
   the default would be inside the virtual environment, which an upgrade or a new one loses. So
   there it is required outside ``DEBUG``, and with ``DEBUG`` it defaults to ``taflor`` in the
   user's data directory (``$XDG_DATA_HOME``, else ``~/.local/share``). The image sets ``/data``.
+- ``TABLE_MAX_UPLOAD_MB``: the largest file a table takes, in MiB, a whole number of 1 or more
+  (default 50, ``taflor_server.conf``). A bad value stops the start.
 - ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8), default the
   standalone host with characters (``taflor_server.standalone.characters.host.CharactersHost``,
   built on ``taflor_server.standalone.host.StandaloneHost``).
@@ -58,7 +60,12 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
-from taflor_server.standalone.environment import env_value, stored_secret_key
+from taflor_server import conf
+from taflor_server.standalone.environment import (
+    env_value,
+    env_whole_number,
+    stored_secret_key,
+)
 from taflor_server.standalone.ext_install.lockfile import (
     settings_apps as extension_apps,
 )
@@ -352,8 +359,12 @@ TABLE_TRUSTED_PROXIES = [
     if proxy.strip()
 ]
 
-# The upload limits (TABLE_MAX_UPLOAD_MB, TABLE_MAX_IMAGE_PX, TABLE_MAX_IMAGE_PIXELS) and the
-# prop import's TABLE_PROP_MAX_MB keep the defaults of taflor_server.conf unless set here.
+# The largest file a table takes, in MiB. The image limits (TABLE_MAX_IMAGE_PX,
+# TABLE_MAX_IMAGE_PIXELS) and the prop import's TABLE_PROP_MAX_MB keep the defaults of
+# taflor_server.conf.
+TABLE_MAX_UPLOAD_MB = env_whole_number(
+    "TABLE_MAX_UPLOAD_MB", conf.DEFAULTS["TABLE_MAX_UPLOAD_MB"]
+)
 # Importing 3D props from free sites in the admin (taflor_server.prop_import).
 # Poly Haven needs no key; without a key the other sites are not offered.
 POLY_PIZZA_API_KEY = env_value("POLY_PIZZA_API_KEY")
