@@ -191,13 +191,14 @@ spec:
 ```
 
 The Ingress controller has to pass WebSockets, keep idle connections open for an hour and take
-uploads of 50 MB, as [Reverse proxy and TLS](reverse-proxy.md#nginx) describes for nginx. With
+uploads of 50 MB, as [Reverse proxy and TLS](reverse-proxy.md#nginx) describes for nginx. With a
+higher `TABLE_MAX_UPLOAD_MB`, raise `proxy-body-size` too and keep it a little above that limit. With
 ingress-nginx these annotations do that:
 
 ```yaml
 metadata:
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+    nginx.ingress.kubernetes.io/proxy-body-size: 60m
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 ```

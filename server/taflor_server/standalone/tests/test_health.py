@@ -1,20 +1,16 @@
-"""The standalone instance's checks (``standalone.checks``), ``/healthz`` and the uploads it
-serves itself (``standalone.media``) (M1-2). The entrypoint is in ``test_cli``."""
+"""The standalone instance's checks (``standalone.checks``) and ``/healthz`` (M1-2). The uploads it
+serves itself are in ``test_media``, the entrypoint is in ``test_cli``."""
 
-import os
 import shutil
 import tempfile
 from collections import namedtuple
 from pathlib import Path
 from unittest import mock
 
-from asgiref.sync import sync_to_async
 from django.db import DatabaseError
 from django.test import TestCase, override_settings
 
-from taflor_server.responses import StreamingFileResponse
-from taflor_server.standalone import checks, media
-from taflor_server.tests.asgi import asgi_request
+from taflor_server.standalone import checks
 
 Usage = namedtuple("Usage", "total used free")
 
@@ -212,54 +208,6 @@ class HealthzTests(TempDataDirMixin, TestCase):
     def test_anonymous_without_session(self):
         response = self.client.get("/healthz")
         self.assertNotIn("sessionid", response.cookies)
-
-
-class MediaTests(TempDataDirMixin, TestCase):
-    def test_serves_uploads_with_a_sandbox(self):
-        (self.data / "media" / "maps").mkdir(parents=True)
-        (self.data / "media" / "maps" / "a.png").write_bytes(b"\x89PNG")
-        with override_settings(MEDIA_ROOT=self.data / "media"):
-            response = self.client.get("/media/maps/a.png")
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(b"".join(response.streaming_content), b"\x89PNG")
-            self.assertEqual(response["Content-Security-Policy"], media.MEDIA_CSP)
-            self.assertEqual(response["X-Content-Type-Options"], "nosniff")
-            self.assertEqual(self.client.get("/media/maps/b.png").status_code, 404)
-            # Django's serve refuses a path out of MEDIA_ROOT as suspicious.
-            self.assertEqual(self.client.get("/media/../settings.py").status_code, 400)
-            self.assertEqual(self.client.get("/media/maps/").status_code, 404)
-
-    async def test_asgi_streams_uploads_without_the_sync_iterator_warning(self):
-        content = os.urandom(3 * StreamingFileResponse.chunk_size + 5)
-        (self.data / "media" / "maps").mkdir(parents=True)
-        (self.data / "media" / "maps" / "big.webp").write_bytes(content)
-        answer = await asgi_request("/media/maps/big.webp")
-        self.assertEqual(answer.status, 200)
-        self.assertEqual(answer.body, content)
-        self.assertEqual(answer.iterator_warnings, [])
-        # The same headers as through WSGI: type, length, Last-Modified and the sandbox.
-        wsgi = await sync_to_async(self.client.get)("/media/maps/big.webp")
-        self.assertEqual(b"".join(wsgi.streaming_content), content)
-        wsgi.close()
-        self.assertEqual(answer.headers, dict(wsgi.items()))
-        self.assertEqual(answer.headers["Content-Security-Policy"], media.MEDIA_CSP)
-        self.assertEqual(answer.headers["Content-Length"], str(len(content)))
-
-    def test_nothing_served_while_media_root_holds_the_data_dir(self):
-        with (
-            override_settings(MEDIA_ROOT=self.data),
-            self.assertLogs("taflor_server.standalone.media", "ERROR"),
-        ):
-            self.assertEqual(media.urlpatterns_for("/media/"), [])
-
-    def test_urlpatterns_for(self):
-        self.assertEqual(len(media.urlpatterns_for("/media/")), 1)
-        self.assertEqual(len(media.urlpatterns_for("/uploads/files/")), 1)
-        self.assertEqual(media.urlpatterns_for("https://cdn.example.org/media/"), [])
-        self.assertEqual(media.urlpatterns_for("/"), [])
-        pattern = media.urlpatterns_for("/uploads/files/")[0]
-        self.assertIsNotNone(pattern.resolve("uploads/files/a/b.png"))
-        self.assertIsNone(pattern.resolve("uploads/a.png"))
 
 
 class FaviconTests(TestCase):

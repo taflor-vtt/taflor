@@ -33,8 +33,14 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
 
-A file may be up to 50 MB. Taflor scales images larger than 4096 pixels on their longest side
-down to that size.
+A file may be up to 50 MB, unless the server's operator has set another limit. An image may have up
+to 64 megapixels.
+
+Taflor stores an image exactly as you upload it, with two exceptions. An image with more than 4096
+pixels on its longest side is scaled down to that size, and an image that says in its EXIF or XMP
+data that it is rotated or mirrored, as photos from a camera often do, is turned upright. In both
+cases Taflor writes a new file, and additional data that another program saved in the image is lost.
+Animated images always stay as they are.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
 name, to keep the image there as well as putting it on the table. The dialog remembers your

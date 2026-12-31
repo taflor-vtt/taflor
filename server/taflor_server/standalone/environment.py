@@ -19,6 +19,7 @@ Imported by the settings: nothing here may import Django's models or settings.
 
 import logging
 import os
+import re
 import secrets
 import time
 from pathlib import Path
@@ -59,6 +60,20 @@ def env_value(name, environ=None):
             f"{name}{FILE_SUFFIX} names {path}, which can't be read: {error}"
         ) from None
     return text.removesuffix("\n").removesuffix("\r")
+
+
+def env_whole_number(name, default, environ=None):
+    """``name`` from the environment as a whole number of 1 or more, or ``default`` when it is
+    not set or empty. ``ImproperlyConfigured`` for anything else."""
+    value = (os.environ if environ is None else environ).get(name) or ""
+    if not value:
+        return default
+    # At most nine digits: more is a slip, and int() of a very long text fails by itself.
+    if not re.fullmatch(r"[0-9]{1,9}", value) or int(value) < 1:
+        raise ImproperlyConfigured(
+            f"{name} must be a whole number of 1 or more, not {value!r}."
+        )
+    return int(value)
 
 
 class _CrashedWrite(Exception):

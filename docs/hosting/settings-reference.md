@@ -87,6 +87,7 @@ A line break at the end of the file is dropped. The start stops when both the va
 |---|---|---|
 | `STATIC_URL`, `MEDIA_URL` | where the static files and the uploads are served | `static/`, `/media/` |
 | `MEDIA_ROOT` | where uploads are stored. Leave it unset: everything in it is served, so it must never be `/data` itself, which holds private files | `/data/media` |
+| `TABLE_MAX_UPLOAD_MB` | the largest file on a table in MB (MiB), a whole number of 1 or more. Anything else stops the start. See [Large files](#large-files). Since 1.10 | `50` |
 | `POLY_PIZZA_API_KEY`, `SKETCHFAB_API_TOKEN` | keys for importing 3D objects from these sites on the management screens. Without a key the site isn't offered | none |
 | `TAFLOR_CONFIG` | the path of the operator file ([taflor.toml](#taflor-toml)) | `/data/taflor.toml` |
 
@@ -94,6 +95,23 @@ The image sets `TABLE_DATA_DIR=/data` and `STATIC_ROOT=/var/lib/taflor/static`. 
 belong to the image's version, so they live in the image, not in the volume. Don't change these
 two. An installation without Docker has to set `TABLE_DATA_DIR` and refuses to start without it,
 except with `DEBUG` ([Installing without Docker](without-docker.md#install)).
+
+#### Large files { #large-files }
+
+`TABLE_MAX_UPLOAD_MB=140` lets the game masters upload maps of 130 MB, for example. Check these
+points when you raise the limit:
+
+- The reverse proxy has to take requests of that size
+  ([nginx](reverse-proxy.md#nginx)).
+- While an upload runs, Taflor needs about twice the file's size as free space in the temporary
+  folder (`/tmp`, or the folder `TMPDIR` names). If that folder is in memory (tmpfs), the space counts
+  as memory.
+- To check a WebP image, Taflor reads the whole file. For a moment that takes about twice the file's
+  size in memory, so around 260 MB for a map of 130 MB. This happens at the upload and at the import
+  of a game. Downloads, copies on the table and the game export don't need memory for the file.
+- Games with several such maps soon pass the 512 MiB up to which the page exports a game. Larger ones
+  are exported on the command line ([Export a game](backup.md#export)).
+- An instance that imports such a game needs a limit at least as high, else it refuses the archive.
 
 ### Mail { #mail }
 

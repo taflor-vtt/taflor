@@ -4,6 +4,7 @@ import inspect
 import io
 import os
 import re
+import struct
 
 from channels.testing import WebsocketCommunicator as BaseCommunicator
 from django.conf import settings
@@ -187,6 +188,22 @@ def image_bytes(size=(10, 10), image_format="PNG", mode="RGB", **options):
     buffer = io.BytesIO()
     Image.new(mode, size, "red").save(buffer, format=image_format, **options)
     return buffer.getvalue()
+
+
+def riff_chunk(name, content):
+    """A chunk of a RIFF file, padded to an even length."""
+    return name + struct.pack("<I", len(content)) + content + b"\0" * (len(content) % 2)
+
+
+def webp_with_own_chunk(extended, content=b"own data" * 40, size=(40, 30)):
+    """A WebP with the RIFF chunk ``KNBA`` of a program of its own after the image: in the
+    simple file format, or in the ``extended`` one, which starts with a ``VP8X`` chunk."""
+    chunks = image_bytes(size, "WEBP")[12:]
+    if extended:
+        width, height = ((side - 1).to_bytes(3, "little") for side in size)
+        chunks = riff_chunk(b"VP8X", bytes(4) + width + height) + chunks
+    chunks += riff_chunk(b"KNBA", content)
+    return b"RIFF" + struct.pack("<I", len(chunks) + 4) + b"WEBP" + chunks
 
 
 def stored_table_files():

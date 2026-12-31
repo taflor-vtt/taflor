@@ -62,6 +62,53 @@ class EnvValueTests(TempDirMixin, SimpleTestCase):
             environment.env_value("X", {"X_FILE": missing})
 
 
+class WholeNumberTests(SimpleTestCase):
+    def test_the_number_or_the_default(self):
+        for value, number in (("130", 130), ("1", 1), ("", 50)):
+            with self.subTest(value):
+                self.assertEqual(
+                    environment.env_whole_number("X", 50, {"X": value}), number
+                )
+        self.assertEqual(environment.env_whole_number("X", 50, {}), 50)
+
+    def test_anything_else_stops_the_start(self):
+        for value in ("0", "-5", "50MB", "1.5", " 50", "\u0665", "9" * 5000):
+            with (
+                self.subTest(value[:10]),
+                self.assertRaisesRegex(
+                    ImproperlyConfigured, "X must be a whole number of 1 or more"
+                ),
+            ):
+                environment.env_whole_number("X", 50, {"X": value})
+
+    def settings(self, value):
+        """The standalone settings in a process of their own, with ``value`` in the
+        environment."""
+        code = (
+            "from taflor_server.standalone import settings;"
+            "print(settings.TABLE_MAX_UPLOAD_MB)"
+        )
+        return subprocess.run(
+            [sys.executable, "-W", "ignore", "-c", code],
+            env={**os.environ, "DEBUG": "true", "TABLE_MAX_UPLOAD_MB": value},
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_the_upload_limit_of_the_standalone_settings(self):
+        for value, limit in (("130", "130"), ("", "50")):
+            with self.subTest(value):
+                done = self.settings(value)
+                self.assertEqual(done.stdout.strip(), limit, done.stderr)
+        refused = self.settings("50MB")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn(
+            "TABLE_MAX_UPLOAD_MB must be a whole number of 1 or more, not '50MB'.",
+            refused.stderr,
+        )
+
+
 class StoredSecretKeyTests(TempDirMixin, SimpleTestCase):
     def test_generated_once_then_read(self):
         data = self.dir / "data"
