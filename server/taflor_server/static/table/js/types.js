@@ -209,9 +209,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   | {type: "showcase", showcase: ShowcaseData | null}
  *   | {type: "looks", looks: TableLooks}
  *   | {type: "combat", combat: Combat | null}
- *   | {type: "object.upserted", object: ObjectData, by?: number, die?: DieAction, fling?: {ms: number}}
+ *   | {type: "object.upserted", object: ObjectData, by?: number, die?: DieAction, fling?: {ms: number}, request?: string}
  *   | {type: "object.preview", id: string, patch: ObjectPatch, by: number}
- *   | {type: "object.deleted", id: string}
+ *   | {type: "object.deleted", id: string, request?: string}
  *   | {type: "object.duplicated", request: string, ids: string[]}
  *   | {type: "object.created", request: string, id: string}
  *   | {type: "object.converted", request: string, ids: string[]}
@@ -483,7 +483,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   labels?: Record<string, string>, entry?: string,
  *   sheets?: {kind: string, url: string, origins?: string[]}[],
  *   messages?: {name: string, mode: "relay" | "query", to?: "all" | "gm" | "others", roles: string[],
- *     schema: string, rate?: string}[]}}} PluginLockEntry
+ *     schema: string, rate?: string}[],
+ *   permissions?: {name: string, reason: string}[]}}} PluginLockEntry
  */
 
 /**
@@ -801,6 +802,11 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   replace what a plugin keeps on the table (`table.ext`), null removes it (GM only): resolves
  *   once `table.updated` is here, rejects with the refusal (`plugins/messages.js` `MessageError`).
  *   Not queued while offline: it rejects
+ * @property {(kind: ObjectKind, props: Record<string, any>) => Promise<string>} [createObject]  `create`
+ *   for a plugin: resolves with the id once the object is here, rejects with the refusal
+ *   (`MessageError`) and, not queued, while offline
+ * @property {(id: string, patch: ObjectPatch) => Promise<void>} [updateObject]  `update`, likewise
+ * @property {(id: string) => Promise<void>} [deleteObject]  `delete`, likewise
  * @property {(report: Record<string, any>) => boolean} [reportPluginError]  a `plugin.error` report;
  *   whether it went out (SyncClient only)
  * @property {(views: SavedView[]) => void} setSavedViews  replace this user's own saved views

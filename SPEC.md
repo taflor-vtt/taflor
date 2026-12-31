@@ -636,6 +636,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 - `writable_by`: `server` (only the server and providers write it; client patches never change it), `gm`, `controller` (GM or a user who controls the object), `player-permission:<switch>` (guarded by the table's player permissions).
 - `visible_to`: `all` or `gm`. `hidden_by` names a GM switch key that hides the key from players while true.
 - The server MUST apply these policies when it validates patches and when it shapes objects for players. Keys without a policy are refused (`payload.invalid`), except under `data.ext.<plugin>` (the plugin's own namespace, policy from its manifest; default `controller`/`all`). A patch to `data.ext` changes only the plugins it names; `null` removes a plugin's part.
+- Not implemented yet (as of 1.11): the server doesn't read a manifest's `dataPolicies` (§7.3). Everything under `data.ext` is `controller`/`all`, whatever the manifest says, so it goes to every player who sees the object. Until then a plugin MUST keep secrets in hidden objects only. The policies of the core, the host's providers and server extensions are applied.
 - Policies come from the host's token source providers, from server extensions (the `data_policies` registry, §9.3) and from the core, in that order of precedence. The core declares a policy for every key of its own kinds (§5.2). Its keys are `controller`/`all`, except those the table's player permissions guard (`player-permission:<kind>.<property>`, e.g. a note's `text`), a marker's `color` (`server`: the creator's colour) and GM info (`gm`). A key a token's source mirrors (`SourceRecord.mirrored_keys`) is its provider's: without a declared policy it is `controller`, and the write-back decides (§5.4).
 - (SAS6 §1 #7: today `SERVER_DATA_KEYS`, `GM_DATA_KEYS`, `GM_FOE_DATA_KEYS`, `PLAYER_HIDDEN_BY` are hard-coded.)
 
@@ -918,6 +919,7 @@ defines `plugins.changed` (since 1.2, below), which no server sends.
 Changes from v1 in the core set (the schemas have every field):
 
 - `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}` or, since 0.12.0, an image object's `{id}`. The server resolves name, picture and owner. It refuses an image players don't see: hidden, in or (on the map layer) under unexplored fog, or a battlemap whose own fog isn't explored everywhere, and closes the showcase for everyone once the image is hidden, fogged, deleted or gets another file.
+- `object.update` and `object.delete` take an optional `request` (since 1.11). The sender's copy of the `object.upserted` or `object.deleted` that follows carries it, no other copy does. An update that takes the object into unexplored fog is answered to a player with `object.deleted`.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
 - `plugins.changed {plugin, change}` (in the schema since 1.2) was meant for the open tables of a
   game whose plugin the registry switched off as malware. Taflor switches no plugin off for the
@@ -1118,7 +1120,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `documents` (for a system: its sheets list, read, change and create every document of the system within the user's rights, §7.14), `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
 | `needs` | `[capability]` | table capabilities the plugin requires (§6.4), e.g. `["combat"]`; the client does not activate it on tables without them |
 | `messages` | `[{name, mode: "relay"\|"query", to?: "all"\|"gm"\|"others", roles, schema, rate?}]` | the plugin's `x.<id>.<name>` messages; the server registers them from here (§6.6). `name` is a short name, `schema` the path of the payload's JSON Schema in the plugin, `rate` `"<n>/s"` or `"<n>/m"`. `to` is for `relay` only. `command` messages need a server extension (§9.3) |
-| `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1) |
+| `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1). Checked at the install, but not applied yet: the server ignores the policies (§5.3) |
 | `csp` | `{directive: [origin]}` | extra origins the plugin needs (§10.9). Allowed directives: `frame-src` (T2 and up, for its sheet origins) and `connect-src`, `img-src`, `media-src`, `font-src` (T3 only). Values are origins (scheme, host, optional port): no wildcards, paths or keywords. Only `https`, except `http` for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) for plugin development. Never `script-src`, `style-src`, `default-src`, `worker-src`, `base-uri`, `form-action` or `frame-ancestors`. T0 and T1 plugins MUST NOT declare `csp` |
 | `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source kind the sheet opens (as `sheetKinds`), for documents their type (`actor`, §7.14). `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
 | `frames` | path | the directory (e.g. `"frames/"`) holding the plugin's frame pages and everything they load (HTML, JS, CSS). Its files are served only on the frames path or origin (§10.8). REQUIRED when the plugin ships its own sheet pages |
@@ -1241,7 +1243,7 @@ The entries under `contributes` are short names; a table that uses the porthole 
 ### 7.5 The `ctx` API
 
 `ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0,
-`ui.imageOverlay` since api 1.1 and `table` since api 1.2). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
+`ui.imageOverlay` since api 1.1, `objects` and `table` since api 1.2). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
 (`.d.ts` generated from JSDoc) and as reference docs (§13).
 
 ```js
@@ -1253,7 +1255,7 @@ The entries under `contributes` are short names; a table that uses the porthole 
   host:      { tokens?, library?, sheets?, rolls?, prefs, files, theme, i18n, capabilities },
   registry:  Registries,                         // §7.6; register(id, def) → unregister()
   objects:   { get(id), all(filter?), create(kind, props), update(id, patch), delete(id),
-               on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"
+               on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"; api 1.2
   table:     { info, ext(), setExt(value), on("change", fn) },  // ext(): table.ext[<id>]; api 1.2
   selection: { ids, on("change", fn) },
   camera:    { viewRect(), flyTo(rect), toWorld(x, y), toScreen(x, y), on("settle", fn) },
@@ -1281,9 +1283,10 @@ The entries under `contributes` are short names; a table that uses the porthole 
   §6.4); null removes it. Only a GM may call it; for anyone else it rejects with `role.denied`
   without sending. When two writes cross, the last one the server receives wins, so a plugin
   that merges reads `ext()` right before it writes. The promise resolves once `ext()` gives the
-  new value. It rejects with an error that has a `code`: the refusal's (§6.3), or null when the
-  message could not be sent (no connection, a table that is read-only for the GM right now).
-  Nothing is queued.
+  new value. It rejects with an error that has a `code`: the refusal's (§6.3), or null when there
+  was no answer. Then either the message was not sent (no connection, a table that is read-only for
+  the GM right now), or the connection closed or no answer came within 15 s, and the server may
+  have saved the value. `ext()` and `change` tell after the reconnect. Nothing is queued.
 - `ctx.table.info` is `{id, name}`, or null until the first `state`, which comes after `activate`.
   The table's settings are not in it. `ext()` is a frozen copy of the plugin's own value, or null.
   A plugin MUST NOT get another plugin's value.
@@ -1293,7 +1296,26 @@ The entries under `contributes` are short names; a table that uses the porthole 
   keys aside. The handler gets no arguments.
 - Every client at the table receives the whole `table.ext`, players' and viewers' too, so a plugin
   MUST NOT keep secrets there.
-- `ctx.objects.update` MUST NOT accept writes to another plugin's `data.ext.<other>`.
+- `ctx.objects.get` and `all` give frozen copies of what the user's client has, other plugins'
+  `data.ext` included, and nothing more. `filter` is a function of the copy or `{kind?, layer?}`.
+  `kind` in a copy is the full id.
+- `ctx.objects.create` resolves with the new id, `update` and `delete` with nothing, each once `get`
+  shows the result. A player's marker in unexplored fog is the exception: players don't receive it,
+  so `get` stays null for them. The answer is `object.created` for a create, and for the others the sender's
+  copy of `object.upserted` or `object.deleted` with the `request` (§6.6). They reject like
+  `setExt`, with the refusal's `code` or with null when there was no answer, and then the
+  server may have done the write. Nothing is queued.
+- `create` takes the plugin's own kinds by their short names, before a core kind of the same name,
+  and every other kind by its full id. Kinds that need an upload are refused with
+  `kind.unavailable`.
+- Without `objects.write` in the manifest's `permissions` (§7.3) `create`, `update` and `delete` MUST
+  reject with `role.denied` without sending. Reading needs no permission. The check runs in the
+  browser and is no sandbox.
+- `ctx.objects.create` and `update` MUST NOT accept writes to another plugin's `data.ext.<other>`:
+  they reject with `role.denied` without sending.
+- `ctx.objects.on` follows the rules of the `object.*` hooks (§7.10.3): nothing for an object the
+  user is dragging and nothing during a full state, after which `state` fires. `changed` also
+  fires for the plugin's own writes. `state` gives the handler no arguments, the others a copy.
 - The context MUST NOT expose the `Table` instance, the `ObjectStore`, `Camera` internals or DOM
   nodes of core components. Plugins get DOM only from mount points they were given (§7.9).
   Rationale: today's hosts reach into `table.selection`, `table.store` and panel fields
@@ -1643,7 +1665,7 @@ whether it may be called per frame.
 | what | namespace | stored |
 |---|---|---|
 | wire messages | `x.<id>.<name>` | declared in the manifest; the server checks enablement, registration, schema (≤64 KiB), role and rate; never a protocol bump (§6.2, §6.6) |
-| data on core objects | `object.data.ext.<id>` | inside the object's data budget; policies from the manifest's `dataPolicies` (§5.3) |
+| data on core objects | `object.data.ext.<id>` | inside the object's data budget; policies from the manifest's `dataPolicies`, not applied yet (§5.3) |
 | objects of plugin kinds | kind `<id>:<name>` | own `data`, schema-validated |
 | table data | `table.ext.<id>` | via `ctx.table.setExt` |
 | game data and larger state | documents `system=<id>`, `type="plugin-state"` (§5.5) | via `ctx.documents` |

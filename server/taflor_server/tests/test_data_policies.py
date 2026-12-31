@@ -99,6 +99,27 @@ class EnforcementTests(TestCase):
                     self.update({"ext": ext})
                 self.assertEqual(refused.exception.code, protocol.PAYLOAD_INVALID)
 
+    def test_texts_the_database_cannot_store_are_refused(self):
+        texts = ("a\x00b", "\ud83d", "\udc00x")
+        for text in texts:
+            for patch in (
+                {"name": text},
+                {"data": {"text": text}},
+                {"data": {"ext": {"sticky-notes": {"a": [text]}}}},
+                {"data": {"ext": {"sticky-notes": {text: 1}}}},
+            ):
+                with self.subTest(patch=ascii(patch)):
+                    with self.assertRaises(ProtocolError) as refused:
+                        operations.update_object(self.table, self.note.pk, patch)
+                    self.assertEqual(refused.exception.code, protocol.PAYLOAD_INVALID)
+                    with self.assertRaises(ProtocolError) as refused:
+                        operations.create_object(self.table, self.gm, "note", patch)
+                    self.assertEqual(refused.exception.code, protocol.PAYLOAD_INVALID)
+        # A whole pair is one character, and an escaped backslash is no escape.
+        self.update({"text": "\U0001f600 \\u0000"})
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.data["text"], "\U0001f600 \\u0000")
+
     def test_a_registered_policy_allows_its_key(self):
         add_extension(self, "pbta")
         registry.data_policies.register(DataKeyPolicy("note", "mood"), extension="pbta")

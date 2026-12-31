@@ -43,7 +43,9 @@ The folder name is the plugin's `id`: lower case letters, digits and `-`, 2 to 3
   required, and a `client` or `system` plugin also needs `api`, the range of plugin API versions
   it works with. Plugin API 1.2 is the current one. `"^1.0"` also runs on older
   versions of Taflor. `"^1.1"` is for plugins that use `ctx.ui.imageOverlay`, `"^1.2"` for those
-  that use `ctx.table`.
+  that use `ctx.table` or `ctx.objects`.
+- `permissions` names what the plugin asks to do, each with a reason. An admin reads them at the
+  install ([Manifest](reference/manifest.md#permissions)).
 - `entry` is the JavaScript module the table loads.
 - `contributes` declares, per registry, the short names the plugin registers. Registering a name
   that isn't declared throws.
@@ -357,16 +359,96 @@ ctx.ui.addMenu.contribute({
 - `info` is `{id, name}` of the table.
 - `activate` runs before the table's data has arrived. Until then `info` and `ext()` are null and
   `setExt` rejects on a table page. `change` fires as soon as the data are there.
+- A handler registered later than that, for example when a panel opens, isn't called for the value
+  that is already there. Read `ext()` once yourself then.
 - `change` fires when the plugin's value or the table's name is another than before, for the game
   master who wrote it too, and after a reconnect that brings a new value. It doesn't fire for other
   changes to the table, such as its cloth or the value of another plugin.
 - Only a game master can write. For anyone else `setExt` rejects with the code `role.denied`. [The
   reference](reference/plugin-api.md#table) lists the other codes. Nothing is queued while the table
-  is offline.
+  is offline. With the code null there was no answer, and if the connection broke off, the value may
+  have been saved.
 
 !!! warning "Players receive the value"
     The server sends the value to everyone at the table, players and viewers too, whatever your
     plugin shows them. Don't keep secrets in it.
+
+## Reading and changing objects { #objects }
+
+`ctx.objects` gives a plugin the [objects](../glossary.md#object) on the table, and lets it create,
+change and delete them. Plugin API 1.2 added it, with Taflor 1.11. In this example, the body of an
+`activate`, the game master adds a hidden note about the lighthouse next to the first map:
+
+```js
+const noteAbout = (place) =>
+  ctx.objects.all((object) => object.data.ext?.[ctx.plugin.id]?.place === place)[0];
+
+ctx.ui.addMenu.contribute({
+  id: "lighthouse",
+  label: "menu.lighthouse",
+  when: (access) => access.isGm && !access.readOnly,
+  run: async () => {
+    const [map] = ctx.objects.all({ kind: "map" });
+    if (!map || noteAbout("lighthouse")) return;
+    try {
+      await ctx.objects.create("note", {
+        x: map.x + map.width,
+        y: map.y,
+        hidden: true,
+        data: {
+          text: "The keeper is dead.",
+          ext: { [ctx.plugin.id]: { place: "lighthouse" } },
+        },
+      });
+    } catch (error) {
+      ctx.log.warn("the note was not created", error.code);
+      ctx.ui.notify(ctx.plugin.t("note.failed"), "error");
+    }
+  },
+});
+```
+
+The manifest has to ask for the permission, or `create`, `update` and `delete` reject with
+`role.denied`. Reading needs none:
+
+```json
+"permissions": [{"name": "objects.write", "reason": "Adds the game master's notes about places"}]
+```
+
+- `get(id)` and `all(filter)` give frozen copies of what this user's client has. A player's client
+  has no hidden objects and none in unexplored fog, so a plugin sees them only in the game
+  master's browser. `activate` runs before the objects have arrived, and `on("state", fn)` tells
+  when they are there.
+- `create(kind, fields)` resolves with the new object's id, `update(id, patch)` and `delete(id)`
+  with nothing, each as soon as `get` shows the result. One exception: a player's marker placed in
+  unexplored fog gets an id, but players don't receive it, so `get` stays null for them.
+- The server checks every write like a change the user makes by hand: their role, the
+  [player permissions](../using/player-permissions.md), locks, the kind and its data. A plugin in a
+  player's browser can't do more than that player.
+- `update` takes a patch, so send only what changes. `data` merges key by key, and `data.ext` plugin
+  by plugin. A plugin writes its own `data.ext.<plugin id>` only. Sending back the whole `data` of a
+  copy is refused as soon as another plugin keeps something in `ext`.
+- `added`, `changed` and `removed` tell of every object, the plugin's own writes included. They
+  are quiet while a full state arrives, after which `state` fires, and for an object this user is
+  dragging.
+- Await each write before the next one. Don't write per frame or whenever the camera moves,
+  because every write is stored and sent to everyone at the table.
+
+[The reference](reference/plugin-api.md#objects) lists the kinds a plugin can create and the codes
+of a refusal.
+
+!!! warning "A write without an answer may have been saved"
+    An error whose `code` is null means that there was no answer. Either the write wasn't sent, or
+    the connection was lost and the server may have saved it. Nothing is queued. A second `create`
+    could then make a second object. Keep a mark in `data.ext`, like `place` above, and look
+    for it with `all` once `state` has fired after the reconnect.
+
+!!! warning "Players can read a visible object's data"
+    Whatever is in `data.ext` of an object the players see goes to them, without exception. The
+    manifest's `dataPolicies` don't change that, because the server doesn't apply them yet. Keep
+    secrets in an object of their own with `hidden: true`. In `create` it keeps the object from
+    the players from its first moment. Once the game master shows the object, the players get all
+    of its data.
 
 ## Drawing every frame { #frames }
 

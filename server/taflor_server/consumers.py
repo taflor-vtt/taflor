@@ -681,6 +681,7 @@ class TableConsumer(WebsocketConsumer):
             fling=fling,
             roll_check=lambda obj: self.check_die_change(obj, allowed),
             as_gm=self.is_gm,
+            reply_to=(self.channel_name, request_of(content)),
         )
         if fling is not None:
             self.fling_times.append(now)
@@ -1152,7 +1153,9 @@ class TableConsumer(WebsocketConsumer):
             if not self.player_may_copy_or_delete(allowed, obj):
                 self.require_gm()
             self.check_player_may_move(obj, allowed)
-        operations.delete_object(self.table, obj)
+        operations.delete_object(
+            self.table, obj, reply_to=(self.channel_name, request_of(content))
+        )
 
     def set_die(self, content):
         """Turn a die to ``value`` (1 to its sides); see ``change_die``."""

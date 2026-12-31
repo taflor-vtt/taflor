@@ -6151,6 +6151,10 @@ msgstr "Der Name muss ein Text sein."
 msgid "data is nested too deeply"
 msgstr "data ist zu tief verschachtelt."
 
+#: protocol.py
+msgid "texts can't contain NUL characters or broken Unicode"
+msgstr "Texte dürfen keine NUL-Zeichen und kein ungültiges Unicode enthalten."
+
 #: protocol.py:1195
 msgid "unknown layer"
 msgstr "Unbekannte Ebene."

@@ -8,7 +8,7 @@ import { OFFLINE_CAPABILITIES, OfflineSync } from "./client.js";
 /**
  * The `Sync` methods that ask the authority for a change, recorded in `calls`: those of
  * `OfflineSync`, plugin messages (`ctx.messages.send`) and the table's `ext` (`ctx.table.setExt`)
- * included.
+ * included. A write of `ctx.objects` is recorded as the `create`, `update` or `delete` it becomes.
  */
 const WRITES = [
   "create", "update", "delete", "duplicate", "convert", "updateTable", "setSavedViews", "showcase", "combat",

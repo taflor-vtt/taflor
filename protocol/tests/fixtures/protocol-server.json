@@ -145,6 +145,63 @@
     "fling": {
      "ms": 600
     }
+   },
+   {
+    "type": "object.upserted",
+    "object": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    },
+    "request": "q1"
    }
   ],
   "invalid": [
@@ -265,6 +322,66 @@
       "value": 1
      }
     }
+   },
+   {
+    "why": "request is no text",
+    "data": {
+     "type": "object.upserted",
+     "object": {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 120,
+      "y": 80,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 12,
+      "layer": "tokens",
+      "hidden": false,
+      "fogged": false,
+      "locked": false,
+      "url": "/media/table/7/mira.webp",
+      "controlled_by": [
+       5
+      ],
+      "source": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "owner": {
+       "user_ids": [
+        5
+       ],
+       "frame_user_id": 5
+      },
+      "data": {
+       "health": {
+        "value": 9,
+        "max": 12
+       },
+       "ext": {
+        "pbta": {
+         "conditions": [
+          "angry"
+         ]
+        }
+       }
+      },
+      "meta": {
+       "phasesix": {
+        "plot_item": {
+         "kind": "handout",
+         "id": 3,
+         "name": "Map",
+         "url": "/m"
+        }
+       }
+      }
+     },
+     "request": 7
+    }
    }
   ]
  },
@@ -274,6 +391,11 @@
    {
     "type": "object.deleted",
     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "type": "object.deleted",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "request": "q2"
    }
   ],
   "invalid": [
@@ -281,6 +403,14 @@
     "why": "id missing",
     "data": {
      "type": "object.deleted"
+    }
+   },
+   {
+    "why": "request is no text",
+    "data": {
+     "type": "object.deleted",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "request": 7
     }
    }
   ]

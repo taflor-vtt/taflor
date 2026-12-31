@@ -38,6 +38,17 @@ export function sameJson(a, b) {
 }
 
 /**
+ * An object as JSON carries it, or an error.
+ * @param {unknown} value
+ * @returns {Record<string, any>}
+ */
+export function jsonObject(value) {
+  const copy = jsonValue(value);
+  if (!copy) throw new MessageError("the value must be an object", ERROR.payloadInvalid);
+  return copy;
+}
+
+/**
  * The value as JSON carries it, or an error: an object or null, nothing else.
  * @param {unknown} value
  * @returns {Record<string, any> | null}

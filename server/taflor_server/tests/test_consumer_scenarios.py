@@ -469,6 +469,85 @@ class TableScenarioTests(TableSocketTestMixin, TestCase):
                 self.assertNotIn("request", self.assert_error(player, missing))
         self.assert_alive(player)
 
+    def test_the_senders_copy_answers_an_update_and_a_deletion(self):
+        gm, player, _other = self.join_all()
+        hero = str(self.hero.pk)
+        self.send(
+            gm,
+            {
+                "type": "object.update",
+                "id": hero,
+                "patch": {"name": "Ann"},
+                "request": "q1",
+            },
+        )
+        answer = gm.receive_json_from()
+        self.assertEqual((answer["type"], answer["request"]), ("object.upserted", "q1"))
+        self.assertNotIn("request", player.receive_json_from())
+        # Without a request nobody's copy has one.
+        self.update(gm, self.hero, name="Bea")
+        self.assertNotIn("request", gm.receive_json_from())
+        player.receive_json_from()
+        self.send(gm, {"type": "object.delete", "id": hero, "request": "q2"})
+        self.assertEqual(
+            gm.receive_json_from(),
+            {"type": "object.deleted", "id": hero, "request": "q2"},
+        )
+        self.assertEqual(
+            player.receive_json_from(), {"type": "object.deleted", "id": hero}
+        )
+
+    def test_a_players_own_update_is_answered(self):
+        _gm, player, other = self.join_all()
+        self.send(
+            player,
+            {
+                "type": "object.update",
+                "id": str(self.hero.pk),
+                "patch": {"x": 10},
+                "request": "q1",
+            },
+        )
+        self.assertEqual(player.receive_json_from()["request"], "q1")
+        self.assertNotIn("request", other.receive_json_from())
+
+    def test_a_note_created_hidden_never_reaches_a_player(self):
+        # What a GM's plugin does with ctx.objects.create (SPEC §7.5).
+        gm, player, other = self.join_all()
+        self.send(
+            gm,
+            {
+                "type": "object.create",
+                "request": "q1",
+                "kind": "note",
+                "hidden": True,
+                "data": {"text": "The keeper is dead", "ext": {"kanuba": {"n": 1}}},
+            },
+        )
+        upserted, created = gm.receive_json_from(), gm.receive_json_from()
+        self.assertTrue(upserted["object"]["hidden"])
+        self.assertEqual(
+            created,
+            {
+                "type": "object.created",
+                "request": "q1",
+                "id": upserted["object"]["id"],
+            },
+        )
+        note = TableObject.objects.get(pk=created["id"])
+        self.update(gm, note, name="Lighthouse")
+        self.send(gm, {"type": "object.delete", "id": created["id"], "request": "q2"})
+        self.assertEqual(
+            [message["type"] for message in gm.receive_all()],
+            ["object.upserted", "object.deleted"],
+        )
+        self.assertEqual((player.receive_all(), other.receive_all()), ([], []))
+        # Nor does the state of a player who comes in while it is there.
+        note.pk = None
+        note.save()
+        _socket, state = self.join(self.player)
+        self.assertNotIn(str(note.pk), json.dumps(state))
+
     def test_non_finite_numbers_are_rejected(self):
         player, _ = self.join(self.player)
         for literal in ("NaN", "Infinity", "-Infinity", "1e400"):

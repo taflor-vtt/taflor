@@ -409,13 +409,55 @@ export class SyncClient extends Emitter {
    * @returns {Promise<void>}
    */
   async setTableExt(plugin, value) {
+    await this._ask({ type: "table.ext", plugin, value });
+  }
+
+  /**
+   * `create` for a caller who wants to know how it went (a plugin): live only, resolves with the
+   * new id once the store has the object, rejects like `sendMessage`.
+   * @param {ObjectKind} kind
+   * @param {Record<string, any>} props
+   * @returns {Promise<string>}
+   */
+  async createObject(kind, props) {
+    const answer = await this._ask({ ...props, type: "object.create", kind });
+    return String(answer.id);
+  }
+
+  /**
+   * `update`, likewise: resolves once the store has the object as it is now.
+   * @param {string} id
+   * @param {ObjectPatch} patch
+   * @returns {Promise<void>}
+   */
+  async updateObject(id, patch) {
+    await this._ask({ type: "object.update", id, patch });
+  }
+
+  /**
+   * `delete`, likewise: resolves once the object is gone from the store.
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async deleteObject(id) {
+    await this._ask({ type: "object.delete", id });
+  }
+
+  /**
+   * A `request()` whose refusal rejects with the error's `code`, and with null when nothing
+   * answered: then it wasn't sent, or nobody knows whether the server did it.
+   * @param {Record<string, any>} message
+   * @returns {Promise<Record<string, any>>}
+   */
+  async _ask(message) {
     let answer;
     try {
-      answer = await this.request({ type: "table.ext", plugin, value });
+      answer = await this.request(message);
     } catch (error) {
       throw new MessageError(error instanceof Error ? error.message : String(error), null);
     }
     if (answer.type === "error") throw new MessageError(answer.message, answer.code);
+    return answer;
   }
 
   /**

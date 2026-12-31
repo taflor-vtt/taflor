@@ -9,7 +9,8 @@
 // The player's connection drops while the GM changes the note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
 // once and connects. Markers and a prop, on a second table, draw no box; a note on its map layer
 // lies in a battlemap's halo. A plugin's overlay on a battlemap shows its <img> sharply at the
-// largest zoom, and its points can be clicked, by a player only where the fog is explored. No page logs an error. Each step prints one line; the first failure
+// largest zoom, and its points can be clicked, by a player only where the fog is explored. What a
+// plugin writes in the GM's browser (ctx.table, ctx.objects) reaches the player's, a hidden note never. No page logs an error. Each step prints one line; the first failure
 // ends the run with exit code 1. A step that loads pages runs again when a network change on the
 // host broke a load (testkit's retryOnNetworkChange), each time in a fresh browser context.
 import { mkdirSync, readFileSync } from "node:fs";
@@ -412,6 +413,78 @@ try {
       await context.close();
     });
   }
+
+  // One plugin in two browsers (ctx.table and ctx.objects, SPEC §7.5): what the GM's writes, the
+  // player's hears of, except a note that is hidden from its first moment.
+  await inOwnContext("the GM's plugin table", "gm", gm.context, (gmContext) =>
+    inOwnContext("the player's plugin table", "player", player.context, async (playerContext) => {
+      const [gmPage, playerPage] = [await gmContext.newPage(), await playerContext.newPage()];
+      /** Every socket frame the player's page received. @type {string[]} */
+      const frames = [];
+      playerPage.on("websocket", (socket) => socket.on("framereceived", ({ payload }) => void frames.push(String(payload))));
+      for (const page of [gmPage, playerPage]) {
+        await page.goto(base + seed.overlay_table);
+        await waitConnected(page);
+        await waitForObject(page, seed.overlay_map);
+      }
+      /** Until the player's plugin heard `event` of `id`; what it heard. */
+      const heard = async (event, id) => {
+        const found = await playerPage.waitForFunction(
+          ([event, id]) => globalThis.smokePlugin.heard.find((one) => one.event === event && one.id === id),
+          [event, id],
+          { timeout: TIMEOUT_MS },
+        );
+        return found.jsonValue();
+      };
+      /** The code a write of the player's plugin is refused with. */
+      const refusal = (write, id) =>
+        playerPage.evaluate(
+          ([write, id]) => {
+            const { table, objects } = globalThis.smokePlugin;
+            const done = write === "setExt" ? table.setExt({ hour: 1 }) : objects.update(id, { name: "Mine" });
+            return done.then(() => "taken", (error) => error.code);
+          },
+          [write, id],
+        );
+
+      const hour = Date.now();
+      const own = await gmPage.evaluate((hour) => globalThis.smokePlugin.table.setExt({ hour }).then(() => globalThis.smokePlugin.table.ext()), hour);
+      check(own.hour === hour, "setExt resolved before the GM's plugin had the value");
+      await playerPage.waitForFunction((hour) => globalThis.smokePlugin.heard.some(({ event, ext }) => event === "table" && ext?.hour === hour), hour, { timeout: TIMEOUT_MS });
+      check((await refusal("setExt", null)) === "role.denied", "a player's plugin wrote on the table");
+
+      // Both notes lie in the explored half of the map, so only "hidden" keeps one from the player.
+      const [secret, open] = await gmPage.evaluate(async () => {
+        const { objects } = globalThis.smokePlugin;
+        const fields = (name) => ({ name, x: -500, y: -250, width: 200, height: 120, data: { text: name, ext: { "smoke-overlay": { place: name } } } });
+        const secret = await objects.create("note", { ...fields("Secret"), hidden: true });
+        const open = await objects.create("note", fields("Inn"));
+        if (!objects.get(secret).hidden || objects.get(open).hidden) throw new Error("create resolved before the objects were there");
+        return [secret, open];
+      });
+      const added = await heard("added", open);
+      check(added.ext["smoke-overlay"].place === "Inn", "the player's plugin got the note without its data");
+      check((await refusal("update", open)) === "role.denied", "a player's plugin changed the GM's note");
+      check((await refusal("update", secret)) === "object.unknown", "a player's plugin learnt of the hidden note");
+      await gmPage.evaluate(async ([secret, open]) => {
+        const { objects } = globalThis.smokePlugin;
+        await objects.update(secret, { name: "Still secret" });
+        await objects.update(open, { name: "Old inn" });
+        if (objects.get(open).name !== "Old inn") throw new Error("update resolved before the change was there");
+        await objects.delete(secret);
+        await objects.delete(open);
+        if (objects.get(open) !== null) throw new Error("delete resolved before the note was gone");
+      }, [secret, open]);
+      check((await heard("changed", open)).name === "Old inn", "the player's plugin heard of another change");
+      await heard("removed", open);
+      check(frames.some((frame) => frame.includes(open)), "the smoke saw none of the player's frames");
+      // The refusal of the player's own update above names the id it asked for, nothing else may.
+      const leaks = frames.filter((frame) => frame.includes(secret) || frame.includes("Secret") || frame.includes("Still secret"));
+      const answers = leaks.map((frame) => JSON.parse(frame)).map(({ type, code, message, request, id, ...rest }) => [type, code, Object.keys(rest).length].join(" "));
+      check(answers.join() === "error object.unknown 0", `the player's page received something about the hidden note: ${leaks.join("\n")}`);
+      log("the GM's plugin wrote on the table and changed notes, the player's heard of it, and never of the hidden note");
+    }),
+  );
 
   // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
   const end = await objectPosition(gm.page, note);

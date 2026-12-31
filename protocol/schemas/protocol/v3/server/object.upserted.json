@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/object.upserted.json",
   "title": "object.upserted (server → client)",
-  "description": "An object was created or changed, shaped for the reader (SPEC §6.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "description": "An object was created or changed, shaped for the reader (SPEC §6.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set). 'request' (since 1.11) is in the copy of the socket whose object.update carried it.",
   "type": "object",
   "required": [
     "type",
@@ -11,6 +11,9 @@
   "properties": {
     "type": {
       "const": "object.upserted"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
     },
     "object": {
       "$ref": "https://taflor.org/schemas/protocol/v3/object.json"

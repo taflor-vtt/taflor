@@ -155,6 +155,8 @@ test("OfflineSync refuses like the server: the role, the plugin's id, the shape 
   await gm.setTableExt("sea-chart", { x: "y".repeat(65_536 - 8) });
   await assert.rejects(gm.setTableExt("sea-chart", { x: "y".repeat(65_536 - 7) }), refused("payload.too_large"));
   await assert.rejects(gm.setTableExt("sea-chart", { x: "ü".repeat(11_000) }), refused("payload.too_large"));
+  // What the server's database can't store: a NUL character, half a surrogate pair.
+  for (const value of [{ x: ["a\0b"] }, { x: "\ud83d" }, { "\0": 1 }]) await assert.rejects(gm.setTableExt("sea-chart", value), refused("payload.invalid"));
   assert.deepEqual(gm.messages.map(({ type }) => type), ["table.updated"], "a refusal is its caller's alone");
 });
 

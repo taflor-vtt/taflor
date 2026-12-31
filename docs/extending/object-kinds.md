@@ -18,10 +18,10 @@ The bundled plugins `measure`, `paths`, `markers`, `gminfo`, `dice` and `media` 
 this way, in `server/taflor_server/plugins/`.
 
 !!! note "Creating objects of a plugin's kind"
-    Plugin API 1.0 has no `ctx.objects` yet, so a plugin's own code can't create or change
-    objects. The bundled kinds use fields that only bundled plugins may use. Until `ctx.objects`
-    arrives, a plugin can declare a kind and draw its objects, and the server checks them, but
-    the objects have to come from elsewhere, such as a [host](../glossary.md#host).
+    A plugin creates and changes objects with [`ctx.objects`](plugins.md#objects), since plugin
+    API 1.2 (Taflor 1.11). `ctx.objects.create("handout-card", {x, y, data})` makes one of the kind
+    below. It needs the permission `objects.write` in the manifest. The bundled kinds use fields
+    that only bundled plugins may use.
 
 ## The manifest half { #manifest }
 

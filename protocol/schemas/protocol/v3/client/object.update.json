@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/object.update.json",
   "title": "object.update (client → server)",
-  "description": "Change an object. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "description": "Change an object. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set). With 'request' (since 1.11) the sender's copy of the object.upserted or object.deleted that follows carries it.",
   "type": "object",
   "required": [
     "type",
@@ -12,6 +12,9 @@
   "properties": {
     "type": {
       "const": "object.update"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
     },
     "id": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"

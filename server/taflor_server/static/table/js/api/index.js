@@ -91,9 +91,59 @@ export const API_VERSION = "1.2.0";
  * @property {{get: (key: string) => unknown, set: (key: string, value: unknown) => void}} local
  * @property {PluginUi} ui
  * @property {PluginTools} tools
+ * @property {PluginObjectsApi} objects  since 1.2
  * @property {PluginTableApi} table  since 1.2
  * @property {(fn: () => void | Promise<void>) => void} dispose
  * @property {{warn: (...args: unknown[]) => void, error: (...args: unknown[]) => void}} log
+ */
+
+/**
+ * An object of the table as `ctx.objects` gives it (§6.5), since 1.2: a frozen copy of what this user's
+ * client has. `kind` is the full id (`note`, `sea-pack:buoy`), `data` the kind's own values with every
+ * plugin's part under `data.ext.<plugin id>`, which goes to every player
+ * who sees the object. Only a game master's client has `hidden` and `fogged` objects. Fields that
+ * aren't listed here are the core's and may change.
+ * @typedef {Object} ObjectView
+ * @property {string} id
+ * @property {string} kind
+ * @property {string} name
+ * @property {number} x  the left edge before the rotation, in world px, `y` the top one
+ * @property {number} y
+ * @property {number} width
+ * @property {number} height
+ * @property {number} rotation  degrees, around the centre
+ * @property {number} z
+ * @property {"map" | "objects" | "tokens"} layer
+ * @property {boolean} hidden
+ * @property {boolean} locked
+ * @property {string | null} url  the picture, audio or video of a kind with a file
+ * @property {readonly number[]} controlled_by  user ids
+ * @property {Readonly<Record<string, any>>} data
+ * @property {Readonly<{provider: string, kind: string, id: string}> | null} [source]  what a token stands for
+ * @property {string} [html]  a note's text as the server renders it
+ * @property {boolean} [fogged]  in unexplored fog
+ * @property {Readonly<Record<string, any>>} [meta]  what the host adds, by its id
+ */
+
+/**
+ * `ctx.objects` (§7.5), since 1.2: the table's objects. Reading needs no permission. `create`, `update`
+ * and `delete` need `objects.write` in the manifest's `permissions`, and the server checks them like the
+ * user's own changes. They reject with an error whose `code` is the refusal's, or null without an
+ * answer: the write was not sent, or the connection was lost and the server may have done it. Nothing
+ * is queued while the table is offline.
+ * @typedef {Object} PluginObjectsApi
+ * @property {(id: string) => ObjectView | null} get  the same copy until the object changes
+ * @property {(filter?: {kind?: string, layer?: string} | ((object: ObjectView) => unknown)) => ObjectView[]} all
+ * @property {(kind: string, props?: Record<string, any>) => Promise<string>} create  resolves with the new
+ *   id once `get()` gives the object (which stays null for a player's marker in unexplored fog: players
+ *   don't receive it). A kind of the plugin's own goes by its short name, before a core
+ *   kind of the same name
+ * @property {(id: string, patch: Record<string, any>) => Promise<void>} update  only the fields to change;
+ *   `data` merges key by key, `data.ext` plugin by plugin. Another plugin's `data.ext` is refused
+ * @property {(id: string) => Promise<void>} delete
+ * @property {((event: "added" | "changed" | "removed", handler: (object: ObjectView) => void) => () => void)
+ *   & ((event: "state", handler: () => void) => () => void)} on  quiet during a full state, after which
+ *   `state` fires, and for an object this user is dragging
  */
 
 /**
@@ -107,7 +157,8 @@ export const API_VERSION = "1.2.0";
  * @property {(value: Record<string, any> | null) => Promise<void>} setExt  replaces the whole value, null
  *   removes it, at most 64 KiB as JSON. Resolves once `ext()` gives the new value. Rejects with an
  *   error whose `code` is the refusal's (`role.denied` for anyone but a GM, `payload.invalid`,
- *   `payload.too_large`, `plugin.disabled`), or null when it could not be sent
+ *   `payload.too_large`, `plugin.disabled`), or null without an answer: it was not sent, or the
+ *   connection was lost and the server may have saved the value (`ext()` tells after the reconnect)
  * @property {(event: "change", handler: () => void) => () => void} on  `info` or `ext()` changed, through
  *   whomever: with the first state, after a reconnect and for the sender too
  */

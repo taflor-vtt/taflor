@@ -76,9 +76,40 @@ const MESSAGE_PAYLOAD_MAX_BYTES = 64 * 1024;
 /** What a plugin may keep on the table, as JSON (`table_settings.MAX_EXT_BYTES`), and its id. */
 const EXT_MAX_BYTES = 64 * 1024;
 const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
+/** The server's words for a text its database can't store (`protocol.check_storable`). */
+const UNSTORABLE = "texts can't contain NUL characters or broken Unicode";
 /** A message's rate without one (`plugin_messages.DEFAULT_RATE`), and its ceiling a second. */
 const MESSAGE_DEFAULT_RATE = "10/s";
 const MESSAGE_RATE_CEILING = 50;
+
+/**
+ * An object's data after a patch, like the server's `set_fields`: `ext` one plugin at a time, null
+ * removes its part.
+ * @param {Record<string, any>} stored
+ * @param {Record<string, any>} data
+ */
+function mergedData(stored, data) {
+  const merged = { ...stored, ...data };
+  if (data.ext) merged.ext = Object.fromEntries(Object.entries({ ...stored.ext, ...data.ext }).filter(([, value]) => value !== null));
+  return merged;
+}
+
+/** @param {unknown} data  whether its `ext` maps plugin ids to their data (`protocol.clean_ext`) */
+function extFits(data) {
+  const ext = /** @type {any} */ (data)?.ext;
+  return ext === undefined || (ext !== null && typeof ext === "object" && !Array.isArray(ext) && Object.keys(ext).every((key) => PLUGIN_ID_RE.test(key)));
+}
+
+/**
+ * Whether no text and no key of a JSON value has a NUL character or half a surrogate pair.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function storable(value) {
+  if (typeof value === "string") return !/[\0\p{Surrogate}]/u.test(value);
+  if (!value || typeof value !== "object") return true;
+  return Object.entries(value).every(([key, item]) => storable(key) && storable(item));
+}
 
 /**
  * A namespaced message the offline table knows (SPEC §6.6), as a plugin manifest's `messages`
@@ -262,6 +293,11 @@ export class OfflineSync extends Emitter {
     this.stats = { previews: 0, updates: 0 };
     /** The objects this user's previews took into unexplored fog, away from the players. */
     this._previewFogged = new Set();
+    /**
+     * Where `_forCaller` collects the refusals of the write it runs.
+     * @type {{message: string, code: string}[] | null}
+     */
+    this._refused = null;
     /** Whether this user's ghost cursor is shown to the others (`cursor.leave` ends it). */
     this._cursorShown = false;
   }
@@ -477,7 +513,7 @@ export class OfflineSync extends Emitter {
     const before = structuredClone(object);
     const { data, ...rest } = patch;
     Object.assign(object, rest);
-    if (data) object.data = { ...object.data, ...data };
+    if (data) object.data = mergedData(object.data, data);
     // What the server's cleaner of the kind changes too (a die's value, GM info's fixed box:
     // `KindOffline.update`). A rule that fails takes the whole update back, as a refusal.
     try {
@@ -805,6 +841,15 @@ export class OfflineSync extends Emitter {
   _create(kind, props) {
     // The kind's own rules first (`KindOffline.create`: GM info is the GM's, a fixed square): the
     // props to go on with, or a refusal.
+    if (!storable(props)) {
+      this._reply({ type: "error", ...refusal(UNSTORABLE) });
+      return null;
+    }
+    if (!extFits(props.data)) {
+      this._reply({ type: "error", ...refusal("ext maps plugin ids to their data") });
+      return null;
+    }
+    if (props.data?.ext) props = { ...props, data: mergedData({}, props.data) };
     const own = kindDef(kind).offline?.create?.(structuredClone(props), { is_gm: !!this.me.is_gm, user_id: this.me.user_id ?? null, dice_skin: this._dieSkin() });
     if (own && "refused" in own) {
       this._reply({ type: "error", ...own.refused });
@@ -942,6 +987,8 @@ export class OfflineSync extends Emitter {
       const code = forbidden.every((key) => GM_FIELDS.includes(key)) ? ERROR.roleDenied : ERROR.payloadInvalid;
       return refusal(`not allowed to change ${forbidden.join(", ")}`, code);
     }
+    if (!storable(patch)) return refusal(UNSTORABLE);
+    if (!extFits(patch.data)) return refusal("ext maps plugin ids to their data");
     const refused = kindDef(object.kind).offline?.refuse?.(object, patch);
     if (refused) return refusal(refused);
     if (permissions && object.kind !== MARKER_KIND && !permissions.edit_all) {
@@ -1060,6 +1107,58 @@ export class OfflineSync extends Emitter {
   }
 
   /**
+   * `create` for a plugin, like SyncClient's `createObject`: the refusal goes to the caller alone.
+   * @param {ObjectKind} kind
+   * @param {Record<string, any>} props
+   * @returns {Promise<string>}
+   */
+  async createObject(kind, props) {
+    return /** @type {string} */ (await this._forCaller(() => this.create(kind, props)));
+  }
+
+  /**
+   * `update`, likewise.
+   * @param {string} id
+   * @param {ObjectPatch} patch
+   * @returns {Promise<void>}
+   */
+  async updateObject(id, patch) {
+    await this._forCaller(() => this.update(id, patch));
+  }
+
+  /**
+   * `delete`, likewise.
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async deleteObject(id) {
+    await this._forCaller(() => this.delete(id));
+  }
+
+  /**
+   * Run a write whose refusals reject instead of being sent; resolves once its answers are
+   * delivered. The write replies before it awaits anything, so no other write's refusal gets in.
+   * @template T
+   * @param {() => T | Promise<T>} write
+   * @returns {Promise<T>}
+   */
+  async _forCaller(write) {
+    /** @type {{message: string, code: string}[]} */
+    const refused = [];
+    let written;
+    this._refused = refused;
+    try {
+      written = write();
+    } finally {
+      this._refused = null;
+    }
+    const result = await written;
+    if (refused.length) throw new MessageError(refused[0].message, refused[0].code);
+    await new Promise((resolve) => window.setTimeout(() => resolve(undefined), 0));
+    return result;
+  }
+
+  /**
    * Why `setTableExt` is refused, in the server's order, or null.
    * @param {unknown} plugin
    * @param {unknown} value
@@ -1073,7 +1172,8 @@ export class OfflineSync extends Emitter {
     if (typeof value !== "object" || Array.isArray(value)) return refusal("value must be an object or null");
     // The server measures it with every character beyond ASCII written as \uXXXX.
     const size = JSON.stringify(value).replace(/[\u007f-\uffff]/g, "\\uXXXX").length;
-    return size > EXT_MAX_BYTES ? refusal("value is too large", ERROR.payloadTooLarge) : null;
+    if (size > EXT_MAX_BYTES) return refusal("value is too large", ERROR.payloadTooLarge);
+    return storable(value) ? null : refusal(UNSTORABLE);
   }
 
   /**
@@ -1515,6 +1615,10 @@ export class OfflineSync extends Emitter {
 
   /** @param {ServerMessage} message */
   _reply(message) {
+    if (this._refused && message.type === "error") {
+      this._refused.push({ message: message.message, code: message.code ?? ERROR.payloadInvalid });
+      return;
+    }
     window.setTimeout(() => this.emit("message", message), 0);
   }
 
