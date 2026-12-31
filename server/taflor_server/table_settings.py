@@ -26,6 +26,7 @@ from taflor_server.protocol import (
     PLUGIN_DISABLED,
     ROLE_DENIED,
     ProtocolError,
+    check_storable,
     clean_amount,
     clean_unit,
     group_send,
@@ -489,6 +490,7 @@ def set_ext(table, plugin, value, is_gm, reply_to=None):
         size = len(json.dumps(value, separators=(",", ":")).encode())
         if size > MAX_EXT_BYTES:
             raise ProtocolError(_("value is too large"), code=PAYLOAD_TOO_LARGE)
+        check_storable(value)
     if plugin not in enabled_plugins(table):
         raise ProtocolError(
             _("the plugin %(plugin)s is not enabled for this game")

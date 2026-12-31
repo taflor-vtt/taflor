@@ -1281,9 +1281,10 @@ The entries under `contributes` are short names; a table that uses the porthole 
   §6.4); null removes it. Only a GM may call it; for anyone else it rejects with `role.denied`
   without sending. When two writes cross, the last one the server receives wins, so a plugin
   that merges reads `ext()` right before it writes. The promise resolves once `ext()` gives the
-  new value. It rejects with an error that has a `code`: the refusal's (§6.3), or null when the
-  message could not be sent (no connection, a table that is read-only for the GM right now).
-  Nothing is queued.
+  new value. It rejects with an error that has a `code`: the refusal's (§6.3), or null when there
+  was no answer. Then either the message was not sent (no connection, a table that is read-only for
+  the GM right now), or the connection closed or no answer came within 15 s, and the server may
+  have saved the value. `ext()` and `change` tell after the reconnect. Nothing is queued.
 - `ctx.table.info` is `{id, name}`, or null until the first `state`, which comes after `activate`.
   The table's settings are not in it. `ext()` is a frozen copy of the plugin's own value, or null.
   A plugin MUST NOT get another plugin's value.

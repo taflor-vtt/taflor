@@ -88,10 +88,10 @@ Since plugin API 1.2. [Sharing a value with the table](../plugins.md#table-data)
 | `code` | why |
 |---|---|
 | `role.denied` | the user is no game master. Nothing was sent |
-| `payload.invalid` | the value is no JSON object and not null. Nothing was sent |
+| `payload.invalid` | the value is no JSON object and not null, and nothing was sent. The server also refuses a text with a NUL character or half a surrogate pair, which the database can't store |
 | `payload.too_large` | it is larger than 64 KiB as JSON. The server counts six bytes for most characters beyond ASCII, such as `ü` |
 | `plugin.disabled` | the plugin isn't on for the game (any more) |
-| null | it could not be sent: no connection, no answer within 15 s, or the table is read-only for the game master right now |
+| null | there was no answer. Either the value wasn't sent (no connection, or the table is read-only for the game master right now), or the connection was lost or no answer came within 15 s. In that case the server may have saved the value. `ext()` and `change` tell after the reconnect |
 
 Everyone at the table receives the value, players and viewers too, so it is no place for secrets.
 On an offline page `OfflineSync` keeps the value until the page is closed.

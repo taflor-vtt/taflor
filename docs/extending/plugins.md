@@ -357,12 +357,15 @@ ctx.ui.addMenu.contribute({
 - `info` is `{id, name}` of the table.
 - `activate` runs before the table's data has arrived. Until then `info` and `ext()` are null and
   `setExt` rejects on a table page. `change` fires as soon as the data are there.
+- A handler registered later than that, for example when a panel opens, isn't called for the value
+  that is already there. Read `ext()` once yourself then.
 - `change` fires when the plugin's value or the table's name is another than before, for the game
   master who wrote it too, and after a reconnect that brings a new value. It doesn't fire for other
   changes to the table, such as its cloth or the value of another plugin.
 - Only a game master can write. For anyone else `setExt` rejects with the code `role.denied`. [The
   reference](reference/plugin-api.md#table) lists the other codes. Nothing is queued while the table
-  is offline.
+  is offline. With the code null there was no answer, and if the connection broke off, the value may
+  have been saved.
 
 !!! warning "Players receive the value"
     The server sends the value to everyone at the table, players and viewers too, whatever your

@@ -538,6 +538,10 @@ class TableExtTests(TableSocketTests):
             ("Fog Tools", {}, "payload.invalid"),
             ("fog-tools", [1], "payload.invalid"),
             ("fog-tools", {"x": "y" * 70_000}, "payload.too_large"),
+            # What PostgreSQL can't store: a NUL character, half a surrogate pair.
+            ("fog-tools", {"x": ["a\x00b"]}, "payload.invalid"),
+            ("fog-tools", {"x": {"\x00": 1}}, "payload.invalid"),
+            ("fog-tools", {"x": "\ud83d"}, "payload.invalid"),
         ):
             with self.subTest(plugin=plugin, value=str(value)[:20]):
                 self.assertEqual(self.send(gm, plugin, value)["code"], code)

@@ -107,7 +107,8 @@ export const API_VERSION = "1.2.0";
  * @property {(value: Record<string, any> | null) => Promise<void>} setExt  replaces the whole value, null
  *   removes it, at most 64 KiB as JSON. Resolves once `ext()` gives the new value. Rejects with an
  *   error whose `code` is the refusal's (`role.denied` for anyone but a GM, `payload.invalid`,
- *   `payload.too_large`, `plugin.disabled`), or null when it could not be sent
+ *   `payload.too_large`, `plugin.disabled`), or null without an answer: it was not sent, or the
+ *   connection was lost and the server may have saved the value (`ext()` tells after the reconnect)
  * @property {(event: "change", handler: () => void) => () => void} on  `info` or `ext()` changed, through
  *   whomever: with the first state, after a reconnect and for the sender too
  */

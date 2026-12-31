@@ -76,9 +76,22 @@ const MESSAGE_PAYLOAD_MAX_BYTES = 64 * 1024;
 /** What a plugin may keep on the table, as JSON (`table_settings.MAX_EXT_BYTES`), and its id. */
 const EXT_MAX_BYTES = 64 * 1024;
 const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
+/** The server's words for a text its database can't store (`protocol.check_storable`). */
+const UNSTORABLE = "texts can't contain NUL characters or broken Unicode";
 /** A message's rate without one (`plugin_messages.DEFAULT_RATE`), and its ceiling a second. */
 const MESSAGE_DEFAULT_RATE = "10/s";
 const MESSAGE_RATE_CEILING = 50;
+
+/**
+ * Whether no text and no key of a JSON value has a NUL character or half a surrogate pair.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function storable(value) {
+  if (typeof value === "string") return !/[\0\p{Surrogate}]/u.test(value);
+  if (!value || typeof value !== "object") return true;
+  return Object.entries(value).every(([key, item]) => storable(key) && storable(item));
+}
 
 /**
  * A namespaced message the offline table knows (SPEC §6.6), as a plugin manifest's `messages`
@@ -805,6 +818,10 @@ export class OfflineSync extends Emitter {
   _create(kind, props) {
     // The kind's own rules first (`KindOffline.create`: GM info is the GM's, a fixed square): the
     // props to go on with, or a refusal.
+    if (!storable(props)) {
+      this._reply({ type: "error", ...refusal(UNSTORABLE) });
+      return null;
+    }
     const own = kindDef(kind).offline?.create?.(structuredClone(props), { is_gm: !!this.me.is_gm, user_id: this.me.user_id ?? null, dice_skin: this._dieSkin() });
     if (own && "refused" in own) {
       this._reply({ type: "error", ...own.refused });
@@ -942,6 +959,7 @@ export class OfflineSync extends Emitter {
       const code = forbidden.every((key) => GM_FIELDS.includes(key)) ? ERROR.roleDenied : ERROR.payloadInvalid;
       return refusal(`not allowed to change ${forbidden.join(", ")}`, code);
     }
+    if (!storable(patch)) return refusal(UNSTORABLE);
     const refused = kindDef(object.kind).offline?.refuse?.(object, patch);
     if (refused) return refusal(refused);
     if (permissions && object.kind !== MARKER_KIND && !permissions.edit_all) {
@@ -1073,7 +1091,8 @@ export class OfflineSync extends Emitter {
     if (typeof value !== "object" || Array.isArray(value)) return refusal("value must be an object or null");
     // The server measures it with every character beyond ASCII written as \uXXXX.
     const size = JSON.stringify(value).replace(/[\u007f-\uffff]/g, "\\uXXXX").length;
-    return size > EXT_MAX_BYTES ? refusal("value is too large", ERROR.payloadTooLarge) : null;
+    if (size > EXT_MAX_BYTES) return refusal("value is too large", ERROR.payloadTooLarge);
+    return storable(value) ? null : refusal(UNSTORABLE);
   }
 
   /**

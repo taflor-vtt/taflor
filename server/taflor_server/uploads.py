@@ -219,7 +219,10 @@ def remove_files_on_error():
     transaction may still roll their rows back.
 
     Callbacks of ``transaction.on_commit`` run inside the block, too. When one
-    of them fails, the rows are committed already, so the files stay.
+    of them fails, the rows are committed already, so the files stay. That
+    holds for callbacks registered after the first ``save_file`` of the block:
+    when one registered before it fails after the commit, the new file is still
+    deleted, although its row is there.
     """
     saved = []
     outer = _saved_files.get()

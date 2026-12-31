@@ -1145,6 +1145,29 @@ def _too_deep(value, depth=0):
     return False
 
 
+#: What PostgreSQL stores neither in a text column nor in a JSON string: a NUL
+#: character and half a surrogate pair (which JSON can escape).
+_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
+
+
+def check_storable(value):
+    """Refuse a JSON value with a text, or a key, the database can't store."""
+    waiting = [value]
+    while waiting:
+        item = waiting.pop()
+        if isinstance(item, str):
+            if _UNSTORABLE.search(item):
+                raise ProtocolError(
+                    _("texts can't contain NUL characters or broken Unicode"),
+                    code=PAYLOAD_INVALID,
+                )
+        elif isinstance(item, dict):
+            waiting.extend(item)
+            waiting.extend(item.values())
+        elif isinstance(item, list):
+            waiting.extend(item)
+
+
 def server_time():
     """Server clock in ms since the epoch, the time base of playback."""
     return int(time.time() * 1000)
@@ -1285,6 +1308,7 @@ def clean_patch(table, patch, allowed_fields, gm_fields=None, participants=None)
             _("not allowed to change %(fields)s") % {"fields": ", ".join(forbidden)},
             code=ROLE_DENIED if rights else PAYLOAD_INVALID,
         )
+    check_storable(patch)
     return {
         field: _clean_value(table, field, value, participants)
         for field, value in patch.items()
