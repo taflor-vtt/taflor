@@ -7,9 +7,11 @@ since: 1.10.0
 
 # Image overlay: map-places { #example-overlay }
 
-`map-places` writes the names of places on a map called "Kesterby". The names keep their size on the
-screen at every zoom, and a click on a place or on its name shows a message. Players can click only
-the places they have explored. The plugin needs plugin API 1.1, which came with Taflor 1.10.
+`map-places` writes the names of places on two maps, "Kesterby" and "Kesterby caves". It knows them
+by the name of the object on the table. The names of the places keep their size on the screen at
+every zoom, and a click on a place or on its name shows a message. Players can click only the places
+they have explored. They can still read all of them in the plugin's files, which every browser at
+the table loads. The plugin needs plugin API 1.1, which came with Taflor 1.10.
 [Overlays on images and maps](../plugins.md#image-overlays) explains the calls.
 
 ```text
@@ -33,9 +35,10 @@ An overlay isn't declared in the manifest. `api` names the version that has it.
 
 ## main.js { #entry }
 
-`match` picks the maps the plugin knows. `mount` fills the element once per map. `update` runs when
-the camera came to rest: it scales the names back to their size on the screen and sets the points
-again, each with a box for its dot and one for its name.
+`match` picks the maps the plugin knows, and `mount` runs once per map. `update` runs when the camera
+came to rest or the map changed. It draws the places when the map has a new name, because `mount`
+doesn't run again while `match` still says yes. Then it scales the names back to their size on the
+screen and sets the points again, each with a box for its dot and one for its name.
 
 ```js
 --8<-- "plugins/map-places/main.js"
