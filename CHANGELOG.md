@@ -6,6 +6,35 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.10.0 (2027-01-01)
+
+### Added
+
+- Plugins can draw on images and battlemaps, above the picture and below its grid and fog of war, and
+  mark places there that everyone at the table can click. This is `ctx.ui.imageOverlay` in plugin API
+  1.1.0, and the new example plugin `map-places` shows how it works.
+- The environment variable `TABLE_MAX_UPLOAD_MB` sets the largest file a table of the standalone server
+  takes (50 MB by default). The docs say what to check for large files.
+- The game master can replace the file of an image or battlemap with a new version (*Replace file…* in
+  its context menu). Position, grid, fog and the explored area stay. Hosts do the same with
+  `api.replace_file`, and the server API is now 1.4.0.
+- The standalone server answers requests for a part of an uploaded file (`Range`, with `If-Range` and
+  `ETag`), so a browser can jump within a video and a plugin can load a piece of a large map.
+
+### Changed
+
+- The docs now promise that an image within the limits and without a rotation in its EXIF or XMP data is
+  stored byte for byte, also when it is duplicated and when its game is exported and imported. An
+  invalid orientation no longer makes Taflor re-encode the image.
+
+### Fixed
+
+- An uploaded or duplicated file is no longer deleted when the server fails right after saving the object,
+  for example because Redis can't be reached. The object used to stay on the table without its file.
+- Duplicating an object no longer reads its whole file into the server's memory.
+- The example system pbta-system 1.1.1 has the new `taflor-sheet.js`, so its sheet waits up to 150 seconds for the answer to a roll.
+
+
 ## 1.9.0 (2026-12-22)
 
 ### Changed
