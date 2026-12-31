@@ -73,6 +73,9 @@ const MAX_DUPLICATE = 50;
 const MAX_CONVERT = 50;
 /** The largest namespaced message payload, as JSON (`plugin_messages.PAYLOAD_MAX_BYTES`). */
 const MESSAGE_PAYLOAD_MAX_BYTES = 64 * 1024;
+/** What a plugin may keep on the table, as JSON (`table_settings.MAX_EXT_BYTES`), and its id. */
+const EXT_MAX_BYTES = 64 * 1024;
+const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
 /** A message's rate without one (`plugin_messages.DEFAULT_RATE`), and its ceiling a second. */
 const MESSAGE_DEFAULT_RATE = "10/s";
 const MESSAGE_RATE_CEILING = 50;
@@ -1034,6 +1037,43 @@ export class OfflineSync extends Emitter {
     }
     this.table = table;
     this._reply({ type: "table.updated", table: structuredClone(table) });
+  }
+
+  /**
+   * Like `table_settings.set_ext`: replace what a plugin keeps on the table, or remove it with
+   * null. Everyone gets `table.updated`, then the promise resolves. A refusal only rejects it, as
+   * the page's SyncClient keeps the error for its caller. An offline page has no plugin lock, so
+   * no plugin is refused as disabled.
+   * @param {string} plugin
+   * @param {Record<string, any> | null} value
+   * @returns {Promise<void>}
+   */
+  async setTableExt(plugin, value) {
+    const refused = this._extRefusal(plugin, value);
+    if (refused) throw new MessageError(refused.message, refused.code);
+    const ext = { ...this.table.ext };
+    if (value === null) delete ext[plugin];
+    else ext[plugin] = structuredClone(value);
+    this.table = { ...this.table, ext };
+    this._reply({ type: "table.updated", table: structuredClone(this.table) });
+    await new Promise((resolve) => window.setTimeout(() => resolve(undefined), 0));
+  }
+
+  /**
+   * Why `setTableExt` is refused, in the server's order, or null.
+   * @param {unknown} plugin
+   * @param {unknown} value
+   * @returns {Refusal | null}
+   */
+  _extRefusal(plugin, value) {
+    if (this.me.role === "viewer") return refusal(VIEWER_REFUSAL, ERROR.roleViewer);
+    if (!this.me.is_gm) return refusal("only the game master may do this", ERROR.roleDenied);
+    if (typeof plugin !== "string" || !PLUGIN_ID_RE.test(plugin)) return refusal("unknown plugin");
+    if (value === null) return null;
+    if (typeof value !== "object" || Array.isArray(value)) return refusal("value must be an object or null");
+    // The server measures it with every character beyond ASCII written as \uXXXX.
+    const size = JSON.stringify(value).replace(/[\u007f-\uffff]/g, "\\uXXXX").length;
+    return size > EXT_MAX_BYTES ? refusal("value is too large", ERROR.payloadTooLarge) : null;
   }
 
   /**

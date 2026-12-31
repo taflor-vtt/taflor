@@ -41,8 +41,9 @@ The folder name is the plugin's `id`: lower case letters, digits and `-`, 2 to 3
 
 - `manifestVersion`, `id`, `version` (strict semver), `kind` and `title` (with `en`) are
   required, and a `client` or `system` plugin also needs `api`, the range of plugin API versions
-  it works with. Plugin API 1.1 is the current one. `"^1.0"` also runs on older
-  versions of Taflor, `"^1.1"` is for plugins that use what 1.1 added (`ctx.ui.imageOverlay`).
+  it works with. Plugin API 1.2 is the current one. `"^1.0"` also runs on older
+  versions of Taflor. `"^1.1"` is for plugins that use `ctx.ui.imageOverlay`, `"^1.2"` for those
+  that use `ctx.table`.
 - `entry` is the JavaScript module the table loads.
 - `contributes` declares, per registry, the short names the plugin registers. Registering a name
   that isn't declared throws.
@@ -319,6 +320,53 @@ skipped. The core doesn't call some of the catalogue's filters yet (`object.crea
 them. Use `ctx.ui.contextMenu` for menu entries meanwhile. Object hooks never fire during drags,
 and not while a full state is applied (`table.state` follows it). [Dice beyond the spec](dice.md#client)
 explains the dice providers.
+
+## Sharing a value with the table { #table-data }
+
+With `ctx.table` a plugin keeps one JSON object on the table. The game master sets it, the server
+stores it with the table, and every client's copy of the plugin hears of the change. Plugin API 1.2
+added it, with Taflor 1.11. In this example, the body of an `activate`, the game master sets the time
+of day for everyone:
+
+```js
+const show = () => {
+  const { hour = 12 } = ctx.table.ext() ?? {};
+  // draw the map as it looks at this hour
+};
+ctx.table.on("change", show);
+
+ctx.ui.addMenu.contribute({
+  id: "evening",
+  label: "menu.evening",
+  when: (access) => access.isGm && !access.readOnly,
+  run: async () => {
+    try {
+      await ctx.table.setExt({ ...ctx.table.ext(), hour: 20 });
+    } catch (error) {
+      ctx.log.warn("the hour was not saved", error.code);
+      ctx.ui.notify(ctx.plugin.t("hour.failed"), "error");
+    }
+  },
+});
+```
+
+- `ext()` gives the plugin's own value as a frozen copy, or null when it keeps nothing. A plugin
+  can't read or write the value of another.
+- `setExt(value)` replaces the whole value, so to change one key, spread the old value as above.
+  `setExt(null)` removes it. When two game masters write at the same moment, the last write wins.
+- `info` is `{id, name}` of the table.
+- `activate` runs before the table's data has arrived. Until then `info` and `ext()` are null and
+  `setExt` rejects on a table page. `change` fires as soon as the data are there.
+- `change` fires when the plugin's value or the table's name is another than before, for the game
+  master who wrote it too, and after a reconnect that brings a new value. It doesn't fire for other
+  changes to the table, such as its cloth or the value of another plugin.
+- Only a game master can write. For anyone else `setExt` rejects with the code `role.denied`. [The
+  reference](reference/plugin-api.md#table) lists the other codes. Nothing is queued while the table
+  is offline.
+
+!!! warning "Players receive the value"
+    The server sends the value to everyone at the table, players and viewers too, whatever your
+    plugin shows them. Don't keep secrets in it.
 
 ## Drawing every frame { #frames }
 

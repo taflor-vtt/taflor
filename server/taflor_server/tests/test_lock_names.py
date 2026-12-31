@@ -400,7 +400,7 @@ class StoredNamesTests(InstallMixin, TableSocketTestMixin, TestCase):
             mock.patch.object(
                 table_settings,
                 "group_send",
-                lambda group, message: sent.append(message),
+                lambda group, message, reply_to=None: sent.append(message),
             ),
             self.captureOnCommitCallbacks(execute=True),
         ):

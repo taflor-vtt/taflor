@@ -69,7 +69,7 @@ export * as paths from "./paths.js";
 /** @typedef {import("./imageOverlays.js").OverlayObject} OverlayObject  since 1.1 */
 
 /** The plugin API this client implements (`api` of a manifest is a range over it, §7.3). */
-export const API_VERSION = "1.1.0";
+export const API_VERSION = "1.2.0";
 
 /**
  * The `ctx` a plugin's `activate` gets (§7.5): frozen, made per plugin by the loader. Members of
@@ -91,8 +91,25 @@ export const API_VERSION = "1.1.0";
  * @property {{get: (key: string) => unknown, set: (key: string, value: unknown) => void}} local
  * @property {PluginUi} ui
  * @property {PluginTools} tools
+ * @property {PluginTableApi} table  since 1.2
  * @property {(fn: () => void | Promise<void>) => void} dispose
  * @property {{warn: (...args: unknown[]) => void, error: (...args: unknown[]) => void}} log
+ */
+
+/**
+ * `ctx.table` (§7.5), since 1.2: the table, and what the plugin keeps on it (`table.ext.<id>`, its
+ * own only). Everyone at the table receives that value, players and viewers too.
+ * @typedef {Object} PluginTableApi
+ * @property {Readonly<{id: number | string, name: string}> | null} info  live and read-only; null until
+ *   the table's first state arrived, which is after `activate`
+ * @property {() => Readonly<Record<string, any>> | null} ext  what the plugin keeps, a frozen copy, or
+ *   null for nothing; the same copy until the value changes
+ * @property {(value: Record<string, any> | null) => Promise<void>} setExt  replaces the whole value, null
+ *   removes it, at most 64 KiB as JSON. Resolves once `ext()` gives the new value. Rejects with an
+ *   error whose `code` is the refusal's (`role.denied` for anyone but a GM, `payload.invalid`,
+ *   `payload.too_large`, `plugin.disabled`), or null when it could not be sent
+ * @property {(event: "change", handler: () => void) => () => void} on  `info` or `ext()` changed, through
+ *   whomever: with the first state, after a reconnect and for the sender too
  */
 
 /**

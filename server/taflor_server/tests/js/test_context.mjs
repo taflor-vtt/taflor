@@ -16,7 +16,7 @@ const { Tools } = await import("../../static/table/js/tools.js");
 const { pluginMessages } = await import("../../static/table/js/plugins/messages.js");
 const { Emitter } = await import("../../static/table/js/Emitter.js");
 
-const MEMBERS = ["plugin", "me", "access", "host", "registry", "frame", "hooks", "perf", "prefs", "local", "ui", "tools", "messages", "dispose", "log"];
+const MEMBERS = ["plugin", "me", "access", "host", "registry", "frame", "hooks", "perf", "prefs", "local", "ui", "tools", "messages", "table", "dispose", "log"];
 
 /** A frame scheduler whose frames the test runs (`frames.run(time)`). */
 function frames() {
@@ -104,11 +104,11 @@ test("ctx has the members of §7.5 that B4b gives, frozen, and nothing of the co
   for (const name of MEMBERS) {
     if (typeof ctx[name] === "object") assert.ok(Object.isFrozen(ctx[name]), name);
   }
-  for (const name of ["table", "store", "objects", "camera", "selection", "sync", "root", "element"]) {
+  for (const name of ["store", "objects", "camera", "selection", "sync", "root", "element"]) {
     assert.equal(name in ctx, false, name);
   }
   assert.throws(() => {
-    /** @type {any} */ (ctx).table = {};
+    /** @type {any} */ (ctx).store = {};
   }, TypeError);
   // No member hands out a DOM node or a core object: everything reachable is data or a function.
   const seen = new Set();
@@ -460,4 +460,11 @@ test("messages: a page without a sync for them rejects a send and hears nothing"
   const { ctx } = make();
   await assert.rejects(ctx.messages.send("hello"), (/** @type {any} */ error) => error.code === "message.unregistered");
   assert.equal(typeof ctx.messages.on("hello", () => {}), "function");
+});
+
+test("table: a page without one knows nothing, keeps nothing and rejects a write", async () => {
+  const { ctx } = make();
+  assert.deepEqual([ctx.table.info, ctx.table.ext()], [null, null]);
+  await assert.rejects(ctx.table.setExt({}), (/** @type {any} */ error) => error.code === null);
+  assert.equal(typeof ctx.table.on("change", () => {}), "function");
 });

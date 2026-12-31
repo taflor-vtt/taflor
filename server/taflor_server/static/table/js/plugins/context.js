@@ -12,7 +12,7 @@ import { lazyRecord, persistedId } from "./registry.js";
 
 /**
  * The `ctx` of one plugin (SPEC §7.5): a frozen object with the members the base plugins of rows
- * 1-6 need, and `messages` (§6.6). The rest of §7.5 (`objects`, `table`, `selection`, `camera`,
+ * 1-6 need, `messages` (§6.6) and `table`. The rest of §7.5 (`objects`, `selection`, `camera`,
  * the rest of `ui`, `sound`, `documents`) comes with the tasks that need it.
  *
  * It exposes no part of the core: no `Table`, `ObjectStore`, `Camera` or DOM node. What it hands
@@ -65,6 +65,8 @@ export const LOCAL_PREFIX = "table.plugin.";
  * @property {Tools} [tools]  the table's tool chain (`ctx.tools`, §7.8)
  * @property {import("./messages.js").PluginMessages} [messages]  the page's namespaced messages
  *   (`ctx.messages`, §6.6); without, a plugin's `send` rejects and `on` hears nothing
+ * @property {import("./tableExt.js").PluginTable} [table]  the page's table (`ctx.table`); without,
+ *   it stays unknown: `info` and `ext()` are null and `setExt` rejects
  */
 
 /**
@@ -525,6 +527,32 @@ export function createContext(entry, services) {
         return tracked(services.messages?.on(type, guard("message", handler)) ?? (() => {}));
       },
     }),
+    // The table, and what this plugin keeps on it (`table.ext.<id>`, §7.11), its own only.
+    table: Object.freeze({
+      get info() {
+        return services.table?.info() ?? null;
+      },
+      /** What the plugin keeps on the table: a frozen copy, or null. */
+      ext: () => services.table?.ext(id) ?? null,
+      /**
+       * Replace the plugin's whole value, or remove it with null (GM only). Resolves once
+       * `ext()` gives it, rejects with a `MessageError`.
+       * @param {Record<string, any> | null} value
+       */
+      setExt(value) {
+        live();
+        if (!services.table) return Promise.reject(new MessageError("this page has no table", null));
+        return services.table.setExt(id, value);
+      },
+      /** @param {"change"} event @param {() => void} handler */
+      on(event, handler) {
+        live();
+        if (event !== "change") throw new TypeError(`${id}: table has no event ${event}`);
+        if (typeof handler !== "function") throw new TypeError(`${id}: table.on takes a function`);
+        const run = guard("hook", handler);
+        return tracked(services.table?.on(id, () => void run()) ?? (() => {}));
+      },
+    }),
     /** @param {() => void | Promise<void>} fn  runs when the plugin stops */
     dispose(fn) {
       live();
@@ -644,7 +672,7 @@ export function hostCopy(host) {
  * @param {T} value
  * @returns {T}
  */
-function deepFreeze(value) {
+export function deepFreeze(value) {
   if (value instanceof Set) return /** @type {any} */ (readOnlySet(value));
   if (!value || typeof value !== "object") return value;
   const copy = /** @type {any} */ (Array.isArray(value) ? [] : {});

@@ -401,6 +401,24 @@ export class SyncClient extends Emitter {
   }
 
   /**
+   * Replace what a plugin keeps on the table (`table.ext`, GM only), live: resolves once the
+   * `table.updated` that answers it is here (the store applies it before the caller goes on),
+   * rejects like `sendMessage`.
+   * @param {string} plugin
+   * @param {Record<string, any> | null} value  null removes it
+   * @returns {Promise<void>}
+   */
+  async setTableExt(plugin, value) {
+    let answer;
+    try {
+      answer = await this.request({ type: "table.ext", plugin, value });
+    } catch (error) {
+      throw new MessageError(error instanceof Error ? error.message : String(error), null);
+    }
+    if (answer.type === "error") throw new MessageError(answer.message, answer.code);
+  }
+
+  /**
    * Send a message live that needs no answer (`doc.unsubscribe`); dropped while offline or
    * read-only.
    * @param {Record<string, any>} message

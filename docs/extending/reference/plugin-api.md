@@ -1,6 +1,6 @@
 ---
 id: plugin-api
-summary: "The ctx object a plugin's activate gets in plugin API 1.1, member by member, and the @taflor/api module."
+summary: "The ctx object a plugin's activate gets in plugin API 1.2, member by member, and the @taflor/api module."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -8,11 +8,11 @@ applies_to: pre-release
 
 # Plugin API (ctx) { #plugin-api }
 
-Plugin API `1.1.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.10, which added
-`ctx.ui.imageOverlay`. It was `1.0.0` before. A manifest's `api` is a semver range over
+Plugin API `1.2.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.11, which added `ctx.table`. It
+was `1.1.0` in Taflor 1.10, which added `ctx.ui.imageOverlay`, and `1.0.0` before. A manifest's `api` is a semver range over
 it, `"^1.0"`. The typed declarations are the JSDoc of
 `server/taflor_server/static/table/js/api/index.js` (`PluginContext`, `PluginUi`, `PluginTools`,
-`PluginToolDef`, `PluginRegistry`, `Plugin`).
+`PluginToolDef`, `PluginTableApi`, `PluginRegistry`, `Plugin`).
 
 ## The entry module { #entry }
 
@@ -42,6 +42,7 @@ export default {
 | `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)), and since 1.1 `imageOverlay` ([overlays on images and maps](../plugins.md#image-overlays)) |
 | `tools` | `register(def) → unregister`, `activate(id) → boolean`, `deactivate(id)`, `isActive(id)` ([tools](../plugins.md#tools)) |
 | `messages` | `send(name, payload) → Promise`, `on(name, fn(payload, {by})) → off`: the plugin's own namespaced messages `x.<id>.<name>` ([below](#messages)) |
+| `table` | since 1.2: `info`, `ext()`, `setExt(value) → Promise`, `on("change", fn) → off`: the table, and what the plugin keeps on it ([below](#table)) |
 | `dispose(fn)` | runs `fn` when the plugin stops, in reverse order |
 | `log` | `warn`, `error`: the console, tagged with the plugin id |
 
@@ -49,10 +50,10 @@ Every handler a plugin gives `ctx` runs through its guard: an error is caught, l
 reported, and past the error budget (20 errors within 60 s) the plugin is switched off for the
 page load.
 
-!!! note "Not in plugin API 1.1 yet"
-    The design (SPEC §7.5) also has `objects`, `table`, `selection`, `camera`, `sound`,
+!!! note "Not in plugin API 1.2 yet"
+    The design (SPEC §7.5) also has `objects`, `selection`, `camera`, `sound`,
     `documents` and `messages.query`. They come with later API versions. Until then a plugin can't
-    write objects or table data, and reads the camera or the selection only through
+    write objects, and reads the camera or the selection only through
     hooks (`selection.changed`, `camera.settled`, `object.*`). A system's sheet reaches its
     documents through the [sheet protocol](sheet-protocol.md).
 
@@ -70,6 +71,30 @@ Since plugin API 1.1. `imageOverlay({id, kinds?, match?, mount}) → remove`.
 | `OverlayPoint` | `id`, `x`, `y`, `radius?`, `boxes?` (`OverlayBox[]`), `label?` |
 | `OverlayBox` | `x`, `y`, `width`, `height`, in fractions of the object before its rotation |
 | `OverlayObject` | the object's data, frozen, without the explored area of its fog: `id`, `kind`, `name`, `url`, `x`, `y`, `width`, `height`, `rotation`, `z`, `layer`, `hidden`, `locked`, `data` |
+
+## `ctx.table` { #table }
+
+Since plugin API 1.2. [Sharing a value with the table](../plugins.md#table-data) explains it.
+
+| member | what |
+|---|---|
+| `info` | `{id, name}` of the table, read-only and live. Null until the table's first state arrived, which is after `activate` |
+| `ext()` | what the plugin keeps on the table, a frozen copy, or null. The same copy until the value changes |
+| `setExt(value) → Promise` | replaces the plugin's whole value with a JSON object of at most 64 KiB, or removes it with null. Resolves once `ext()` gives the new value |
+| `on("change", fn) → off` | `fn()` runs when `info` or the plugin's value changed: with the first state, by anyone's write (the plugin's own too) and after a reconnect |
+
+`setExt` rejects with an error that has a `code`:
+
+| `code` | why |
+|---|---|
+| `role.denied` | the user is no game master. Nothing was sent |
+| `payload.invalid` | the value is no JSON object and not null. Nothing was sent |
+| `payload.too_large` | it is larger than 64 KiB as JSON. The server counts six bytes for most characters beyond ASCII, such as `ü` |
+| `plugin.disabled` | the plugin isn't on for the game (any more) |
+| null | it could not be sent: no connection, no answer within 15 s, or the table is read-only for the game master right now |
+
+Everyone at the table receives the value, players and viewers too, so it is no place for secrets.
+On an offline page `OfflineSync` keeps the value until the page is closed.
 
 ## Messages { #messages }
 

@@ -563,6 +563,12 @@ class TableExtTests(TableSocketTests):
             self.assertEqual(updated["table"]["ext"], {"fog-tools": {"zones": [1, 2]}})
             player.receive_json_from()
 
+            # The sender's copy alone answers the request.
+            message = self.send(gm, value={"zones": []}, request="r1")
+            SERVER_MESSAGE.validate(message)
+            self.assertEqual(message.pop("request"), "r1")
+            self.assertEqual(player.receive_json_from(), message)
+
             # null removes it.
             message = self.send(gm, value=None)
             self.assertEqual(message["table"]["ext"], {})

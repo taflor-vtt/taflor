@@ -458,11 +458,12 @@ def apply_table_patch(table, cleaned):
     table.save(update_fields=[*fields, "modified_at"])
 
 
-def broadcast_table(table):
-    """Send the table dict to everyone at the table."""
+def broadcast_table(table, reply_to=None):
+    """Send the table dict to everyone at the table. ``reply_to``: see
+    ``protocol.group_send``."""
     message = {"type": "table.updated", "table": table.as_dict()}
-    group_send(table.gm_group, message)
-    group_send(table.players_group, message)
+    group_send(table.gm_group, message, reply_to=reply_to)
+    group_send(table.players_group, message, reply_to=reply_to)
 
 
 def enabled_plugins(table):
@@ -474,9 +475,10 @@ def enabled_plugins(table):
     return frozenset(lock.ids())
 
 
-def set_ext(table, plugin, value, is_gm):
+def set_ext(table, plugin, value, is_gm, reply_to=None):
     """GM: replace what ``plugin`` keeps on the table (``table.ext``), or
-    remove it with ``value`` None, and tell everyone. Returns the saved table."""
+    remove it with ``value`` None, and tell everyone. Returns the saved table.
+    ``reply_to`` ``(channel name, request)``: the sender's copy carries the request."""
     if not is_gm:
         raise ProtocolError(_("only the game master may do this"), code=ROLE_DENIED)
     if not isinstance(plugin, str) or not PLUGIN_ID_RE.fullmatch(plugin):
@@ -506,7 +508,7 @@ def set_ext(table, plugin, value, is_gm):
         settings[EXT_KEY] = ext
         table.settings = settings
         table.save(update_fields=["settings", "modified_at"])
-        transaction.on_commit(lambda: broadcast_table(table))
+        transaction.on_commit(lambda: broadcast_table(table, reply_to=reply_to))
     return table
 
 

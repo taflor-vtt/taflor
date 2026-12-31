@@ -255,7 +255,7 @@ plugins:
           - extending/examples/system.md: "The game system pbta-system with every file: manifest, character schema, sheet page, the sheet protocol helper and tests."
           - extending/reference/index.md: "Where Taflor's reference lives: the registries, hooks, plugin API and bundled plugins pages, and the schemas and catalogues they come from."
           - extending/reference/manifest.md: "Every field of a plugin's manifest table-plugin.json: identity, compatibility, dependencies, files, contributions, permissions, document types, dice, update locations and the rules the server checks."
-          - extending/reference/plugin-api.md: "The ctx object a plugin's activate gets in plugin API 1.1, member by member, and the @taflor/api module."
+          - extending/reference/plugin-api.md: "The ctx object a plugin's activate gets in plugin API 1.2, member by member, and the @taflor/api module."
           - extending/reference/registries.md: "Every registry a Taflor plugin can fill: its def shape, its fallback for unknown ids, and whether a data file may fill it (the allowlist for content and skin plugins)."
           - extending/reference/hooks.md: "The client hook catalogue of plugin API 1.0: every hook a plugin can listen to, filter or provide, generated from protocol/data/hooks.json."
           - extending/reference/sheet-protocol.md: "The sheet protocol v1 between a sheet page in its frame and the table: the handshake, the requests for documents and rolls, the events in both directions and the sandboxed frame."

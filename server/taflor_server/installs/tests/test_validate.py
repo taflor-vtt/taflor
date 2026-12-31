@@ -386,7 +386,7 @@ class ManifestTests(Refusals):
     def test_api_and_protocol_supported(self):
         self.refused_check(
             plugin({"main.js": ""}, kind="client", api="^2.0", entry="main.js"),
-            "doesn't take this server's plugin API 1.1.0",
+            "doesn't take this server's plugin API 1.2.0",
         )
         self.refused_check(
             plugin({"main.js": ""}, kind="client", api="~>1.0", entry="main.js"),

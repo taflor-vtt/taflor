@@ -191,9 +191,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 
 /**
  * Replace what a plugin keeps on the table, `table.ext[plugin]`; null removes it (GM only, the
- * plugin enabled for the game, at most 64 KiB). Everyone gets `table.updated`. Sent by the plugin
- * loader (M2); until then the server refuses it with `plugin.disabled`.
- * @typedef {{type: "table.ext", plugin: string, value: Record<string, any> | null}} TableExtRequest
+ * plugin enabled for the game, at most 64 KiB). Everyone gets `table.updated`, the sender's copy
+ * with the `request` (`Sync.setTableExt`).
+ * @typedef {{type: "table.ext", plugin: string, value: Record<string, any> | null,
+ *   request?: string}} TableExtRequest
  */
 
 /**
@@ -796,6 +797,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   player's camera to this rect, centred on `center` (GM only); false when nothing went out
  * @property {(patch: TablePatch) => void} updateTable  change the table's settings (GM only);
  *   everyone gets `table.updated`
+ * @property {(plugin: string, value: Record<string, any> | null) => Promise<void>} [setTableExt]
+ *   replace what a plugin keeps on the table (`table.ext`), null removes it (GM only): resolves
+ *   once `table.updated` is here, rejects with the refusal (`plugins/messages.js` `MessageError`).
+ *   Not queued while offline: it rejects
  * @property {(report: Record<string, any>) => boolean} [reportPluginError]  a `plugin.error` report;
  *   whether it went out (SyncClient only)
  * @property {(views: SavedView[]) => void} setSavedViews  replace this user's own saved views

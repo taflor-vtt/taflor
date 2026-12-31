@@ -881,7 +881,7 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 - `table` is `{id, name, settings, ext}`; `id` is a positive integer (as in §6.1's URL).
   - `settings` holds the core's table settings, always complete: `background_color`, `cloth_image_url` (read-only, set by uploading the cloth), `pattern {enabled, key, color, opacity, scale}`, `grid_defaults {size, color, opacity, unit, amount}`, `start_view {x, y, scale}` or null, `effect {kind, layer, intensity}`, `player_permissions` and `cursors`. `unset` (since 0.7.0) lists the settings the table never set, as `pattern.<key>`: the page's skin's `defaults.pattern` (§7.6) may fill them in. A pattern change in `table.update` sets only the keys it names. A client that gets no `unset` counts every value as chosen.
   - `ext` holds, per plugin id, what the plugin keeps on the table (`ctx.table.setExt`, §7.11).
-  - `table.update {patch: {name?, settings?}}` changes them (GM only): `pattern`, `grid_defaults`, `effect` and `player_permissions` merge key by key, `start_view` is replaced whole. `player_permissions` names a kind by its full id (`dice:die`), while the label of its switches stays the short name (`perm.die`). `table.ext {plugin, value}` replaces `ext.<plugin>` (GM only, the plugin must be enabled for the game; null removes it). Both answer with `table.updated {table}` to everyone. `props` are the props this table offers (`TableHost.table_props`), by id; props that plugins bring come through the `props` registry (§7.6).
+  - `table.update {patch: {name?, settings?}}` changes them (GM only): `pattern`, `grid_defaults`, `effect` and `player_permissions` merge key by key, `start_view` is replaced whole. `player_permissions` names a kind by its full id (`dice:die`), while the label of its switches stays the short name (`perm.die`). `table.ext {plugin, value}` replaces `ext.<plugin>` (GM only, the plugin must be enabled for the game; null removes it). Both answer with `table.updated {table}` to everyone. The sender's copy of the answer to a `table.ext` with a `request` carries the `request` (since 1.11). `props` are the props this table offers (`TableHost.table_props`), by id; props that plugins bring come through the `props` registry (§7.6).
 - `looks` holds per-user looks keyed by user id: `{gm, gm_id, frames, colors, trails, frames_unset?}`. `frames` are the users' token frames, `gm` the GM's. A token wears `frames[owner.frame_user_id]`, else `gm`. `frames_unset` (since 0.7.0) lists the users in `frames` who chose no frame (or one no plugin offers any more): their tokens wear the page's skin's `defaults.frame` (§7.6) where it has one. A frame chosen on purpose, `classic` too, is not in it, and a client that gets no `frames_unset` counts every frame as chosen.
 - `plugins` is the game's plugin lock (§7.4, §10.6), minus plugins the table switched off (OD-18) and every plugin that requires one of those (§7.4). The client loads exactly these, in this order. `url` is the entry module and `integrity` its hash; both are null for content and skin plugins, whose files the client finds under `/plugins/<id>/<version>/` (§6.1). Each entry's `settings` is shaped per reader (§7.12: keys marked `gm` only for GMs, `server` keys never).
   - Bundled base plugins (§7.16) are static files of the server: their files are under `<STATIC_URL>table/plugins/<id>/` instead of `/plugins/<id>/<version>/`, and `url` is `<STATIC_URL>table/plugins/<id>/<entry>?v=<asset version>`, or the entry of the plugin's bundle under `_bundle/` while the server uses it (§10.8, plugin bundles). The asset version is a hash over all the plugin's served files, bundle and sources alike, so a file that changes without a version bump still gets a new URL (and the integrity that goes with it); the page config sends it as `asset_version` for the URLs the client builds. Until game locks exist (M2), every bundled plugin is on for every game and `plugins` is their lock, in §7.4 order.
@@ -1241,7 +1241,7 @@ The entries under `contributes` are short names; a table that uses the porthole 
 ### 7.5 The `ctx` API
 
 `ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0,
-and `ui.imageOverlay` since api 1.1). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
+`ui.imageOverlay` since api 1.1 and `table` since api 1.2). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
 (`.d.ts` generated from JSDoc) and as reference docs (§13).
 
 ```js
@@ -1254,7 +1254,7 @@ and `ui.imageOverlay` since api 1.1). New members MAY be added in minor versions
   registry:  Registries,                         // §7.6; register(id, def) → unregister()
   objects:   { get(id), all(filter?), create(kind, props), update(id, patch), delete(id),
                on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"
-  table:     { info, ext(), setExt(value), on("change", fn) },  // ext(): table.ext[<id>]
+  table:     { info, ext(), setExt(value), on("change", fn) },  // ext(): table.ext[<id>]; api 1.2
   selection: { ids, on("change", fn) },
   camera:    { viewRect(), flyTo(rect), toWorld(x, y), toScreen(x, y), on("settle", fn) },
   frame:     { request(cb, {fps?, perfKey}) → cancel },          // §7.10.3
@@ -1280,7 +1280,19 @@ and `ui.imageOverlay` since api 1.1). New members MAY be added in minor versions
 - `ctx.table.setExt(value)` replaces the plugin's whole `table.ext.<id>` (message `table.ext`,
   §6.4); null removes it. Only a GM may call it; for anyone else it rejects with `role.denied`
   without sending. When two writes cross, the last one the server receives wins, so a plugin
-  that merges reads `ext()` right before it writes.
+  that merges reads `ext()` right before it writes. The promise resolves once `ext()` gives the
+  new value. It rejects with an error that has a `code`: the refusal's (§6.3), or null when the
+  message could not be sent (no connection, a table that is read-only for the GM right now).
+  Nothing is queued.
+- `ctx.table.info` is `{id, name}`, or null until the first `state`, which comes after `activate`.
+  The table's settings are not in it. `ext()` is a frozen copy of the plugin's own value, or null.
+  A plugin MUST NOT get another plugin's value.
+- `ctx.table.on("change")` fires when `info` or the plugin's own value is another than before: with
+  the first `state`, with every `table.updated` (the sender's own change too) and with the `state`
+  after a reconnect. It MUST NOT fire when nothing of these changed, the order of an object's
+  keys aside. The handler gets no arguments.
+- Every client at the table receives the whole `table.ext`, players' and viewers' too, so a plugin
+  MUST NOT keep secrets there.
 - `ctx.objects.update` MUST NOT accept writes to another plugin's `data.ext.<other>`.
 - The context MUST NOT expose the `Table` instance, the `ObjectStore`, `Camera` internals or DOM
   nodes of core components. Plugins get DOM only from mount points they were given (§7.9).

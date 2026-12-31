@@ -9,7 +9,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readBundle } from "../../scripts/bundle/sources.mjs";
-import { Access, API_URL, coreRegistries, ErrorReporter, PluginLoader, pluginMessages } from "./client.js";
+import { Access, API_URL, coreRegistries, Emitter, ErrorReporter, PluginLoader, pluginMessages, pluginTable } from "./client.js";
 import { fakeHost } from "./host.js";
 import { assertValidManifest, declaredMessages } from "./manifest.js";
 import { perfProbe } from "./perf.js";
@@ -76,6 +76,23 @@ registerHooks({
  */
 
 /**
+ * The table of a sync, as the page's `ObjectStore` keeps it: from the last `state` or
+ * `table.updated`, those that came before included.
+ * @param {import("./sync.js").MemorySync} sync
+ */
+function tableOf(sync) {
+  const store = Object.assign(new Emitter(), { table: /** @type {any} */ (null) });
+  const take = (/** @type {any} */ message) => {
+    if (message.type !== "state" && message.type !== "table.updated") return;
+    store.table = message.table;
+    store.emit(message.type === "state" ? "state" : "table", message.table);
+  };
+  for (const message of sync.messages ?? []) take(message);
+  sync.on("message", take);
+  return /** @type {any} */ (store);
+}
+
+/**
  * Start one plugin as the page's loader does (SPEC §7.4): the manifest checked (§7.15), its
  * Performance switches, labels and data files registered, then `activate(ctx)` with a real
  * context (§7.5) over a fake host, an in-memory sync and its own registries. Throws when the
@@ -93,6 +110,7 @@ export async function mountPlugin(manifest, options = {}) {
   const role = me.role === "denied" ? "viewer" : me.role;
   // The manifest's messages, its payloads checked against their schemas in `dir` (`ctx.messages`).
   const sync = options.sync ?? memorySync({ role: /** @type {any} */ (role), userId: me.userId ?? 1, messages: declaredMessages(manifest, { dir }) });
+  const access = new Access({ role, me: { user_id: me.userId, is_gm: me.role === "gm" } });
   const registries = options.registries ?? coreRegistries();
   const probe = options.probe ?? perfProbe();
   const base = dir ? `${pathToFileURL(dir).href}/` : `testkit:/${id}/`;
@@ -134,7 +152,7 @@ export async function mountPlugin(manifest, options = {}) {
   const loader = new PluginLoader([entry], {
     registries,
     host,
-    access: new Access({ role, me: { user_id: me.userId, is_gm: me.role === "gm" } }),
+    access,
     frame: probe.scheduler,
     notify: (/** @type {string} */ message, /** @type {string} */ level = "info") => notices.push([message, level]),
     console: {
@@ -143,6 +161,7 @@ export async function mountPlugin(manifest, options = {}) {
     },
     reporter: new ErrorReporter({ send: (message) => (reports.push(message), true) }),
     messages: pluginMessages(sync),
+    table: pluginTable({ store: tableOf(sync), sync, access }),
     importModule: async () => ({ default: recording }),
     base: () => base,
     isBundled: () => options.bundled === true,
