@@ -59,6 +59,28 @@ table](decorating.md)). *Use as battlemap* turns an image into a map with a grid
 New images are visible to everyone. To prepare something in secret, hide it first with *Hide from
 players* and show it when the moment comes.
 
+### Replacing the file { #replace }
+
+When you have a new version of a picture, for example a map you exported again from your map
+program, you don't have to set it up anew:
+
+1. Right-click the image or battlemap and choose *Replace file…*.
+2. Choose the new picture. You can also drop it onto the dialog or paste it with ++ctrl+v++.
+3. Click *Replace*.
+
+Everything else stays: position, size, rotation, layer, name, whether players see it, the grid,
+the fog of war and what the players have explored. Everyone who sees the image gets the new
+picture at once. The old file is deleted, and copies you made of the image keep theirs. There is no
+undo, so keep the old picture if you may want it back.
+
+If the new picture has a different aspect ratio, the dialog says so. The width and the top left
+corner then stay where they are, and the height changes. The grid and the tokens keep their places,
+and a part that the new picture adds at the bottom starts unexplored. Check whether the grid
+and the fog still fit the picture.
+
+While the game is being exported, the file can't be replaced. Try again when the export is done.
+Available since 1.10.
+
 ## Audio and video { #media }
 
 Audio and video play for everyone at the same time. The game master's controls are *Play*,

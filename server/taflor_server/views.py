@@ -642,6 +642,7 @@ class TableDetailView(TemplateView):
                 "files": {
                     "uploadUrl": reverse("table:upload", kwargs={"pk": table.pk}),
                     "clothUrl": reverse("table:cloth", kwargs={"pk": table.pk}),
+                    "replaceUrl": object_url("table:object_file", table),
                     "maxUploadMb": conf.setting("TABLE_MAX_UPLOAD_MB"),
                 },
                 # The game's skin (the Games screen), unless the host names one.
@@ -1037,7 +1038,7 @@ class TableUploadView(JsonRefusalsMixin, View):
 
     http_method_names = ["post"]
 
-    def post(self, request, pk):
+    def post(self, request, pk, **kwargs):
         table = get_table(pk)
         require_gm(table, request.user)
         try:
@@ -1213,6 +1214,35 @@ class TableClothView(TableUploadView):
             table.cloth_image.storage.delete(old_file)
         table_settings.broadcast_table(table)
         return JsonResponse(table.as_dict())
+
+
+class TableObjectFileView(TableUploadView):
+    """GM: a new version of the file of an image or map (multipart ``file``).
+
+    Checked like an upload. Answers with the GM's shape of the object, which
+    keeps everything but its file (``operations.replace_file``).
+    """
+
+    def upload(self, request, table):
+        upload = request.FILES.get("file")
+        if upload is None:
+            return self.error(_("No file uploaded."))
+        if upload.size > self.max_bytes():
+            return self.too_large()
+        try:
+            obj = operations.replace_file(
+                table, self.kwargs["object_id"], upload, upload.content_type
+            )
+        except UploadError as error:
+            return self.error(str(error), code=error.code)
+        except operations.FileBusy as error:
+            return self.error(str(error), status=409, code=error.code)
+        except protocol.ProtocolError as error:
+            unknown = error.code == protocol.OBJECT_UNKNOWN
+            return self.error(
+                str(error), status=404 if unknown else 400, code=error.code
+            )
+        return JsonResponse(shaping.shape(obj, True))
 
 
 #: The entry kind a library lists for a level of its own: the client browses

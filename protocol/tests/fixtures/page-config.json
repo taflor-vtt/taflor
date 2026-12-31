@@ -144,6 +144,7 @@
      "files": {
       "uploadUrl": "/table/12/upload/",
       "clothUrl": "/table/12/cloth/",
+      "replaceUrl": "/table/12/objects/{id}/file/",
       "maxUploadMb": 50
      },
      "theme": {

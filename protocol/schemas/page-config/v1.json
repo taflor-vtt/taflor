@@ -297,6 +297,7 @@
               "additionalProperties": false,
               "properties": {
                 "uploadUrl": {"type": "string", "description": "Uploads (POST, GM only)."},
+                "replaceUrl": {"type": "string", "description": "A new version of an image's or map's file (POST, GM only). {id} stands for the object. Since 1.10."},
                 "clothUrl": {"type": "string", "description": "The table cloth's image (POST a file or clear=1, GM only)."},
                 "maxUploadMb": {"type": "integer", "minimum": 1, "description": "TABLE_MAX_UPLOAD_MB."}
               }

@@ -299,7 +299,7 @@ const PREVIEW_PX = 128;
  * @param {HTMLElement} thumb  where it goes
  * @returns {string | null} an object URL to revoke
  */
-function preview(file, thumb) {
+export function preview(file, thumb) {
   const fallback = () => thumb.replaceChildren(icon("image"));
   if (typeof createImageBitmap === "function") {
     const canvas = document.createElement("canvas");

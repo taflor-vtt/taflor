@@ -130,6 +130,27 @@ def _take_lock(game):
             )
 
 
+def hold_off(game_id):
+    """Keep an export of the game from starting until the current transaction ends, or
+    ``ExportBusy`` while one runs (the page's and the command line's alike). For a change that
+    removes a file the export may still have to copy. Several changes may hold it off at once.
+
+    Both sides use PostgreSQL's advisory lock of the export's transaction, never a flag: the
+    database drops it when the transaction or its connection ends, so an export that was killed
+    blocks nothing."""
+    if connection.vendor != "postgresql":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_try_advisory_xact_lock_shared(%s::integer, %s::integer)",
+            [LOCK_NAMESPACE, game_id],
+        )
+        if not cursor.fetchone()[0]:
+            raise ExportBusy(
+                _("This game is being exported. Try again when that is done.")
+            )
+
+
 def file_name(game):
     """The archive's name: ``<game key>.taflor.zip``."""
     return f"{game.key}.taflor.zip"

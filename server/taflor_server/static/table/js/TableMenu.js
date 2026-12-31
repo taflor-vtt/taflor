@@ -65,6 +65,7 @@ export class TableMenu {
       ["visibility", "object", "visibility", 0, (c) => (c.access.mayManage ? this.visibilityItems(c.selection) : [])],
       ["arrange", "object", "arrange", 0, (c) => (c.access.mayManage ? this.arrangeItems(c.selection) : [])],
       ["library", "object", "library", 0, (c) => (c.access.mayManage ? this.keepItems(c.selection) : [])],
+      ["replace-file", "object", "library", 10, (c) => (c.access.mayManage ? this.replaceItems(c.selection) : [])],
       ["view", "object", "view", 0, (c) => (c.access.mayManage ? this.viewItems(c.target, c.selection, c.at) : [])],
       ["combat", "object", "combat", 0, (c) => (c.access.mayManage ? this.combatItems(c.selection) : [])],
       ["light", "object", "light", 0, (c) => (c.access.mayManage ? this.lightItems(c.selection) : this.playerDeleteItems(c.selection))],
@@ -331,6 +332,18 @@ export class TableMenu {
   keepItems(objects) {
     if (objects.length !== 1) return [];
     return this.table.keepActions(objects[0]).map((action, index) => ({ label: action.label, action: action.run, separator: index === 0 }));
+  }
+
+  /**
+   * "Replace file…": the GM gives one image or map a new version of its file, where the host takes it.
+   * @param {TableObject[]} objects
+   * @returns {MenuItem[]}
+   */
+  replaceItems(objects) {
+    if (objects.length !== 1 || !this.table.canReplaceFile(objects[0])) return [];
+    // A group of its own where no library keeps the object ("Keep as …" comes first).
+    const separator = !this.table.keepActions(objects[0]).length;
+    return [{ label: t("menu.replaceFile"), action: () => this.table.replaceFile(objects[0]), separator }];
   }
 
   /**

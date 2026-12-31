@@ -97,6 +97,7 @@ from taflor_server.uploads import (
     MEDIA_EXTENSIONS,
     UPLOAD_TOO_LARGE,
     UploadError,
+    image_size,
     media_matches_type,
     prepare_image,
     remove_files_on_error,
@@ -667,6 +668,16 @@ def max_upload_bytes():
     return conf.setting("TABLE_MAX_UPLOAD_MB") * 1024 * 1024
 
 
+def _check_size(content):
+    """``UploadError`` for a file above the upload limit."""
+    if content.size > max_upload_bytes():
+        raise UploadError(
+            _("The file is larger than %(size)s MB.")
+            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
+            code=UPLOAD_TOO_LARGE,
+        )
+
+
 def create_file_object(
     table,
     user,
@@ -708,12 +719,7 @@ def create_file_object(
     """
     if isinstance(content, bytes):
         content = ContentFile(content)
-    if content.size > max_upload_bytes():
-        raise UploadError(
-            _("The file is larger than %(size)s MB.")
-            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
-            code=UPLOAD_TOO_LARGE,
-        )
+    _check_size(content)
     position = protocol.clean_patch(table, {"x": x, "y": y}, ("x", "y"))
     x, y = position["x"], position["y"]
     content_type = (content_type or "").split(";")[0].strip().lower()
@@ -774,6 +780,117 @@ def create_file_object(
             shaping.forget_object(obj)
     after_commit(protocol.broadcast_upserted, obj, was_hidden=True)
     return obj
+
+
+class FileBusy(ProtocolError):
+    """The object's file can't be replaced now, because its game is being exported."""
+
+
+#: The kinds whose file ``replace_file`` replaces.
+REPLACE_KINDS = (TableObject.KIND_IMAGE, TableObject.KIND_MAP)
+
+
+def replace_file(table, object_id, content, content_type):
+    """Give the image or map ``object_id`` a new version of its file and
+    broadcast it. Returns the object.
+
+    ``content`` is a file or bytes, checked like an upload
+    (``create_file_object``). Everything else of the object stays: id, place,
+    size, data, grid, fog and explored area. Only when the new image has
+    another aspect ratio than the old one, the height changes by the ratio's
+    change (so a box the GM stretched stays stretched). The width and the top
+    left corner stay, from which the grid is measured, so the grid and the
+    tokens on the map stay where they are, and so does the explored area: a
+    part the new file adds is unexplored.
+
+    The old file is removed once the transaction commits. A showcase of the
+    image closes (``showcase_guard``). ``UploadError`` for an unusable file,
+    ``FileBusy`` while the game is exported (``transfer.export.hold_off``),
+    ``ProtocolError`` for another kind or an unknown object.
+    """
+    from taflor_server.transfer import export
+
+    if isinstance(content, bytes):
+        content = ContentFile(content)
+    # Before the image is decoded; the kind never changes.
+    _check_replaceable(get_object(table, object_id))
+    _check_size(content)
+    if not str(content_type or "").strip().lower().startswith("image/"):
+        raise UploadError(_("Only an image can replace an image."))
+    extension, width, height, content = prepare_image(content)
+    with remove_files_on_error(), transaction.atomic():
+        # First, before the object's row: see fog.lock.
+        fog.lock(table)
+        try:
+            export.hold_off(table.game_id)
+        except export.ExportBusy as busy:
+            raise FileBusy(str(busy), code=protocol.RATE_LIMITED) from None
+        locked = TableObject.objects.select_for_update(of=("self",))
+        obj = get_object(table, object_id, locked)
+        _check_replaceable(obj)
+        before = copy.copy(obj)
+        was_hidden = obj.hidden_from_players
+        storage, old_name = obj.file.storage, obj.file.name
+        old_size = image_size(obj.file) if old_name else None
+        box = _box_for_image(obj, old_size, (width, height))
+        if box is not None:
+            box = clean_object_patch(table, obj, box, protocol.GM_FIELDS)
+            if obj.fog_explored:
+                mask = fog.Mask.of(obj).on_height(obj, box["height"])
+                obj.fog_explored = mask.encode()
+            # Not update_object: it would carry the tokens on the map along.
+            protocol.set_fields(obj, box)
+        save_file(obj.file, f"{uuid.uuid4().hex}.{extension}", content, save=False)
+        obj.save()
+        changes = refresh_fog(table, before, obj)
+        if old_name:
+            transaction.on_commit(
+                functools.partial(_remove_replaced_file, storage, old_name),
+                robust=True,
+            )
+        after_commit(protocol.broadcast_upserted, obj, was_hidden=was_hidden)
+        broadcast_fog_changes(table, changes, told={obj.pk})
+    return obj
+
+
+def _check_replaceable(obj):
+    if obj.kind not in REPLACE_KINDS:
+        raise ProtocolError(_("Only the file of an image or a map can be replaced."))
+
+
+def _box_for_image(obj, old, new):
+    """The patch of ``obj``'s box when its image of ``old`` px gives way to one
+    of ``new`` px, or None when both have the same aspect ratio. Two exports of
+    one picture in different sizes have it too: each side is rounded to a whole
+    pixel. ``old`` is None for a file that doesn't read; then the box counts."""
+    tolerance = 1 / min(new)
+    if old is None:
+        old = (obj.width, obj.height)
+    else:
+        tolerance = max(tolerance, 1 / min(old))
+    change = (new[1] / new[0]) / (old[1] / old[0])
+    if abs(change - 1) <= tolerance:
+        return None
+    height = round(obj.height * change, 2)
+    # The centre of the new box, seen from the old one, whose corner stays.
+    centre_x, centre_y = protocol._to_world(obj, obj.width / 2, height / 2)
+    return {
+        "x": round(centre_x - obj.width / 2, 2),
+        "y": round(centre_y - height / 2, 2),
+        "width": obj.width,
+        "height": height,
+    }
+
+
+def _remove_replaced_file(storage, name):
+    """Delete a replaced file, unless a row still uses it: a host may have
+    given two objects one file."""
+    if (
+        TableObject.objects.filter(file=name).exists()
+        or Table.objects.filter(cloth_image=name).exists()
+    ):
+        return
+    storage.delete(name)
 
 
 #: Who makes the change ``write_back`` hands to a provider: ``(user id or None, gm)``,
@@ -1552,12 +1669,7 @@ def _create_file_from_spec(table, user, spec, x, y, hidden):
     content = spec["file"]
     if isinstance(content, bytes):
         content = ContentFile(content)
-    if content.size > max_upload_bytes():
-        raise UploadError(
-            _("The file is larger than %(size)s MB.")
-            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
-            code=UPLOAD_TOO_LARGE,
-        )
+    _check_size(content)
     content_type = str(spec.get("content_type") or "")
     if not content_type.startswith("image/"):
         raise UploadError(_("Only images can be added from a library."))

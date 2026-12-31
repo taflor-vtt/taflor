@@ -971,6 +971,14 @@ class TableConsumer(WebsocketConsumer):
         with uploads.remove_files_on_error(), transaction.atomic():
             # Before the copies are saved: see fog.lock.
             fog.lock(self.table)
+            # A replacement may have removed the files read above.
+            files = dict(
+                self.table.tableobject_set.filter(pk__in=ids).values_list("pk", "file")
+            )
+            if len(files) != len(ids):
+                raise protocol.unknown_object()
+            for source in originals.values():
+                source.file = files[source.pk]
             top = self.table.tableobject_set.aggregate(top=Max("z"))["top"]
             stacked = sorted(
                 originals.values(), key=lambda obj: (obj.z, obj.created_at)

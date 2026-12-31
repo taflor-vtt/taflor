@@ -178,6 +178,17 @@ def prepare_image(upload):
     return IMAGE_FORMATS[image_format], *image.size, ContentFile(buffer.getvalue())
 
 
+def image_size(field_file):
+    """``(width, height)`` of the stored image ``field_file``, or None when it is missing or
+    doesn't read as an image."""
+    try:
+        with warnings.catch_warnings(), field_file.open("rb") as file:
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            return Image.open(file).size
+    except Exception:
+        return None
+
+
 @contextmanager
 def remove_files_on_error():
     """Delete the files ``save_file`` stored inside this block if it fails.

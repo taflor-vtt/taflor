@@ -108,6 +108,7 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
     { skin: "light" },
     { id: "o1", notice: "kept" },
     { id: 12 },
+    { id: "a b" },
   ]);
   const host = readClientHost(gmPage);
   // The kinds come along, a malformed one left out; the search, kind and filters go to the server.
@@ -122,6 +123,7 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
   assert.deepEqual(await host.prefs?.dice?.save?.({ skin: "light" }), { skin: "light" });
   assert.deepEqual(await host.files?.upload(/** @type {any} */ (new Blob(["x"])), 1.6, 2.2, { name: "Map" }), { object: { id: "o1" }, notice: "kept" });
   assert.deepEqual(await host.files?.setCloth?.(null), { id: 12 });
+  assert.deepEqual(await host.files?.replace?.("a b", /** @type {any} */ (new Blob(["x"]))), { id: "a b" });
   assert.deepEqual(requests.map((request) => `${request.method} ${request.url}`), [
     "GET /table/12/sources/",
     "GET /table/12/sources/?q=wolf&kind=world_foe&filter.tier=2",
@@ -134,6 +136,7 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
     "POST /table/dice-prefs/",
     "POST /table/12/upload/",
     "POST /table/12/cloth/",
+    "POST /table/12/objects/a%20b/file/",
   ]);
   assert.deepEqual(requests[6].headers, { Accept: "application/json", "Content-Type": "application/json", "X-CSRFToken": "abc123" });
   assert.equal(requests[9].headers["X-CSRFToken"], "abc123");
@@ -146,6 +149,7 @@ test("a read-only table refuses the table's writes before they go out; the user'
   const host = readClientHost(gmPage, { readOnly: () => true });
   await assert.rejects(host.files?.upload(/** @type {any} */ (new Blob(["x"])), 0, 0), /read-only/);
   await assert.rejects(host.files?.setCloth?.(null), /read-only/);
+  await assert.rejects(host.files?.replace?.("o", /** @type {any} */ (new Blob(["x"]))), /read-only/);
   await assert.rejects(host.library?.add("adventure", { entry: "a", x: 0, y: 0 }), /read-only/);
   await assert.rejects(host.library?.keep("adventure", { object: "o", kind: "handout", name: "A" }), /read-only/);
   assert.equal(requests.length, 0);
@@ -257,6 +261,7 @@ test("an offline host: the sync's providers, preferences for the page only", asy
   assert.deepEqual(await host.props?.list(), [{ identifier: "crate" }]);
   assert.equal(host.files?.maxUploadMb, 20);
   assert.equal(host.files?.setCloth, undefined);
+  assert.equal(host.files?.replace, undefined);
   await host.files?.upload(/** @type {any} */ ({}), 3, 4);
   assert.deepEqual(uploads, [[3, 4]]);
   // Stored nowhere: no load, no save.
