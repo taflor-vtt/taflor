@@ -10,7 +10,7 @@
 export const PROTOCOL_VERSION = 3;
 
 /** The plugin API version (SPEC §3.7). Pre-release: no API has been published yet. */
-export const API_VERSION = "1.1.0";
+export const API_VERSION = "1.2.0";
 
 /** Every schema's `$id` starts with this. */
 export const BASE_URI = "https://taflor.org/schemas/";

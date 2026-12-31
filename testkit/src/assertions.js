@@ -94,7 +94,8 @@ function ownsId(plugin, registry, id) {
  * Throws if the plugin wrote outside its own namespace (§7.11):
  * - a registry entry it owns under another id than its own (`registries`)
  * - an object write that touches another plugin's `ext` (`calls`, as a `memorySync` records
- *   them: `create` or `update` with `data.ext.<other>`)
+ *   them: `create` or `update` with `data.ext.<other>`), or replaces another plugin's value on
+ *   the table (`setTableExt`)
  * @param {{registries?: Registries, calls?: [string, ...any[]][]}} written
  * @param {PluginInfo} plugin
  */
@@ -109,6 +110,7 @@ export function assertOwnNamespace({ registries, calls = [] }, plugin) {
     /** @type {any} */
     let fields = null;
     if (method === "create" || method === "update") fields = args[1];
+    if (method === "setTableExt" && args[0] !== plugin.id) problems.push(`${method}: table.ext.${args[0]} is another plugin's`);
     const ext = fields?.data?.ext;
     if (ext && typeof ext === "object") {
       for (const key of Object.keys(ext)) {

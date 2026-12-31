@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/table.updated.json",
   "title": "table.updated (server → client)",
-  "description": "The table's settings changed.",
+  "description": "The table's settings changed, or what a plugin keeps on it. 'request' (since 1.11) is in the copy of the socket whose table.ext carried it.",
   "type": "object",
   "required": [
     "type",
@@ -14,6 +14,9 @@
     },
     "table": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/table"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
     }
   }
 }

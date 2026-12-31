@@ -684,6 +684,7 @@
   "valid": [
    {
     "type": "table.updated",
+    "request": "q1",
     "table": {
      "id": 7,
      "name": "Ruins",

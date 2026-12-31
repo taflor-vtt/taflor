@@ -49,8 +49,13 @@ module. It returns:
 | `unmount()` | stops it as the page does: `deactivate`, then the rollback. Throws if `deactivate` failed |
 
 Options include `host` (a `fakeHost({...})`: role, user, capabilities, providers), `settings`,
-`timeoutMs`, and `mounts` and `tools` to inspect what the plugin contributed to menus, the HUD and
+`timeoutMs`, `sync` (a `memorySync({role, table, objects})`), and `mounts` and `tools` to inspect what the plugin contributed to menus, the HUD and
 the tool chain (`new Mounts()` and `new Tools()` of the client).
+
+The kit starts the plugin before the table's state arrives, as the page does, so
+[`ctx.table`](plugins.md#table-data) is empty at first. `mounted.sync.connect()` and
+`await mounted.sync.settle()` deliver the state. `mounted.sync.table.ext` is what the "server" keeps,
+and `mounted.emit({type: "table.updated", table})` plays a change by someone else.
 
 With `bundle: true` (and `dir`), the kit starts the plugin from its bundle in `<dir>/_bundle/`
 instead of its source entry (SPEC §10.8). Pass a path instead of `true` to take the bundle from
@@ -69,7 +74,8 @@ The checks:
 - `assertRegisteredAsDeclared(registries, manifest)` - the plugin registered exactly the names its
   `contributes` declares, under its namespace, its `performance` keys included.
 - `assertOwnNamespace(mounted, manifest)` - nothing written outside the plugin's namespace: no
-  registry entry under another id, no `data.ext.<other>` in its object writes.
+  registry entry under another id, no `data.ext.<other>` in its object writes, no other plugin's
+  value on the table.
 - `runEffect(def, {frames})` - plays a `tableEffects` def on a fake canvas as the core's engine
   does, and returns `{frames, avgMs, maxMs, calls}`.
 - `perfProbe({budgetMs})` - a frame scheduler on simulated frames that times `ctx.frame` callbacks

@@ -1489,7 +1489,11 @@ class TableConsumer(WebsocketConsumer):
     def update_table_ext(self, content):
         """GM: replace what a plugin keeps on the table (``table.ext``)."""
         self.table = table_settings.set_ext(
-            self.table, content.get("plugin"), content.get("value"), self.is_gm
+            self.table,
+            content.get("plugin"),
+            content.get("value"),
+            self.is_gm,
+            reply_to=(self.channel_name, request_of(content)),
         )
 
     def set_saved_views(self, content):

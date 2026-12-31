@@ -12,7 +12,7 @@ applies_to: pre-release
 |---|---|---|
 | [Registries](registries.md) | every registry a plugin can fill, its def shape, its fallback and which take data files | checked against `manifest/v2.json` and `manifests.DATA_REGISTRIES` at build time |
 | [Hooks](hooks.md) | the client hook catalogue | generated from `protocol/data/hooks.json` |
-| [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.1 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
+| [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.2 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
 | [Bundled plugins](bundled-plugins.md) | the plugins that ship with Taflor | generated from their manifests, tested against `bundled.plugin_ids()` |
 | [Host interface](host.md) | what a host implements, calls and configures, and what is stable | the docstrings of `taflor_server/host.py`, `page-config/v1.json` |
 | [Plugin registry](plugin-registry.md) | the registry's index, the catalogue format, version statuses and the optional signature | `catalogue/v1.json`, tested against sample indexes and the documented examples |
