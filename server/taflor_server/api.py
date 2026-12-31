@@ -8,7 +8,7 @@ versions it works with as a PEP 440 range (§9.2).
 - Operations: the game master's changes to a table, through the same
   validation as the protocol's messages (``create_table``,
   ``update_table``, ``get_object``, ``create_object``,
-  ``create_file_object``, ``update_object``, ``change_die``,
+  ``create_file_object``, ``replace_file``, ``update_object``, ``change_die``,
   ``delete_object``, ``reset_fog``, ``remove_battlemap``,
   ``keep_from_table``). They act as the game master and check no role:
   check it first with ``require_gm``. Invalid input raises
@@ -61,12 +61,10 @@ lists are stable for reading. Hosts write through the functions here.
 
 import copy
 import functools
-import posixpath
 from collections.abc import Mapping
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -105,7 +103,12 @@ from taflor_server.labels import table_labels
 from taflor_server.models import Game, Table, TableObject, TableProp
 from taflor_server.protocol import ProtocolError
 from taflor_server.signals import objects_duplicated
-from taflor_server.uploads import UploadError, remove_files_on_error, save_file
+from taflor_server.uploads import (
+    UploadError,
+    copy_file,
+    remove_files_on_error,
+    save_file,
+)
 
 __all__ = [
     "API_VERSION",
@@ -171,6 +174,7 @@ __all__ = [
     "reset_fog",
     "roll_log_entry",
     "rename_source",
+    "replace_file",
     "rolls",
     "save_file",
     "shape_objects",
@@ -484,7 +488,7 @@ def clone_table(
         _lock_tables([clone.pk])
         if table.cloth_image:
             # The upload path needs the copy's pk.
-            _copy_file(table.cloth_image, clone.cloth_image)
+            copy_file(table.cloth_image, clone.cloth_image)
             clone.save(update_fields=["cloth_image"])
         for original in table.tableobject_set.order_by("z", "created_at"):
             if keep is not None and not keep(original):
@@ -523,7 +527,7 @@ def clone_table(
                 created_by=created_by,
             )
             if original.file:
-                _copy_file(original.file, obj.file)
+                copy_file(original.file, obj.file)
             obj.save()
             if object_map is not None:
                 object_map[original.pk] = obj
@@ -954,6 +958,21 @@ def create_file_object(
 
 
 @locks.for_table
+def replace_file(table, object_id, content, content_type):
+    """Give the image or map ``object_id`` a new version of its file and tell
+    everyone. Returns the object.
+
+    ``content`` is a file or bytes, checked like an upload. The object keeps
+    everything else. When the new image has another aspect ratio than the old
+    one, its height follows, and its width and top left corner stay. The old
+    file is removed after the commit, and a showcase of the image closes.
+    ``UploadError`` for an unusable file, ``ProtocolError`` for another kind
+    or while the game is being exported (code ``rate.limited``). Since API
+    1.4.0."""
+    return operations.replace_file(table, object_id, content, content_type)
+
+
+@locks.for_table
 def update_object(table, object_id, patch, *, by=None):
     """Apply an ``object.update`` patch (protocol v3) to the object
     ``object_id`` and tell everyone. Return ``(obj, carried)``: the object
@@ -1345,17 +1364,6 @@ def _forget_object(obj):
     ``_forget_source``)."""
     shaping.forget_object(obj)
     transaction.on_commit(lambda: shaping.forget_object(obj))
-
-
-def _copy_file(source, target):
-    """Store a copy of ``source``'s file in ``target`` (the row is saved later)."""
-    with source.open("rb") as file:
-        save_file(
-            target,
-            posixpath.basename(source.name),
-            ContentFile(file.read()),
-            save=False,
-        )
 
 
 def publish_objects(objects):

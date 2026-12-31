@@ -1,7 +1,6 @@
 import copy
 import json
 import logging
-import posixpath
 import time
 import uuid
 from collections import deque
@@ -10,7 +9,6 @@ from importlib import import_module
 from asgiref.sync import async_to_sync
 from channels.generic.websocket import WebsocketConsumer
 from django.conf import settings
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Max
 from django.utils import translation
@@ -973,6 +971,14 @@ class TableConsumer(WebsocketConsumer):
         with uploads.remove_files_on_error(), transaction.atomic():
             # Before the copies are saved: see fog.lock.
             fog.lock(self.table)
+            # A replacement may have removed the files read above.
+            files = dict(
+                self.table.tableobject_set.filter(pk__in=ids).values_list("pk", "file")
+            )
+            if len(files) != len(ids):
+                raise protocol.unknown_object()
+            for source in originals.values():
+                source.file = files[source.pk]
             top = self.table.tableobject_set.aggregate(top=Max("z"))["top"]
             stacked = sorted(
                 originals.values(), key=lambda obj: (obj.z, obj.created_at)
@@ -1020,13 +1026,7 @@ class TableConsumer(WebsocketConsumer):
                     created_by=self.user,
                 )
                 if source.file:
-                    with source.file.open("rb") as file:
-                        uploads.save_file(
-                            obj.file,
-                            posixpath.basename(source.file.name),
-                            ContentFile(file.read()),
-                            save=False,
-                        )
+                    uploads.copy_file(source.file, obj.file)
                 obj.save()
                 # A marker copy belongs to its creator alone (``may_edit_marker``).
                 if source.kind != TableObject.KIND_MARKER:

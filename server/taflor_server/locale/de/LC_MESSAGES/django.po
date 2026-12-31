@@ -13247,3 +13247,75 @@ msgstr "pip:<paket>==<version> aus dem Paketindex oder git+https://<host>/<pfad>
 #: standalone/manage_extensions/forms.py:70
 msgid "Write pip:<package>==<version> or git+https://<host>/<path>@<tag>."
 msgstr "Gib pip:<paket>==<version> oder git+https://<host>/<pfad>@<tag> an."
+
+#: labels.py
+msgctxt "table"
+msgid "Replace file…"
+msgstr "Datei ersetzen…"
+
+#: labels.py
+msgctxt "table"
+msgid "Replace file"
+msgstr "Datei ersetzen"
+
+#: labels.py
+msgctxt "table"
+msgid "Choose a picture…"
+msgstr "Bild auswählen…"
+
+#: labels.py
+msgctxt "table"
+msgid "Position, size, rotation and all settings stay as they are."
+msgstr "Position, Größe, Drehung und alle Einstellungen bleiben, wie sie sind."
+
+#: labels.py
+msgctxt "table"
+msgid "Position, size, grid, fog and the explored area stay as they are."
+msgstr "Position, Größe, Raster, Nebel und der erkundete Bereich bleiben, wie sie sind."
+
+#: labels.py
+msgctxt "table"
+msgid "The new picture has a different aspect ratio. Its width and top left corner stay, and its height changes."
+msgstr "Das neue Bild hat ein anderes Seitenverhältnis. Die Breite und die linke obere Ecke bleiben, die Höhe ändert sich."
+
+#: labels.py
+msgctxt "table"
+msgid "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit. Objects that would come out of the fog are hidden from players."
+msgstr "Das neue Bild hat ein anderes Seitenverhältnis. Die Breite und die linke obere Ecke der Karte bleiben, die Höhe ändert sich. Raster und Nebel passen dann vielleicht nicht mehr. Objekte, die dadurch aus dem Nebel kämen, werden vor den Spielern verborgen."
+
+#: labels.py
+msgctxt "table"
+msgid "Choose a picture."
+msgstr "Wähle ein Bild aus."
+
+#: labels.py
+msgctxt "table"
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: labels.py
+msgctxt "table"
+msgid "Replacing…"
+msgstr "Wird ersetzt…"
+
+#: labels.py
+msgctxt "table"
+msgid "The file has been replaced."
+msgstr "Die Datei ist ersetzt."
+
+#: labels.py
+msgctxt "table"
+msgid "The file could not be replaced."
+msgstr "Die Datei konnte nicht ersetzt werden."
+
+#: operations.py
+msgid "Only an image can replace an image."
+msgstr "Nur ein Bild kann ein Bild ersetzen."
+
+#: operations.py
+msgid "Only the file of an image or a map can be replaced."
+msgstr "Nur die Datei eines Bildes oder einer Karte lässt sich ersetzen."
+
+#: transfer/export.py
+msgid "This game is being exported. Try again when that is done."
+msgstr "Dieses Spiel wird gerade exportiert. Versuch es danach noch einmal."

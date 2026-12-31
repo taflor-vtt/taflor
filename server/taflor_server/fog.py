@@ -157,6 +157,25 @@ class Mask:
         data = self.bits.to_bytes((self.cols * self.rows + 7) // 8, "little")
         return HEADER.pack(self.cols, self.rows) + zlib.compress(data)
 
+    def on_height(self, battlemap, height):
+        """This mask of ``battlemap`` for the same map with another ``height``: what is explored
+        stays at its place, measured from the map's top left corner, and an added part is
+        unexplored. (A resize stretches the mask with the map instead.)"""
+        new = Mask.for_box(battlemap.width, height)
+        data = self._data()
+        old_cols = [int((col + 0.5) * self.cols / new.cols) for col in range(new.cols)]
+        for row in range(new.rows):
+            middle = (row + 0.5) * height / new.rows
+            old_row = int(middle * self.rows / battlemap.height)
+            if old_row >= self.rows:
+                break
+            start, bits = old_row * self.cols, 0
+            for col, old_col in enumerate(old_cols):
+                index = start + old_col
+                bits |= (data[index >> 3] >> (index & 7) & 1) << col
+            new.bits |= bits << (row * new.cols)
+        return new
+
     def fully_explored(self):
         """Whether every sample is explored."""
         return self.bits == (1 << self.cols * self.rows) - 1

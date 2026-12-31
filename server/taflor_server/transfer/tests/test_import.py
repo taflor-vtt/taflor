@@ -16,7 +16,9 @@ from django.test import TestCase, override_settings
 from PIL import Image
 
 from taflor_server import covers, fog
+from taflor_server.api import create_file_object
 from taflor_server.models import Combat, Document, Game, Table, TableObject
+from taflor_server.tests.utils import webp_with_own_chunk
 from taflor_server.transfer import export, importer
 from taflor_server.transfer.archive import ImportRefused
 from taflor_server.transfer.tests.helpers import (
@@ -116,6 +118,24 @@ class RoundTripTest(ImportMixin, TestCase):
         export.export_game(game, again)
         before, after = parts(read_archive(data)), parts(read_archive(again.getvalue()))
         self.assertEqual(self.normal(before, self.game), self.normal(after, game))
+
+    def test_images_stay_byte_for_byte_the_same(self):
+        """A WebP with a RIFF chunk of its own, in both file formats."""
+        contents = [webp_with_own_chunk(extended) for extended in (False, True)]
+        table = self.game.tables.get()
+        for number, content in enumerate(contents):
+            create_file_object(
+                table, self.gm, content, "image/webp", 0, 0, name=f"own {number}"
+            )
+        data = self.archive_bytes()
+        packed = read_archive(data).values()
+        game = self.run_import(data).game
+        for number, content in enumerate(contents):
+            with self.subTest(number):
+                self.assertIn(content, packed)
+                obj = TableObject.objects.get(table__game=game, name=f"own {number}")
+                with obj.file.open("rb") as file:
+                    self.assertEqual(file.read(), content)
 
     def normal(self, found, game):
         """The parts without ids, the key and what an import changes by design."""

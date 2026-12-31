@@ -15,8 +15,8 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.3.0"` since 1.7.0 (`"1.2.0"` from 1.4 to 1.6,
-`"1.1.0"` from 1.1 to 1.3, `"1.0.0"` in 1.0). MINOR adds names, MAJOR breaks them, as for the
+`api.API_VERSION` is the server API's version, `"1.4.0"` since 1.10 (`"1.3.0"` from 1.7 to
+1.9, `"1.2.0"` from 1.4 to 1.6, `"1.1.0"` from 1.1 to 1.3, `"1.0.0"` in 1.0). MINOR adds names, MAJOR breaks them, as for the
 plugin API, and CI refuses a break of a name or signature without a new MAJOR of both
 `API_VERSION` and the product. An announced break in a MINOR release of Taflor
 ([The product version](../../integrating/versioning.md#product-version)) therefore changes
@@ -73,6 +73,7 @@ api.create_objects(table, [
 | `create_object(table, user, kind, values)` | an object from the fields of an `object.create` message without `type`, `kind` and `request`. Tokens, props, GM info and dice are centred on `x`/`y`. A new object goes on top unless `z` is given. A kind the table's capabilities leave out (dice, paths, GM info) is refused, as at the socket. A marker gets no colour of its own, so the clients take its creator's | the object |
 | `create_objects(table, specs, *, user=None)` | many objects at once, all or nothing: each spec is `create_object`'s values with its `kind` and is checked the same way. See below | the objects, in the order of `specs` |
 | `create_file_object(table, user, content, content_type, x, y, *, name="", kind=None, hidden=False, fields=None)` | an image, map, audio or video object from a file or bytes, checked like an upload. `kind=KIND_MAP` makes an image a battlemap with the table's default grid. `fields` may set `width`, `height`, `rotation`, `layer`, `locked` and `data` | the object |
+| `replace_file(table, object_id, content, content_type)` | a new version of the file of an image or map, a file or bytes checked like an upload. The object keeps everything else. When the new image has a different aspect ratio than the old one, the height changes by that ratio, and the width, the top left corner and the explored fog keep their places. Objects that would come out of the fog through this are hidden from players. The old file is deleted after the commit, unless another object or a table's cloth uses it (a host's own references to it don't count), and a showcase of the image closes. `UploadError` for an unusable file, `ProtocolError` for another kind, and for as long as the game is being exported (code `rate.limited`). Since API 1.4.0 | the object |
 | `update_object(table, object_id, patch, *, by=None)` | an `object.update` patch. Tokens on a moved battlemap move with it. A linked token's mirrored keys go to its provider (`apply_token_patch`). `by` is the user id the clients show as the author | `(obj, carried)`, carried being the tokens the map took along |
 | `change_die(table, object_id, value=None, *, roll=False, by=None)` | sets a placed die, or rolls it (1 to its sides). No `Roll` is recorded | the die |
 | `delete_object(table, obj)` | deletes the object with its file and its place in combat | `None` |

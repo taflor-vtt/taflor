@@ -310,6 +310,7 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
   if (isObject(host.files) && text(host.files.uploadUrl)) {
     const uploadUrl = String(host.files.uploadUrl);
     const clothUrl = text(host.files.clothUrl);
+    const replaceUrl = text(host.files.replaceUrl);
     const maxUploadMb = host.files.maxUploadMb;
     clientHost.files = {
       maxUploadMb: typeof maxUploadMb === "number" && maxUploadMb > 0 ? maxUploadMb : 50,
@@ -331,6 +332,16 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
           ...(kept && typeof kept === "object" ? { kept } : {}),
         };
       },
+      ...(replaceUrl
+        ? {
+            /** @param {string} id @param {File} file */
+            replace(id, file) {
+              const body = new FormData();
+              body.append("file", file);
+              return http.postForm(replaceUrl.replace("{id}", encodeURIComponent(id)), body);
+            },
+          }
+        : {}),
       ...(clothUrl
         ? {
             /** @param {File | null} file */

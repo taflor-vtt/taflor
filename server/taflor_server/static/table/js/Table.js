@@ -17,13 +17,14 @@ import { DiceLog } from "./DiceLog.js";
 import { DiceRoller } from "./DiceRoller.js";
 import { ERROR } from "./errorCodes.js";
 import { TableSkin } from "./skin.js";
+import { ReplaceDialog } from "./ReplaceDialog.js";
 import { KeepAsPrompt, UploadDialog } from "./UploadDialog.js";
 import { DicePanel } from "./DicePanel.js";
 import { DiceTray } from "./DiceTray.js";
 import { CursorSection } from "./CursorSection.js";
 import { applyEffectClasses, effectEnabled, EFFECTS_EVENT, effectsReduced, motionReduced, onMotionReducedChange } from "./effectSettings.js";
 import { CursorShare, GhostCursors, shareCursor } from "./GhostCursors.js";
-import { GmActions } from "./GmActions.js";
+import { GmActions, IMAGE_KINDS } from "./GmActions.js";
 import { Drawers } from "./Drawers.js";
 import { Hud } from "./Hud.js";
 import { Mounts } from "./plugins/mounts.js";
@@ -627,6 +628,7 @@ export class Table {
       onDrop: (files) => this.uploader.uploadFiles(files, this.camera.center()),
     });
     this.keepAsPrompt = new KeepAsPrompt({ root });
+    this.replaceDialog = new ReplaceDialog({ root, sizeProblem: (file) => this.uploader.sizeProblem(file) });
     /**
      * What a library kept of the table's objects: what the libraries said when the page was built
      * (`LibraryInfo.kept`, the GM's page config, SPEC §6.9), then what this page learns: a keep, an
@@ -2157,6 +2159,30 @@ export class Table {
   }
 
   /**
+   * Whether the GM can give the object a new version of its file here.
+   * @param {import("./objects/TableObject.js").TableObject} object
+   */
+  canReplaceFile(object) {
+    return this.access.mayManage && IMAGE_KINDS.has(object.kind) && Boolean(object.data.url && this.host.files?.replace);
+  }
+
+  /**
+   * "Replace file…": ask for the new file (ReplaceDialog.js) and send it.
+   * @param {import("./objects/TableObject.js").TableObject} object
+   */
+  async replaceFile(object) {
+    if (!this.canReplaceFile(object)) return;
+    const { url, name = "" } = object.data;
+    const target = { name, url: String(url), map: object.kind === "map" };
+    const replaced = await this.replaceDialog.open(target, async (file) => {
+      const replace = this.host.files?.replace;
+      if (!replace) throw new Error(t("readOnly.refused"));
+      this.store.upsert(await replace(object.id, file));
+    });
+    if (replaced) this.hud.notify(t("replace.done"), "info");
+  }
+
+  /**
    * "Keep as …": ask the name (the object's to start with), then keep the object in the library.
    * The object comes back with what the host now adds to it.
    * @param {import("./objects/TableObject.js").TableObject} object
@@ -2602,6 +2628,7 @@ export class Table {
       ["library-picker", () => this.libraryPicker?.isOpen],
       ["upload", () => this.uploadDialog?.isOpen],
       ["keep-as", () => this.keepAsPrompt?.isOpen],
+      ["replace-file", () => this.replaceDialog?.isOpen],
     ];
     for (const [id, isOpen] of modals) this.mounts.modals.register(id, { isOpen: /** @type {any} */ (isOpen) }, CORE_OWNER);
   }

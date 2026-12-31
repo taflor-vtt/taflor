@@ -53,8 +53,9 @@ table.example.org {
 nginx needs the upgrade headers for the WebSocket, and a body size above the largest upload.
 The largest is a game archive on the import page, up to 2,000 MB by default
 (`import.max_archive_mb`, [Settings](settings-reference.md#instance-settings)). A file on the
-table or a plugin archive may be up to 50 MB. When you change the import limit, change
-`client_max_body_size` with it:
+table (`TABLE_MAX_UPLOAD_MB`, [Files](settings-reference.md#files)) or a plugin archive may be up to
+50 MB by default. When you raise one of these limits, `client_max_body_size` has to stay above the
+largest of them:
 
 ```nginx
 server {
@@ -78,7 +79,8 @@ server {
 ```
 
 A smaller limit, such as `60m`, is fine when you import large games on the server with
-`taflor game import` instead of the page ([Import a game](backup.md#import)).
+`taflor game import` instead of the page ([Import a game](backup.md#import)). Leave some room above
+`TABLE_MAX_UPLOAD_MB`, since the request is a little larger than the file: `150m` for a limit of 140.
 `proxy_read_timeout` keeps idle table connections open. Caddy sets no limit for either.
 
 ## HSTS { #hsts }

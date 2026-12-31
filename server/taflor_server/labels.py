@@ -755,6 +755,28 @@ def table_labels() -> dict[str, str]:
         "docAccess.noAnswer": pgettext("table", "The table got no answer. Try again."),
         "tokens.showcase": pgettext("table", "Show the image of {name} to everyone"),
         "menu.showcase": pgettext("table", "Show image to everyone"),
+        "menu.replaceFile": pgettext("table", "Replace file…"),
+        "replace.title": pgettext("table", "Replace file"),
+        "replace.choose": pgettext("table", "Choose a picture…"),
+        "replace.hint": pgettext(
+            "table", "Position, size, rotation and all settings stay as they are."
+        ),
+        "replace.hintMap": pgettext(
+            "table", "Position, size, grid, fog and the explored area stay as they are."
+        ),
+        "replace.ratio": pgettext(
+            "table",
+            "The new picture has a different aspect ratio. Its width and top left corner stay, and its height changes.",
+        ),
+        "replace.ratioMap": pgettext(
+            "table",
+            "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit. Objects that would come out of the fog are hidden from players.",
+        ),
+        "replace.notImage": pgettext("table", "Choose a picture."),
+        "replace.ok": pgettext("table", "Replace"),
+        "replace.sending": pgettext("table", "Replacing…"),
+        "replace.done": pgettext("table", "The file has been replaced."),
+        "replace.failed": pgettext("table", "The file could not be replaced."),
         "showcase.close": pgettext("table", "Close"),
         "showcase.hideAll": pgettext("table", "Hide for everyone"),
         "showcase.showAll": pgettext("table", "Show to players"),

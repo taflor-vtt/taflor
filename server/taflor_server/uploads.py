@@ -3,10 +3,12 @@
 import contextvars
 import io
 import logging
+import posixpath
 import warnings
 from contextlib import contextmanager
 
-from django.core.files.base import ContentFile
+from django.core.files.base import ContentFile, File
+from django.db import transaction
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 from PIL.ExifTags import Base
@@ -118,12 +120,17 @@ def media_matches_type(upload, content_type):
 def prepare_image(upload):
     """Check an uploaded image and return ``(extension, width, height, content)``.
 
-    ``content`` is the upload itself, or a re-encoded file when the image had
-    to be turned upright (EXIF orientation) or was larger than
-    ``TABLE_MAX_IMAGE_PX`` on its longest side. Animated images are kept as
-    they are. Raises ``UploadError`` for files Pillow can't read, formats
-    that are not allowed and images with more than ``TABLE_MAX_IMAGE_PIXELS``
-    pixels, which are refused before any pixel is decoded.
+    ``content`` is the upload itself, byte for byte, or a re-encoded file when
+    the image had to be turned upright (its EXIF orientation, or the XMP one
+    when EXIF has none) or was larger than ``TABLE_MAX_IMAGE_PX`` on its
+    longest side. A re-encoded file loses what the format's own encoder
+    doesn't write, such as a program's own RIFF chunks in a WebP. Animated
+    images are kept as they are. The docs promise the unchanged file
+    (docs/extending/reference/host.md, Stored images).
+
+    Raises ``UploadError`` for files Pillow can't read, formats that are not
+    allowed and images with more than ``TABLE_MAX_IMAGE_PIXELS`` pixels,
+    which are refused before any pixel is decoded.
     """
     unsupported = _("Unsupported image format.")
     try:
@@ -145,7 +152,8 @@ def prepare_image(upload):
             upload.seek(0)
             return IMAGE_FORMATS[image_format], *image.size, upload
         orientation = image.getexif().get(Base.Orientation, 1)
-        upright = orientation in (None, 1)
+        # 2 to 8 turn or mirror the image, any other value means nothing.
+        upright = orientation not in range(2, 9)
         limit = conf.setting("TABLE_MAX_IMAGE_PX")
         if upright and max(image.size) <= limit:
             upload.seek(0)
@@ -171,6 +179,35 @@ def prepare_image(upload):
     return IMAGE_FORMATS[image_format], *image.size, ContentFile(buffer.getvalue())
 
 
+def image_size(field_file):
+    """``(width, height)`` of the stored image ``field_file``, or None when it is missing or
+    doesn't read as an image."""
+    try:
+        with warnings.catch_warnings(), field_file.open("rb") as file:
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            return Image.open(file).size
+    except Exception:
+        return None
+
+
+class _SavedFile:
+    """A file ``save_file`` stored. Once the transaction it was stored in has
+    ``committed``, its row refers to it and no failure may remove it."""
+
+    def __init__(self, storage, name, in_transaction):
+        self.storage, self.name = storage, name
+        self.in_transaction, self.committed = in_transaction, False
+
+
+def _mark_committed():
+    """The outermost transaction has committed, and with it every file stored
+    in it so far. All of them are marked, not only the one that registered
+    this: a later callback of the commit may raise, and Django then drops the
+    rest, the marks of the other files among them."""
+    for file in _saved_files.get() or ():
+        file.committed = file.committed or file.in_transaction
+
+
 @contextmanager
 def remove_files_on_error():
     """Delete the files ``save_file`` stored inside this block if it fails.
@@ -180,6 +217,9 @@ def remove_files_on_error():
     the files, so no file is left without its row. Nested in another one,
     a block that succeeds hands its files to the outer block, whose
     transaction may still roll their rows back.
+
+    Callbacks of ``transaction.on_commit`` run inside the block, too. When one
+    of them fails, the rows are committed already, so the files stay.
     """
     saved = []
     outer = _saved_files.get()
@@ -187,11 +227,13 @@ def remove_files_on_error():
     try:
         yield
     except BaseException:
-        for storage, name in saved:
+        for file in saved:
+            if file.committed:
+                continue
             try:
-                storage.delete(name)
+                file.storage.delete(file.name)
             except OSError:
-                logger.warning("Could not remove %s after a failed save", name)
+                logger.warning("Could not remove %s after a failed save", file.name)
         raise
     else:
         if outer is not None:
@@ -209,6 +251,16 @@ def save_file(field_file, name, content, save=True):
     field_file.save(name, content, save=False)
     saved = _saved_files.get()
     if saved is not None:
-        saved.append((field_file.storage, field_file.name))
+        in_transaction = transaction.get_connection().in_atomic_block
+        saved.append(_SavedFile(field_file.storage, field_file.name, in_transaction))
+        if in_transaction:
+            transaction.on_commit(_mark_committed)
     if save:
         field_file.instance.save()
+
+
+def copy_file(source, target):
+    """Store a copy of the field file ``source`` in ``target``, chunk by chunk, so a large
+    file is never held in memory. The row is saved later."""
+    with source.open("rb") as file:
+        save_file(target, posixpath.basename(source.name), File(file), save=False)

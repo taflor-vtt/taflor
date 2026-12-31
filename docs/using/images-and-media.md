@@ -33,8 +33,14 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
 
-A file may be up to 50 MB. Taflor scales images larger than 4096 pixels on their longest side
-down to that size.
+A file may be up to 50 MB, unless the server's operator has set another limit. An image may have up
+to 64 megapixels.
+
+Taflor stores an image exactly as you upload it, with two exceptions. An image with more than 4096
+pixels on its longest side is scaled down to that size, and an image that says in its EXIF or XMP
+data that it is rotated or mirrored, as photos from a camera often do, is turned upright. In both
+cases Taflor writes a new file, and additional data that another program saved in the image is lost.
+Animated images always stay as they are.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
 name, to keep the image there as well as putting it on the table. The dialog remembers your
@@ -52,6 +58,32 @@ table](decorating.md)). *Use as battlemap* turns an image into a map with a grid
 
 New images are visible to everyone. To prepare something in secret, hide it first with *Hide from
 players* and show it when the moment comes.
+
+### Replacing the file { #replace }
+
+When you have a new version of a picture, for example a map you exported again from your map
+program, you don't have to set it up anew:
+
+1. Right-click the image or battlemap and choose *Replace file…*.
+2. Choose the new picture. You can also drop it onto the dialog or paste it with ++ctrl+v++.
+3. Click *Replace*.
+
+Everything else stays: position, size, rotation, layer, name, whether players see it, the grid,
+the fog of war and what the players have explored. Everyone who sees the image gets the new
+picture at once. The old file is deleted, and copies you made of the image keep theirs. There is no
+undo, so keep the old picture if you may want it back.
+
+If the new picture has a different aspect ratio, the dialog says so. The width and the top left
+corner then stay where they are, and the height changes. The grid and the tokens keep their places,
+and a part that the new picture adds at the bottom starts unexplored. Check whether the grid
+and the fog still fit the picture.
+
+A shorter map can leave objects outside it that were in the fog before. Taflor hides them from the
+players, as with *Hide from players*, so that replacing the file reveals nothing. Show them again
+when you want the players to see them.
+
+While the game is being exported, the file can't be replaced. Try again when the export is done.
+Available since 1.10.
 
 ## Audio and video { #media }
 

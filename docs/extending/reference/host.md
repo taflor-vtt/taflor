@@ -451,8 +451,8 @@ three non-empty strings (`SourceRef`). A host whose records have integer keys st
 | `TABLE_CSP` | the table page's Content Security Policy (§10.9): `"enforce"` (the default since 0.9) blocks and reports violations, `"report-only"` reports them and blocks nothing, `False` sends no policy. `True` means `"report-only"`, any other value stops the start |
 | logger `taflor_server.csp` | the CSP reports, as warnings, rate-limited per client and in total. Route it into the host's web log |
 | `CSRF_FAILURE_VIEW` (optional) | `"taflor_server.csrf.csrf_failure"` answers a refused JSON request with the code `csrf.failed` (403), which the table client reads as "reload for a new token". Without it the host's own view answers |
-| `TABLE_MAX_UPLOAD_MB` | the largest file a table takes, in MiB (`TABLE_MAX_UPLOAD_MB * 1024 * 1024` bytes): uploads, library adds and `api.create_file_object`. A larger file is refused with `payload.too_large` (413 when the request is already too large). The page config passes it on as `host.files.maxUploadMb`, and `api.max_upload_bytes()` gives it in bytes. Default `50`. Since 0.6.0 |
-| `TABLE_MAX_IMAGE_PX` | the longest side of a stored image, in pixels. A larger upload is scaled down to it, an animated one is kept as it is. Default `4096`. Since 0.6.0 |
+| `TABLE_MAX_UPLOAD_MB` | the largest file a table takes, in MiB (`TABLE_MAX_UPLOAD_MB * 1024 * 1024` bytes): uploads, library adds and `api.create_file_object`. A larger file is refused with `payload.too_large` (413 when the request is already too large). The page config passes it on as `host.files.maxUploadMb`, and `api.max_upload_bytes()` gives it in bytes. The standalone server reads it from the environment variable of the same name (since 1.10). Default `50`. Since 0.6.0 |
+| `TABLE_MAX_IMAGE_PX` | the longest side of a stored image, in pixels. A larger upload is scaled down to it, an animated one is kept as it is ([Stored images](#stored-images)). Default `4096`. Since 0.6.0 |
 | `TABLE_MAX_IMAGE_PIXELS` | the most pixels (width times height) an uploaded image may have. A larger one is refused with `payload.too_large` before it is decoded, against decompression bombs. Default `64_000_000`. Since 0.6.0 |
 | `TABLE_DOCUMENTS` | the limits of the document store, a dict: `max_bytes` (a document's name and data as compact JSON, default 256 KiB), `max_depth` (default 32), `quota_documents` (per plugin and game, default 5,000) and `quota_bytes` (per plugin and game, default 50 MiB). See [The document API](documents.md#limits). Since 0.11.0 |
 | `TABLE_PROP_MAX_MB` | the largest 3D model the prop import in the admin downloads, in MiB. Default `30`. Since 0.6.0 |
@@ -460,6 +460,26 @@ three non-empty strings (`SourceRef`). A host whose records have integer keys st
 
 A host sets only the settings it changes: every one of them has a default, except that
 `STATICFILES_FINDERS` has to list Taflor's finder.
+
+### Stored images { #stored-images }
+
+An image within the limits is stored byte for byte as it was uploaded: its longest side has at most
+`TABLE_MAX_IMAGE_PX` pixels, it has at most `TABLE_MAX_IMAGE_PIXELS` pixels, and neither
+its EXIF nor its XMP data asks for a rotation. An animated image is stored unchanged whatever its longest side. This holds for the
+upload, a library add and `api.create_file_object`, and the file stays the same when its object is
+duplicated and when its game is exported and imported. So a program can keep data of its own in an
+image, such as additional RIFF chunks in a WebP, and a plugin can read them from the file's URL.
+
+Taflor re-encodes an image in two cases: its longest side is over the limit, or its orientation
+(2 to 8) turns or mirrors it. The orientation comes from the EXIF data, or from `tiff:Orientation` in
+the XMP data when the EXIF data has none. The new file has the same format, and additional chunks are lost. An
+import checks each file like an upload, so an instance with lower limits than the one that wrote the
+archive re-encodes the images over its `TABLE_MAX_IMAGE_PX`. It refuses the archive when a file is
+over its `TABLE_MAX_UPLOAD_MB` or `TABLE_MAX_IMAGE_PIXELS`. A game's cover is always encoded anew.
+
+The standalone server answers a request for a part of an upload (`Range`) with that part, since 1.10.
+A host that serves its media with a web server or an object store gets this from there. Django's own
+`django.views.static.serve` always sends the whole file.
 
 ### Not stable { #settings-not-stable }
 

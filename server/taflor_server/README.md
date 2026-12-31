@@ -655,6 +655,7 @@ them: at `/` in the standalone project, at `/table/` in PhaseSix. Who may use th
 |---|---|---|---|
 | `GET <id>/` | `table:detail` | GM, players, viewers | full-viewport client page of the table; a denied user gets the page with status 403 and a config without any table details |
 | `POST <id>/upload/` | `table:upload` | GM | multipart `file`, optional `x`, `y`, `name`, `keep_library` and `keep_as`: see "Upload rules" |
+| `POST <id>/objects/<uuid>/file/` | `table:object_file` | GM | multipart image `file` (upload checks): a new version of the file of an image or map, everything else of the object stays (`operations.replace_file`); 200 with the object, 404 `object.unknown`, 409 `rate.limited` while the game is exported |
 | `POST <id>/cloth/` | `table:cloth` | GM | multipart image `file` (upload checks) or `clear=1`: sets or removes the table cloth image; 200 with the table dict |
 | `GET <id>/sources/` | `table:sources` | GM | `{"kinds": [...], "sources": [...]}` for the token picker (see below) |
 | `GET <id>/props/` | `table:props` | GM | `{"props": [PropDef, ...]}` in library order for the prop picker (see "3D props") |
@@ -685,7 +686,7 @@ ClientHost's configuration (SPEC §3.5), whose schema is `page-config/v1.json` i
   `{id}`; only when the host has token providers), `library` (`url` with `{provider}` and
   `providers` `[{id, label, keep}]`; for the GM only, when the host has libraries), `rolls`
   (`url`; only with the capability `rolls`), `props`, `prefs` (`url`, `initial` and the same for
-  `dice`), `files` (`uploadUrl`, `clothUrl`, `maxUploadMb`), `theme` (`skin`) and `i18n`
+  `dice`), `files` (`uploadUrl`, `clothUrl`, `replaceUrl` with `{id}`, `maxUploadMb`), `theme` (`skin`) and `i18n`
   (`lang`). A provider that is left out hides its feature;
 - `plugins`: the enabled plugin lock, each entry optionally with the manifest fields the
   client's loader needs (`manifest`: `kind`, `requires`, `contributes`, `performance`, `styles`,
@@ -731,7 +732,8 @@ Settings):
   already too large);
 - images must be PNG/JPEG/GIF/WEBP, checked with Pillow (SVG is rejected). One with more than
   `TABLE_MAX_IMAGE_PIXELS` pixels (default 64 million) is refused before decoding, and the
-  stored picture is scaled down to `TABLE_MAX_IMAGE_PX` (default 4096) on its longer side. The
+  stored picture is scaled down to `TABLE_MAX_IMAGE_PX` (default 4096) on its longer side. One
+  within the limits and without a rotation in its EXIF or XMP data is stored byte for byte. The
   object is scaled so its longer side is ≤ 1024 world px;
 - video/audio are accepted by an allowlist of the content type the client declares (the file
   itself is not sniffed; the stored extension, and so the served type, comes from the
