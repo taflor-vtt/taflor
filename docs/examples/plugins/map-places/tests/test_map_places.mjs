@@ -25,6 +25,23 @@ test("it names the places of a map it knows, and leaves other maps alone", async
   assert.equal(bench.elements().length, 0);
 });
 
+test("a map renamed to another one it knows shows that map's places", async () => {
+  const bench = imageOverlayBench({ object: { name: "Kesterby" } });
+  const mounted = await mountPlugin(manifest, { dir, mounts: bench.mounts });
+  bench.settle();
+  const [element] = bench.elements();
+  bench.change({ name: "Kesterby caves" });
+  assert.equal(element.textContent, "Smugglers' stairsThe flooded grotto");
+  assert.deepEqual(bench.elements(), [element]);
+  // The old map's places are gone for the pointer as well.
+  assert.equal(bench.click(0.61, 0.7), false);
+  assert.equal(bench.click(0.55, 0.6), true);
+  assert.deepEqual(mounted.notices.at(-1), ["The flooded grotto is one of the places on this map.", "info"]);
+  bench.change({ name: "Kesterby" });
+  assert.equal(element.textContent, "The old lighthouseKesterby harbour");
+  await mounted.unmount();
+});
+
 test("a click on a place or its name tells about it, at every zoom", async () => {
   const bench = imageOverlayBench({ object: { name: "Kesterby" } });
   const mounted = await mountPlugin(manifest, { dir, mounts: bench.mounts });

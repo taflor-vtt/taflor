@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "map-places",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "client",
   "title": {"en": "Map places", "de": "Orte auf der Karte"},
   "description": {"en": "Names on a map that stay readable at every zoom and can be clicked: the example of an image overlay."},
