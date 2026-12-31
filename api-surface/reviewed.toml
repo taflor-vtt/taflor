@@ -6,8 +6,3 @@
 # entry = "server-api:create_object"
 # digest = "<the digest the check prints>"
 # reason = "a new keyword parameter with a default"
-
-[[reviewed]]
-entry = "plugin-api:PluginContext"
-digest = "2b31d4d99f741fad"
-reason = "ctx has the new members objects and table (1.2.0). Plugins only read ctx, and its other members are unchanged"

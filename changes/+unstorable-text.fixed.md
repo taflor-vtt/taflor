@@ -1,1 +1,0 @@
-An object or a plugin's table value whose text holds a NUL character or half a surrogate pair is refused with `payload.invalid`. Before, the database refused it, and the server logged a traceback and answered `internal.error`.

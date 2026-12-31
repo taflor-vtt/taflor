@@ -1,1 +1,0 @@
-Plugins can keep a value on the table with `ctx.table`: the game master sets it, the server stores it, and every client's copy of the plugin hears of the change. The plugin API is 1.2.0. Players receive the value too, so it is no place for secrets.

@@ -6,6 +6,21 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.11.0 (2027-01-01)
+
+### Added
+
+- Plugins can keep a value on the table with `ctx.table`: the game master sets it, the server stores it, and every client's copy of the plugin hears of the change. The plugin API is 1.2.0. Players receive the value too, so it is no place for secrets.
+- Plugins can read the objects on the table with `ctx.objects`, create, change and delete them, and hear of changes. The server checks every write like a change by the user, and the plugin's manifest has to ask for `objects.write`. It is part of plugin API 1.2.0. In protocol 3, `object.update` and `object.delete` take an optional `request`, which the sender's copy of the answer carries.
+
+### Fixed
+
+- An object or a plugin's table value whose text holds a NUL character or half a surrogate pair is refused with `payload.invalid`. Before, the database refused it, and the server logged a traceback and answered `internal.error`.
+- The documentation now says that the server doesn't apply a plugin manifest's `dataPolicies` yet. They are checked at the install only, so everything a plugin keeps in `data.ext` of an object goes to every player who sees the object. Secrets belong in a hidden object.
+- The example plugin `map-places` is 0.1.1. When a map gets the name of another map the plugin knows, it
+  shows that map's places instead of the old ones.
+
+
 ## 1.10.0 (2027-01-01)
 
 ### Added

@@ -1,1 +1,0 @@
-The documentation now says that the server doesn't apply a plugin manifest's `dataPolicies` yet. They are checked at the install only, so everything a plugin keeps in `data.ext` of an object goes to every player who sees the object. Secrets belong in a hidden object.
