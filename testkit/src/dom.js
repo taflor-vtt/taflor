@@ -101,6 +101,15 @@ export class Element {
   removeAttribute(name) { delete this.attributes[name]; }
   append(...nodes) { this.childNodes.push(...adopt(this, nodes)); }
   prepend(...nodes) { this.childNodes.unshift(...adopt(this, nodes)); }
+  insertBefore(node, before) {
+    if (!before) {
+      this.append(node);
+      return node;
+    }
+    const [adopted] = adopt(this, [node]);
+    this.childNodes.splice(this.childNodes.indexOf(before), 0, adopted);
+    return node;
+  }
   after(...nodes) {
     const parent = this.parentElement;
     if (!parent) return;

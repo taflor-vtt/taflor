@@ -1,6 +1,6 @@
 ---
 id: plugin-api
-summary: "The ctx object a plugin's activate gets in plugin API 1.0, member by member, and the @taflor/api module."
+summary: "The ctx object a plugin's activate gets in plugin API 1.1, member by member, and the @taflor/api module."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -8,7 +8,8 @@ applies_to: pre-release
 
 # Plugin API (ctx) { #plugin-api }
 
-Plugin API `1.0.0` (`API_VERSION` of `@taflor/api`). A manifest's `api` is a semver range over
+Plugin API `1.1.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.10, which added
+`ctx.ui.imageOverlay`. It was `1.0.0` before. A manifest's `api` is a semver range over
 it, `"^1.0"`. The typed declarations are the JSDoc of
 `server/taflor_server/static/table/js/api/index.js` (`PluginContext`, `PluginUi`, `PluginTools`,
 `PluginToolDef`, `PluginRegistry`, `Plugin`).
@@ -38,7 +39,7 @@ export default {
 | `perf` | `enabled(key)` (a plugin key or a core switch), `reduced`, `on("change", fn)` |
 | `prefs` | `get(key)`, `set(key, value) → Promise`: the user's preferences the server keeps, only the bundled plugins' picks (token frame, ping, cursor, trail, dice skin and effects). Other keys read `undefined`, and `set` rejects them |
 | `local` | `get(key)`, `set(key, value)`: per-device JSON values in `localStorage`, namespaced (`table.plugin.<id>.<key>`) |
-| `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)) |
+| `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)), and since 1.1 `imageOverlay` ([overlays on images and maps](../plugins.md#image-overlays)) |
 | `tools` | `register(def) → unregister`, `activate(id) → boolean`, `deactivate(id)`, `isActive(id)` ([tools](../plugins.md#tools)) |
 | `messages` | `send(name, payload) → Promise`, `on(name, fn(payload, {by})) → off`: the plugin's own namespaced messages `x.<id>.<name>` ([below](#messages)) |
 | `dispose(fn)` | runs `fn` when the plugin stops, in reverse order |
@@ -48,12 +49,27 @@ Every handler a plugin gives `ctx` runs through its guard: an error is caught, l
 reported, and past the error budget (20 errors within 60 s) the plugin is switched off for the
 page load.
 
-!!! note "Not in plugin API 1.0 yet"
+!!! note "Not in plugin API 1.1 yet"
     The design (SPEC §7.5) also has `objects`, `table`, `selection`, `camera`, `sound`,
     `documents` and `messages.query`. They come with later API versions. Until then a plugin can't
     write objects or table data, and reads the camera or the selection only through
     hooks (`selection.changed`, `camera.settled`, `object.*`). A system's sheet reaches its
     documents through the [sheet protocol](sheet-protocol.md).
+
+## `ctx.ui.imageOverlay` { #image-overlay }
+
+Since plugin API 1.1. `imageOverlay({id, kinds?, match?, mount}) → remove`.
+[Overlays on images and maps](../plugins.md#image-overlays) explains it.
+
+| type | members |
+|---|---|
+| `ImageOverlayDef` | `id`, `kinds?` (`"image"`, `"map"`), `match?(object) → boolean`, `mount(el, overlay) → OverlayHandlers \| void` |
+| `OverlayHandle` | `object` (as it is now), `signal`, `setPoints(points)` |
+| `OverlayHandlers` | `update?(view)`, `click?(point, {pointerType})`, `hover?(point \| null)`, `dispose?()` |
+| `OverlayView` | `object`, `width`, `height`, `scale`, `pixelRatio`, `visible` (`OverlayBox \| null`) |
+| `OverlayPoint` | `id`, `x`, `y`, `radius?`, `boxes?` (`OverlayBox[]`), `label?` |
+| `OverlayBox` | `x`, `y`, `width`, `height`, in fractions of the object before its rotation |
+| `OverlayObject` | the object's data, frozen, without the explored area of its fog: `id`, `kind`, `name`, `url`, `x`, `y`, `width`, `height`, `rotation`, `z`, `layer`, `hidden`, `locked`, `data` |
 
 ## Messages { #messages }
 

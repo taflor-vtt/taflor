@@ -8,7 +8,8 @@
 // players. The player and the viewer see it come, move and go, and the viewer can't change it.
 // The player's connection drops while the GM changes the note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
 // once and connects. Markers and a prop, on a second table, draw no box; a note on its map layer
-// lies in a battlemap's halo. No page logs an error. Each step prints one line; the first failure
+// lies in a battlemap's halo. A plugin's overlay on a battlemap shows its <img> sharply at the
+// largest zoom, and its points can be clicked, by a player only where the fog is explored. No page logs an error. Each step prints one line; the first failure
 // ends the run with exit code 1. A step that loads pages runs again when a network change on the
 // host broke a load (testkit's retryOnNetworkChange), each time in a fresh browser context.
 import { mkdirSync, readFileSync } from "node:fs";
@@ -38,7 +39,7 @@ const { values: args } = parseArgs({
 });
 if (!args.base || !args.seed) throw new Error("usage: smoke.mjs --base URL --seed FILE [--browser chromium|firefox]");
 const base = args.base.replace(/\/$/, "");
-/** @type {{table: string, login: string, logins: Record<"gm" | "player" | "viewer", {username: string, password: string}>, boxless_table: string, boxless: {id: string, style: string | null}[], map_note: string}} */
+/** @type {{table: string, login: string, logins: Record<"gm" | "player" | "viewer", {username: string, password: string}>, boxless_table: string, boxless: {id: string, style: string | null}[], map_note: string, overlay_table: string, overlay_map: string}} */
 const seed = JSON.parse(readFileSync(args.seed, "utf8"));
 const tableUrl = base + seed.table;
 
@@ -334,6 +335,83 @@ try {
     await context.close();
   });
   log("markers and a prop on the map layer draw no box, a note there lies in the halo, the prop is in 3D");
+
+  // A plugin's overlay on a battlemap (ctx.ui.imageOverlay, SPEC §7.9). The camera drops
+  // will-change once it settles, and the browser then rasters the overlay's content at the scale
+  // it has: the stripes of its <img> are black and white at the largest zoom, not grey.
+  for (const [role, from] of /** @type {const} */ ([["gm", gm.context], ["player", player.context]])) {
+    await inOwnContext(`the ${role}'s overlay table`, role, from, async (context) => {
+      const page = await context.newPage();
+      await page.goto(base + seed.overlay_table);
+      await waitConnected(page);
+      await waitForObject(page, seed.overlay_map);
+      const map = objectElement(page, seed.overlay_map);
+      /** Where a spot of the map (in fractions) is on the screen. */
+      const spot = async (x, y) => {
+        const box = await map.boundingBox();
+        check(box !== null, "the map has no box");
+        return { x: box.x + x * box.width, y: box.y + y * box.height };
+      };
+      /** What the plugin was called with since the last time, without the updates. */
+      const calls = () => page.evaluate(() => globalThis.smokeOverlay.splice(0).filter(({ name }) => name !== "update"));
+      await page.waitForFunction(() => globalThis.smokeOverlay?.some(({ name }) => name === "update"), null, { timeout: TIMEOUT_MS });
+      const layers = await map.evaluate((element) => [...element.querySelector(".table-object__content").children].map((child) => child.className));
+      const order = ["table-object__image", "table-image-overlay", "table-grid", "table-fog"].map((name) => layers.findIndex((layer) => layer.split(" ").includes(name)));
+      check(order.every((at, index) => at === index), `the overlay lies in the wrong place: ${layers.join(", ")}`);
+
+      // The player's fog is decoded a moment after the map comes: the first hover waits for it.
+      const port = await spot(0.29, 0.75);
+      const overPort = () => map.evaluate((element) => element.title === "Port" && getComputedStyle(element).cursor === "pointer");
+      for (const end = Date.now() + TIMEOUT_MS; !(await overPort()); ) {
+        check(Date.now() < end, "no hand and tooltip over the port");
+        await page.mouse.move(port.x + 1, port.y);
+        await page.mouse.move(port.x, port.y);
+        await page.waitForTimeout(100);
+      }
+      await calls();
+      const clicked = page.waitForFunction(() => globalThis.smokeOverlay.some(({ name }) => name === "click"), null, { timeout: TIMEOUT_MS });
+      await page.mouse.click(port.x, port.y);
+      await clicked;
+      check(JSON.stringify(await calls()) === JSON.stringify([{ name: "click", id: "port", pointerType: "mouse" }]), "the port's click didn't come once");
+      check((await page.locator(".table-object.is-selected").count()) === 0, "a click on a point of a locked map selected it");
+      const fort = await spot(0.75, 0.75);
+      await page.mouse.move(fort.x, fort.y);
+      await page.mouse.click(fort.x, fort.y);
+      await page.waitForTimeout(400);
+      const fortClicked = (await calls()).some(({ name, id }) => name === "click" && id === "fort");
+      check(fortClicked === (role === "gm"), `the ${role}'s click on the point in the fog ${fortClicked ? "came" : "didn't come"}`);
+
+      // Zoom to the largest scale at the tile, then let the camera settle.
+      const tile = page.locator(".smoke-tile");
+      const at = await spot(330 / 1200, 270 / 600);
+      await page.mouse.move(at.x, at.y);
+      await page.evaluate(() => globalThis.smokeOverlay.splice(0));
+      for (let step = 0; step < 30; step += 1) await page.mouse.wheel(0, -240);
+      await page.waitForFunction(() => globalThis.smokeOverlay.some(({ name, scale }) => name === "update" && Math.abs(scale - 6) < 1e-6), null, { timeout: TIMEOUT_MS });
+      const updates = await page.evaluate(() => globalThis.smokeOverlay.filter(({ name }) => name === "update").length);
+      check(updates <= 3, `the zoom called update ${updates} times`);
+      await page.waitForTimeout(300);
+      const box = await tile.boundingBox();
+      check(box !== null && Math.abs(box.width - 252) < 1, `the tile is ${box?.width} px wide, not 252`);
+      // The strip's darkest and lightest px, read from a screenshot: what the user sees.
+      const strip = await page.screenshot({ clip: { x: Math.round(box.x) + 40, y: Math.round(box.y) + 40, width: 60, height: 4 } });
+      const contrast = await page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const paint = canvas.getContext("2d");
+        paint.drawImage(image, 0, 0);
+        const values = [...paint.getImageData(0, 1, image.width, 1).data].filter((_, index) => index % 4 === 0);
+        return Math.max(...values) - Math.min(...values);
+      }, strip.toString("base64"));
+      check(contrast > 200, `the overlay's <img> is blurred at scale 6: its stripes differ by ${contrast} of 255`);
+      log(`the ${role}'s overlay is sharp at scale 6 (stripes differ by ${contrast} of 255), its points answer`);
+      await context.close();
+    });
+  }
 
   // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
   const end = await objectPosition(gm.page, note);

@@ -18,6 +18,7 @@ table uses, so they work with the Taflor version these docs describe.
 | [Content plugin](content.md) | `sea-patterns` | content | two cloth patterns from a data file and SVG tiles |
 | [Skin](skin.md) | `ink-cobalt`, `harbour-skin` | skin | an ink with its CSS, and a look for the whole table |
 | [Client plugin](client.md) | `lantern` | client | a table effect, a menu entry and a tool with a key |
+| [Image overlay](overlay.md) | `map-places` | client | names on a map that can be clicked, drawn over the picture |
 | [Game system](system.md) | `pbta-system` | system | a character type, a sheet and named rolls |
 | [Your first server extension](../first-server-extension.md) | `clocks` | client, with a server extension | an object kind and two commands on the server, drawn by the plugin |
 

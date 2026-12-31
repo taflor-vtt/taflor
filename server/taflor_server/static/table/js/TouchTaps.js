@@ -147,6 +147,7 @@ export class TouchTaps {
     // A held press is no click: nothing after it is its double click.
     table.pressGuard.forget();
     table.transformer.abandon(press.pointerId);
+    table.imageOverlays.dropPress();
     if (press.touch) {
       // The finger opens the menu instead of panning: it stops moving the table, and it taps nothing.
       if (this.pan?.pointerId === press.pointerId) {

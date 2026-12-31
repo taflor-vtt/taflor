@@ -81,6 +81,7 @@ export class ImageObject extends TableObject {
       this._fog?.destroy();
       /** @type {FogOverlay | null} */
       this._fog = null;
+      this.fogDrawn = null;
       return;
     }
     if (!this._fog) this._fog = new FogOverlay();
@@ -88,7 +89,19 @@ export class ImageObject extends TableObject {
     if (layer.parentElement !== this.content) this.content.insertBefore(layer, this.content.querySelector(":scope > .table-image-frame"));
     layer.classList.toggle("is-gm", this.viewer.seesHidden);
     const { width, height } = this.data;
-    this._fog.update({ wire: this.data.fog ?? null, style: active.fog.style, width, height, cell: active.grid.size });
+    /** Settles once the fog shows what the data say. @type {Promise<void> | null} */
+    this.fogDrawn = this._fog.update({ wire: this.data.fog ?? null, style: active.fog.style, width, height, cell: active.grid.size });
+  }
+
+  /**
+   * Whether the user sees what lies at a point of the object's local frame: not where the fog of
+   * war covers it, unless they see through it.
+   * @param {number} x
+   * @param {number} y
+   */
+  exploredAt(x, y) {
+    if (this.viewer.seesHidden || !activeFog(this.data)) return true;
+    return !!this._fog?.exploredAt(this.data.width, this.data.height, x, y);
   }
 
   /** @param {boolean} [fade] */

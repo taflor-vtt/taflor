@@ -1240,8 +1240,8 @@ The entries under `contributes` are short names; a table that uses the porthole 
 
 ### 7.5 The `ctx` API
 
-`ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0).
-New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
+`ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0,
+and `ui.imageOverlay` since api 1.1). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
 (`.d.ts` generated from JSDoc) and as reference docs (§13).
 
 ```js
@@ -1258,7 +1258,8 @@ New members MAY be added in minor versions. Typed declarations are published as 
   selection: { ids, on("change", fn) },
   camera:    { viewRect(), flyTo(rect), toWorld(x, y), toScreen(x, y), on("settle", fn) },
   frame:     { request(cb, {fps?, perfKey}) → cancel },          // §7.10.3
-  ui:        { addMenu, contextMenu, hud, settings, looks, inspector, drawer, notify }, // §7.9
+  ui:        { addMenu, contextMenu, hud, settings, looks, inspector, drawer, notify,
+               imageOverlay },                                        // §7.9; imageOverlay: api 1.1
   tools:     { register(def) → unregister, activate(id), deactivate(id), isActive(id) }, // §7.8
   hooks:     { on(name, fn), filter(name, fn, {priority}), provide(name, impl) },   // §7.10
   messages:  { send(name, payload), query(name, payload, {to}) → Promise, on(name, fn) },
@@ -1506,6 +1507,7 @@ ctx.tools.register({
 | Modal | `ui.modal({id, isOpen})` | while `isOpen()` is true the table's keys stay off; the plugin's overlay handles its own Escape |
 | Inspector | `ui.inspector.fieldset(kindOrStar, {id, label, when?(objects, access), mount(el, objects, update) → show?})` | after the core's fieldsets; shows while a selected object is of its kind and `when` says so (default: the user may edit all of them); `mount` runs once, `show(objects)` with every update; `update(patch, final?)` patches the shown objects the user may edit |
 | Drawer | `ui.drawer.open({id, label, gate?, mount(el) → dispose})` | the side drawer the token and prop pickers use, one open at a time; it closes with its button, when another opens, when `gate` turns false (default: not read-only) and with the plugin |
+| Image overlay (api 1.1) | `ui.imageOverlay({id, kinds?, match?(object), mount(el, overlay) → {update?, click?, hover?, dispose?}})` | an element on each image and map that `match` takes, above the picture and below its effect, grid, fog and frame (below) |
 | Toast | `ui.notify(message, level)` | |
 
 - A plugin MUST NOT insert DOM outside the element it was given. CSS from plugins MUST be scoped
@@ -1520,6 +1522,36 @@ ctx.tools.register({
   reported and its tab still goes. A `mount` MUST be synchronous: what a promise brings is not used
   (no teardown, no `show`), and the client warns about it. The core MUST NOT call plugin components
   by name (today `_applyAccess` calls about 20 panels by name, SAS1 §1c).
+
+**Image overlays** (`ui.imageOverlay`, api 1.1, `ImageOverlays.js`). A view of one browser: nothing
+of it is stored or sent.
+
+- The element lies in the object's content, so it moves, zooms and turns with it. It is clipped to
+  the picture, inert, and nothing in it takes the pointer. Overlays of several plugins lie in the
+  order they were registered.
+- `match` and `mount` MUST run only for objects the user sees. They get a frozen copy of the object's
+  data without the explored area of its fog. `match` is asked again when data other than the box
+  change. A new `url` ends the overlay and mounts a new one.
+- `update(view)` MUST NOT run per frame (§7.10.3 P-1): it runs after `mount`, when the camera settled,
+  when the viewport or the pixel ratio changed and when the object changed and came to rest, and
+  only if the view differs from the last one. `view`: `{object, width, height, scale, pixelRatio,
+  visible}`, `visible` in fractions of the object before its rotation, null when out of view.
+- `overlay.setPoints(points)` names what can be clicked: `{id, x, y, radius?, boxes?, label?}` in
+  fractions of the object, at most 2000 points and 16 boxes per point. The core does the hit test
+  (P-5). Points are compared by `id` between lists. With `boxes` the radius doesn't count. Boxes are
+  cut at the object's edge.
+- Which point is hit: an exact hit before a finger's near miss, the upper overlay before the lower one,
+  a box before a radius, the first box in the list, the nearest centre. A finger may miss a box by
+  10 CSS px and a centre by at least 22.
+- A user who doesn't see through the fog of war MUST hit a point only where both its `x`, `y` and the
+  spot under the pointer are explored.
+- A press on a point still selects, drags or pans as elsewhere. Only its release, when it was neither
+  dragged, held nor a pinch and no tool took it, is a `click`, also on a read-only table. It leaves
+  the selection as it is unless the press itself had selected a movable object.
+- An error in `match` leaves the object without the overlay until its data change, one in `mount`
+  until it gets a new file (or `match` said no in between).
+  An error in `update` keeps the overlay. When the overlay ends, `overlay.signal` is aborted, `dispose`
+  runs and the element goes; what `update` rejects with after that is not reported.
 
 ### 7.10 Hooks and events
 
@@ -1813,6 +1845,7 @@ Every bundled plugin MUST have tests that run with `@taflor/testkit`. The kit pr
   With `bundle: true` it imports the plugin's bundle (`_bundle/`, §10.8) instead of its source
   entry
 - `fakeTable()` and `memorySync()` as listed in §13.3
+- `imageOverlayBench()`, one image or map with a plugin's overlays on it (§7.9)
 - registry and namespace assertions
 - the manifest validator
 - the perf probe for animated contributions

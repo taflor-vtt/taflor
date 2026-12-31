@@ -32,7 +32,7 @@ __version__ = "1.10.0.dev0"
 PROTOCOL_VERSION = 3
 
 #: The plugin API version (SPEC §3.7). Pre-release: no API has been published yet.
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 
 #: Every schema's ``$id`` starts with this.
 BASE_URI = "https://taflor.org/schemas/"
