@@ -9,7 +9,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readBundle } from "../../scripts/bundle/sources.mjs";
-import { Access, API_URL, coreRegistries, Emitter, ErrorReporter, PluginLoader, pluginMessages, pluginTable } from "./client.js";
+import { Access, API_URL, coreRegistries, Emitter, ErrorReporter, PluginLoader, pluginMessages, pluginObjects, pluginTable } from "./client.js";
 import { fakeHost } from "./host.js";
 import { assertValidManifest, declaredMessages } from "./manifest.js";
 import { perfProbe } from "./perf.js";
@@ -76,16 +76,43 @@ registerHooks({
  */
 
 /**
- * The table of a sync, as the page's `ObjectStore` keeps it: from the last `state` or
- * `table.updated`, those that came before included.
+ * The table and the objects of a sync, as far as `ctx.table` and `ctx.objects` read them from the
+ * page's `ObjectStore`, without its elements: from the messages, those that came before included.
  * @param {import("./sync.js").MemorySync} sync
  */
-function tableOf(sync) {
-  const store = Object.assign(new Emitter(), { table: /** @type {any} */ (null) });
+function storeOf(sync) {
+  const objects = new Map();
+  const store = Object.assign(new Emitter(), {
+    table: /** @type {any} */ (null),
+    objects,
+    confirmed: new Map(),
+    interacting: new Set(),
+    applyingState: false,
+  });
+  const upsert = (/** @type {any} */ data) => {
+    const known = objects.get(data.id);
+    if (known) known.data = data;
+    else objects.set(data.id, { id: data.id, data });
+    store.emit(known ? "changed" : "added", objects.get(data.id));
+  };
+  const remove = (/** @type {string} */ id) => {
+    const object = objects.get(id);
+    if (objects.delete(id)) store.emit("removed", object);
+  };
   const take = (/** @type {any} */ message) => {
-    if (message.type !== "state" && message.type !== "table.updated") return;
-    store.table = message.table;
-    store.emit(message.type === "state" ? "state" : "table", message.table);
+    if (message.type === "state") {
+      store.table = message.table;
+      store.applyingState = true;
+      const ids = new Set((message.objects ?? []).map((/** @type {any} */ data) => data.id));
+      for (const id of [...objects.keys()]) if (!ids.has(id)) remove(id);
+      for (const data of message.objects ?? []) upsert(data);
+      store.emit("state", message.table);
+      store.applyingState = false;
+    } else if (message.type === "table.updated") {
+      store.table = message.table;
+      store.emit("table", message.table);
+    } else if (message.type === "object.upserted") upsert(message.object);
+    else if (message.type === "object.deleted") remove(message.id);
   };
   for (const message of sync.messages ?? []) take(message);
   sync.on("message", take);
@@ -149,6 +176,7 @@ export async function mountPlugin(manifest, options = {}) {
     asset_version: manifest.version,
     manifest,
   };
+  const store = storeOf(sync);
   const loader = new PluginLoader([entry], {
     registries,
     host,
@@ -161,7 +189,8 @@ export async function mountPlugin(manifest, options = {}) {
     },
     reporter: new ErrorReporter({ send: (message) => (reports.push(message), true) }),
     messages: pluginMessages(sync),
-    table: pluginTable({ store: tableOf(sync), sync, access }),
+    table: pluginTable({ store, sync, access }),
+    objects: pluginObjects({ store, sync, access }),
     importModule: async () => ({ default: recording }),
     base: () => base,
     isBundled: () => options.bundled === true,

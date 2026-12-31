@@ -963,6 +963,7 @@ def update_object(
     roll_check=None,
     as_gm=True,
     as_server=False,
+    reply_to=None,
 ):
     """Apply an ``object.update`` patch and broadcast the change.
 
@@ -987,6 +988,8 @@ def update_object(
     ``as_gm=False`` applies it as a player (the data-key policies), and
     ``as_server=True`` as the host's own call through ``api``, which may
     write the data keys only the server writes. The socket never sets it.
+    ``reply_to`` ``(channel name, request)``: that socket's copy of the change
+    carries the request.
     """
     die = None
     with transaction.atomic():
@@ -1046,6 +1049,7 @@ def update_object(
         by=by,
         die=die,
         fling=None if fling is None else {"ms": fling["ms"]},
+        reply_to=reply_to,
     )
     moved = protocol._box(before) != protocol._box(obj)
     if (before.hidden or moved) and fog.reveals(obj):
@@ -1380,7 +1384,7 @@ def change_die(
     return obj
 
 
-def delete_object(table, obj):
+def delete_object(table, obj, reply_to=None):
     """Delete ``obj`` with its file, take it out of combat and tell everyone.
 
     The objects under a deleted battlemap come out of its fog. ``obj`` is
@@ -1389,6 +1393,7 @@ def delete_object(table, obj):
     read is enough there (the fog lock serialises those changes); locking
     the row before ``combat.forget_token`` locks the combat would invert
     ``combat.add``'s order (combat, then the token's key share).
+    ``reply_to`` as for ``update_object``.
     """
     with transaction.atomic():
         fog.lock(table)
@@ -1399,7 +1404,13 @@ def delete_object(table, obj):
         obj.delete()
         # Its file goes after the commit (``file_cleanup``).
         after_commit(shaping.forget_object, obj)
-        after_commit(protocol.broadcast_deleted, table, object_id, was_hidden)
+        after_commit(
+            protocol.broadcast_deleted,
+            table,
+            object_id,
+            was_hidden,
+            reply_to=reply_to,
+        )
         if in_combat:
             after_commit(combat.broadcast, table)
         if battlemap:

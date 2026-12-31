@@ -154,6 +154,14 @@
      "ms": 600,
      "roll": true
     }
+   },
+   {
+    "type": "object.update",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "x": 1
+    },
+    "request": "q1"
    }
   ],
   "invalid": [
@@ -213,6 +221,17 @@
      "patch": {
       "x": 1
      }
+    }
+   },
+   {
+    "why": "request is no text",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "x": 1
+     },
+     "request": 7
     }
    }
   ]
@@ -311,6 +330,11 @@
    {
     "type": "object.delete",
     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "type": "object.delete",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "request": "q2"
    }
   ],
   "invalid": [
@@ -318,6 +342,14 @@
     "why": "id missing",
     "data": {
      "type": "object.delete"
+    }
+   },
+   {
+    "why": "request is no text",
+    "data": {
+     "type": "object.delete",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "request": 7
     }
    }
   ]

@@ -8,11 +8,11 @@ applies_to: pre-release
 
 # Plugin API (ctx) { #plugin-api }
 
-Plugin API `1.2.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.11, which added `ctx.table`. It
-was `1.1.0` in Taflor 1.10, which added `ctx.ui.imageOverlay`, and `1.0.0` before. A manifest's `api` is a semver range over
+Plugin API `1.2.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.11, which added `ctx.objects` and
+`ctx.table`. It was `1.1.0` in Taflor 1.10, which added `ctx.ui.imageOverlay`, and `1.0.0` before. A manifest's `api` is a semver range over
 it, `"^1.0"`. The typed declarations are the JSDoc of
 `server/taflor_server/static/table/js/api/index.js` (`PluginContext`, `PluginUi`, `PluginTools`,
-`PluginToolDef`, `PluginTableApi`, `PluginRegistry`, `Plugin`).
+`PluginToolDef`, `PluginObjectsApi`, `PluginTableApi`, `PluginRegistry`, `Plugin`).
 
 ## The entry module { #entry }
 
@@ -42,6 +42,7 @@ export default {
 | `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)), and since 1.1 `imageOverlay` ([overlays on images and maps](../plugins.md#image-overlays)) |
 | `tools` | `register(def) → unregister`, `activate(id) → boolean`, `deactivate(id)`, `isActive(id)` ([tools](../plugins.md#tools)) |
 | `messages` | `send(name, payload) → Promise`, `on(name, fn(payload, {by})) → off`: the plugin's own namespaced messages `x.<id>.<name>` ([below](#messages)) |
+| `objects` | since 1.2: `get(id)`, `all(filter?)`, `create(kind, fields?) → Promise`, `update(id, patch) → Promise`, `delete(id) → Promise`, `on(event, fn) → off`: the objects on the table ([below](#objects)) |
 | `table` | since 1.2: `info`, `ext()`, `setExt(value) → Promise`, `on("change", fn) → off`: the table, and what the plugin keeps on it ([below](#table)) |
 | `dispose(fn)` | runs `fn` when the plugin stops, in reverse order |
 | `log` | `warn`, `error`: the console, tagged with the plugin id |
@@ -51,10 +52,9 @@ reported, and past the error budget (20 errors within 60 s) the plugin is switch
 page load.
 
 !!! note "Not in plugin API 1.2 yet"
-    The design (SPEC §7.5) also has `objects`, `selection`, `camera`, `sound`,
-    `documents` and `messages.query`. They come with later API versions. Until then a plugin can't
-    write objects, and reads the camera or the selection only through
-    hooks (`selection.changed`, `camera.settled`, `object.*`). A system's sheet reaches its
+    The design (SPEC §7.5) also has `selection`, `camera`, `sound`, `documents` and
+    `messages.query`. They come with later API versions. Until then a plugin reads the camera or
+    the selection only through hooks (`selection.changed`, `camera.settled`). A system's sheet reaches its
     documents through the [sheet protocol](sheet-protocol.md).
 
 ## `ctx.ui.imageOverlay` { #image-overlay }
@@ -71,6 +71,54 @@ Since plugin API 1.1. `imageOverlay({id, kinds?, match?, mount}) → remove`.
 | `OverlayPoint` | `id`, `x`, `y`, `radius?`, `boxes?` (`OverlayBox[]`), `label?` |
 | `OverlayBox` | `x`, `y`, `width`, `height`, in fractions of the object before its rotation |
 | `OverlayObject` | the object's data, frozen, without the explored area of its fog: `id`, `kind`, `name`, `url`, `x`, `y`, `width`, `height`, `rotation`, `z`, `layer`, `hidden`, `locked`, `data` |
+
+## `ctx.objects` { #objects }
+
+Since plugin API 1.2. [Reading and changing objects](../plugins.md#objects) explains it.
+
+| member | what |
+|---|---|
+| `get(id)` | the object as this user's client has it, a frozen copy, or null. The same copy until the object changes. While this user drags it, with the box as it is on screen |
+| `all(filter?)` | all objects, as copies. `filter` is `{kind?, layer?}` with exact values, or a function that gets the copy |
+| `create(kind, fields?) → Promise` | resolves with the new object's id once `get` gives the object. `fields` are `x`, `y`, `width`, `height`, `rotation`, `z`, `name`, `data`, and for a game master `hidden`, `locked`, `layer`, `controlled_by` and a token's `source` |
+| `update(id, patch) → Promise` | changes the fields the patch names. `data` merges key by key, `data.ext` plugin by plugin (null removes the plugin's part) |
+| `delete(id) → Promise` | deletes the object |
+| `on("added" \| "changed" \| "removed", fn) → off` | `fn(object)` with a copy, on `removed` the last one. Also for the plugin's own writes. `changed` can fire although nothing is different. Quiet during a full state and for an object this user is dragging |
+| `on("state", fn) → off` | `fn()` runs after every full state: the first one and one after each reconnect |
+
+A copy (`ObjectView`) has the object's fields: `id`, `kind`, `name`, `x`, `y`, `width`, `height`,
+`rotation`, `z`, `layer`, `hidden`, `locked`, `controlled_by`, `url`, `data`, and where they apply
+`source` (what a token stands for), `html` (a note's text as the server renders it), `fogged` and
+`meta` (what the host adds). Other fields are the core's and may change. `kind` is always the full id, such as `note` or
+`gminfo:gminfo`. `data.ext` has every plugin's part that this user may see.
+
+`create` takes these kinds:
+
+| kind | who |
+|---|---|
+| the plugin's own | the game master, and players where `playerFields.create` is true. Name it by the short name from the manifest (`"buoy"`) or in full (`"sea-pack:buoy"`). A short name of the plugin's own wins over a core kind of the same name |
+| `note`, `token`, `prop` | the game master, and players as far as the player permissions allow |
+| `map` | the same, but without a picture, because a plugin can't upload one |
+| `measure:measure`, `paths:path`, `markers:marker`, `dice:die` | the same. Every player may place markers |
+| `gminfo:gminfo` | the game master only. Always hidden from the players |
+
+Images, audio and video need an upload, which `ctx.objects` doesn't have. `create` rejects them with
+`kind.unavailable`.
+
+`create`, `update` and `delete` reject with an error that has a `code`:
+
+| `code` | why |
+|---|---|
+| `role.denied` | the user may not do this. Without sending anything also when the manifest's `permissions` lack `objects.write`, or when the data names another plugin in `ext`. The error's `message` says which |
+| `role.viewer` | the user is a viewer. Nothing was sent |
+| `object.unknown` | there is no such object, or the user may not know of it |
+| `object.locked` | the object is locked, and the user is no game master |
+| `kind.unavailable` | the kind doesn't exist in this game or can't be created without an upload |
+| `payload.invalid`, `payload.too_large` | a field or the data is not what the kind allows, or larger than 64 KiB |
+| null | there was no answer. Either the write wasn't sent (no connection, or the table is read-only right now), or the connection was lost or no answer came within 15 s. In that case the server may have done it. Look for the object after the reconnect before you create it again |
+
+The browser checks the permission and the plugin id in `ext`, because the server can't tell which plugin
+sent a message. That keeps a plugin to what its admin was shown. It is no sandbox.
 
 ## `ctx.table` { #table }
 

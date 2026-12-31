@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/object.delete.json",
   "title": "object.delete (client → server)",
-  "description": "Delete an object. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "description": "Delete an object. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set). With 'request' (since 1.11) the sender's copy of the object.deleted that follows carries it.",
   "type": "object",
   "required": [
     "type",
@@ -11,6 +11,9 @@
   "properties": {
     "type": {
       "const": "object.delete"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
     },
     "id": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"

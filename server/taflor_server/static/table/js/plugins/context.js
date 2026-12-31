@@ -8,11 +8,12 @@ import { entryId } from "./ids.js";
 import { Tools } from "../tools.js";
 import { Mounts } from "./mounts.js";
 import { MessageError } from "./messages.js";
+import { OBJECT_EVENTS } from "./objects.js";
 import { lazyRecord, persistedId } from "./registry.js";
 
 /**
  * The `ctx` of one plugin (SPEC §7.5): a frozen object with the members the base plugins of rows
- * 1-6 need, `messages` (§6.6) and `table`. The rest of §7.5 (`objects`, `selection`, `camera`,
+ * 1-6 need, `messages` (§6.6), `table` and `objects`. The rest of §7.5 (`selection`, `camera`,
  * the rest of `ui`, `sound`, `documents`) comes with the tasks that need it.
  *
  * It exposes no part of the core: no `Table`, `ObjectStore`, `Camera` or DOM node. What it hands
@@ -45,6 +46,9 @@ export const PREF_FIELDS = Object.freeze({
   "dice-effects.tint": ["dice", "effect_tint"],
 });
 
+/** The permission `ctx.objects` needs to write (`permissions.json`, §7.3). */
+const OBJECTS_WRITE = "objects.write";
+
 /** The prefix of a plugin's per-device keys in `localStorage` (`ctx.local`). */
 export const LOCAL_PREFIX = "table.plugin.";
 
@@ -65,6 +69,8 @@ export const LOCAL_PREFIX = "table.plugin.";
  * @property {Tools} [tools]  the table's tool chain (`ctx.tools`, §7.8)
  * @property {import("./messages.js").PluginMessages} [messages]  the page's namespaced messages
  *   (`ctx.messages`, §6.6); without, a plugin's `send` rejects and `on` hears nothing
+ * @property {import("./objects.js").PluginObjects} [objects]  the page's objects (`ctx.objects`); without,
+ *   there are none and writes reject
  * @property {import("./tableExt.js").PluginTable} [table]  the page's table (`ctx.table`); without,
  *   it stays unknown: `info` and `ext()` are null and `setExt` rejects
  */
@@ -145,6 +151,25 @@ export function createContext(entry, services) {
   if (labels) tracked(setPluginLabels(id, labels));
 
   const pluginHooks = hooks.forPlugin({ id });
+
+  /**
+   * The page's objects for a write, once the manifest asks for the permission (§7.3). It keeps a
+   * plugin to what its admin was shown. It is no sandbox: a plugin's code runs in the page.
+   */
+  const writableObjects = () => {
+    live();
+    if (!manifest.permissions?.some((permission) => permission.name === OBJECTS_WRITE)) {
+      throw new MessageError(`${id} may not write objects: its manifest's "permissions" lacks "${OBJECTS_WRITE}"`, ERROR.roleDenied);
+    }
+    if (!services.objects) throw new MessageError("this page has no table", null);
+    return services.objects;
+  };
+  /**
+   * The full id of a kind the plugin names: its own kinds by their short names, before a core
+   * kind of the same name.
+   * @param {string} kind
+   */
+  const kindNamed = (kind) => (Object.hasOwn(/** @type {object} */ (plugin.contributes.objectKinds ?? {}), kind) ? persistedId(plugin, "objectKinds", kind) : kind);
 
   /**
    * A kind as registered (§7.7): its manifest half merged in (`withKindSpec`), its context menu
@@ -525,6 +550,36 @@ export function createContext(entry, services) {
         const type = messageType(id, name);
         if (typeof handler !== "function") throw new TypeError(`${id}: messages.on takes a function`);
         return tracked(services.messages?.on(type, guard("message", handler)) ?? (() => {}));
+      },
+    }),
+    // The table's objects: frozen copies, and writes the server checks like the user's own.
+    objects: Object.freeze({
+      /** @param {string} objectId */
+      get: (objectId) => services.objects?.get(objectId) ?? null,
+      /** @param {import("./objects.js").ObjectFilter} [filter] */
+      all: (filter) => services.objects?.all(filter) ?? [],
+      /** @param {string} kind @param {Record<string, any>} [props] */
+      async create(kind, props) {
+        const objects = writableObjects();
+        if (typeof kind !== "string") throw new TypeError(`${id}: objects.create takes a kind`);
+        return objects.create(id, kindNamed(kind), props);
+      },
+      /** @param {string} objectId @param {Record<string, any>} patch */
+      async update(objectId, patch) {
+        await writableObjects().update(id, objectId, patch);
+      },
+      /** @param {string} objectId */
+      async delete(objectId) {
+        await writableObjects().delete(objectId);
+      },
+      /** @param {"added" | "changed" | "removed" | "state"} event @param {(object?: any) => void} handler */
+      on(event, handler) {
+        live();
+        if (event !== "state" && !OBJECT_EVENTS.includes(event)) throw new TypeError(`${id}: objects has no event ${event}`);
+        if (typeof handler !== "function") throw new TypeError(`${id}: objects.on takes a function`);
+        const run = guard("hook", handler);
+        if (event === "state") return tracked(services.objects?.onState(() => void run()) ?? (() => {}));
+        return tracked(services.objects?.on(event, (object) => void run(object)) ?? (() => {}));
       },
     }),
     // The table, and what this plugin keeps on it (`table.ext.<id>`, §7.11), its own only.

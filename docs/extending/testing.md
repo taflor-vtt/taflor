@@ -57,6 +57,12 @@ The kit starts the plugin before the table's state arrives, as the page does, so
 `await mounted.sync.settle()` deliver the state. `mounted.sync.table.ext` is what the "server" keeps,
 and `mounted.emit({type: "table.updated", table})` plays a change by someone else.
 
+[`ctx.objects`](plugins.md#objects) works on the same sync: `memorySync({objects})` gives the table
+its first objects, and `mounted.sync.calls` lists every write as `["create", kind, fields]`,
+`["update", id, patch]` or `["delete", id]`. The kit refuses what the server would refuse by role,
+lock, permission and kind. It doesn't check `data` against a kind's keys or its `dataSchema`, so try
+those on a real table.
+
 With `bundle: true` (and `dir`), the kit starts the plugin from its bundle in `<dir>/_bundle/`
 instead of its source entry (SPEC §10.8). Pass a path instead of `true` to take the bundle from
 another folder that holds its `bundle.json`, such as one that `bundle-plugins.mjs --out DIR`

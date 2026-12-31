@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/object.deleted.json",
   "title": "object.deleted (server → client)",
-  "description": "An object was deleted, or became hidden for this reader (SPEC §6.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "description": "An object was deleted, or became hidden for this reader (SPEC §6.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set). 'request' (since 1.11) is in the copy of the socket whose object.delete or object.update carried it.",
   "type": "object",
   "required": [
     "type",
@@ -11,6 +11,9 @@
   "properties": {
     "type": {
       "const": "object.deleted"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
     },
     "id": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"

@@ -1896,7 +1896,14 @@ def group_send(group, message, exclude=None, reply_to=None):
 
 
 def broadcast_upserted(
-    obj, was_hidden=False, by=None, die=None, fling=None, shaper=None, controllers=None
+    obj,
+    was_hidden=False,
+    by=None,
+    die=None,
+    fling=None,
+    shaper=None,
+    controllers=None,
+    reply_to=None,
 ):
     """Send ``obj`` to the GM, and to the players only while they may see it.
 
@@ -1912,7 +1919,8 @@ def broadcast_upserted(
     the players' (``shaping``: from the cache, without asking the host).
     ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects.
     ``controllers``: its ``controller_ids()`` where a batch read them
-    together; else read once here for both shapes.
+    together; else read once here for both shapes. ``reply_to``: whose copy,
+    the upsert or the deletion, carries a request (``group_send``).
     """
     table = obj.table
     shaper = shaper or shaping.Shaper(table)
@@ -1925,18 +1933,25 @@ def broadcast_upserted(
         extra["die"] = die
     if fling is not None:
         extra["fling"] = fling
-    broadcast_gm_upserted(obj, shaper=shaper, controllers=controllers, **extra)
+    broadcast_gm_upserted(
+        obj, shaper=shaper, controllers=controllers, reply_to=reply_to, **extra
+    )
     if not obj.hidden_from_players:
         shape = shaper.shape(obj, False, controllers)
         group_send(
             table.players_group,
             {"type": "object.upserted", "object": shape, **extra},
+            reply_to=reply_to,
         )
     elif not was_hidden:
-        group_send(table.players_group, {"type": "object.deleted", "id": str(obj.pk)})
+        group_send(
+            table.players_group,
+            {"type": "object.deleted", "id": str(obj.pk)},
+            reply_to=reply_to,
+        )
 
 
-def broadcast_gm_upserted(obj, shaper=None, controllers=None, **extra):
+def broadcast_gm_upserted(obj, shaper=None, controllers=None, reply_to=None, **extra):
     """Send ``obj`` in the GM's shape to the GM group alone, e.g. after
     something only the GM sees of it changed. ``controllers``: its
     ``controller_ids()``, if the caller read them."""
@@ -1948,15 +1963,17 @@ def broadcast_gm_upserted(obj, shaper=None, controllers=None, **extra):
             "object": shaper.shape(obj, True, controllers),
             **extra,
         },
+        reply_to=reply_to,
     )
 
 
-def broadcast_deleted(table, object_id, was_hidden):
-    """Tell everyone ``object_id`` is gone; players only if they could see it."""
+def broadcast_deleted(table, object_id, was_hidden, reply_to=None):
+    """Tell everyone ``object_id`` is gone; players only if they could see it.
+    ``reply_to``: whose copy carries a request (``group_send``)."""
     message = {"type": "object.deleted", "id": str(object_id)}
-    group_send(table.gm_group, message)
+    group_send(table.gm_group, message, reply_to=reply_to)
     if not was_hidden:
-        group_send(table.players_group, message)
+        group_send(table.players_group, message, reply_to=reply_to)
 
 
 # A forgotten showcase expires after a long session; reconnects within it see it.

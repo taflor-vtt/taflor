@@ -100,11 +100,18 @@ map_note = TableObject.objects.create(
 # The overlay's plugin: a picture of stripes as an <img>, three bitmap px to a stripe and six to a
 # world px, so at the camera's largest scale a stripe is three screen px wide. At any smaller
 # raster they blur into grey. Two places can be clicked, one in the explored half and one in the
-# fog. What the table calls lands in `smokeOverlay`.
+# fog. What the table calls lands in `smokeOverlay`. The smoke writes with its `ctx.table` and
+# `ctx.objects` (`smokePlugin`), and what they tell each page lands in `smokePlugin.heard`.
 OVERLAY_JS = """
 const calls = (globalThis.smokeOverlay = []);
 export default {
   activate(ctx) {
+    const heard = [];
+    globalThis.smokePlugin = { table: ctx.table, objects: ctx.objects, heard };
+    ctx.table.on("change", () => heard.push({ event: "table", ext: ctx.table.ext() }));
+    for (const event of ["added", "changed", "removed"]) {
+      ctx.objects.on(event, ({ id, name, data }) => heard.push({ event, id, name, ext: data.ext ?? null }));
+    }
     ctx.ui.imageOverlay({
       id: "places",
       kinds: ["map"],
@@ -143,7 +150,10 @@ OVERLAY_MANIFEST = {
     "title": {"en": "Smoke overlay"},
     "description": {"en": "The browser smoke's overlay."},
     "license": "MPL-2.0",
-    "api": "^1.1",
+    "api": "^1.2",
+    "permissions": [
+        {"name": "objects.write", "reason": "The smoke's notes"},
+    ],
     "entry": "main.js",
 }
 archive = io.BytesIO()

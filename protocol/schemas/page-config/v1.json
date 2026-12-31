@@ -437,7 +437,8 @@
             "styles": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/styles"},
             "labels": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/labels"},
             "sheets": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/sheets"},
-            "messages": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/messages"}
+            "messages": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/messages"},
+            "permissions": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/permissions"}
           }
         }
       },

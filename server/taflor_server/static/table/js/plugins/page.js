@@ -5,6 +5,7 @@ import { ErrorReporter, loadPlugins } from "./loader.js";
 import { pluginMessages } from "./messages.js";
 import { offlineMessages } from "./offline.js";
 import { registries } from "./registry.js";
+import { pluginObjects } from "./objects.js";
 import { pluginTable } from "./tableExt.js";
 
 /**
@@ -31,6 +32,7 @@ export function startPlugins({ plugins, host, sync, table }) {
     tools: table.tools,
     messages: pluginMessages(sync),
     table: pluginTable({ store: table.store, sync, access: table.access }),
+    objects: pluginObjects({ store: table.store, sync, access: table.access }),
     reporter,
     search: location.search,
   });
@@ -64,7 +66,12 @@ export function startOfflinePlugins({ plugins, table, host, base }) {
     tools: table.tools,
     // The page's sync (OfflineSync) answers them as the offline authority.
     ...(table.sync ? { messages: pluginMessages(table.sync) } : {}),
-    ...(table.store ? { table: pluginTable({ store: table.store, sync: table.sync, access: table.access }) } : {}),
+    ...(table.store
+      ? {
+          table: pluginTable({ store: table.store, sync: table.sync, access: table.access }),
+          objects: pluginObjects({ store: table.store, sync: table.sync, access: table.access }),
+        }
+      : {}),
     reporter: new ErrorReporter(),
     search: location.search,
     ...(base ? { base } : {}),

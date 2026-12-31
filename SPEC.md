@@ -918,6 +918,7 @@ defines `plugins.changed` (since 1.2, below), which no server sends.
 Changes from v1 in the core set (the schemas have every field):
 
 - `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}` or, since 0.12.0, an image object's `{id}`. The server resolves name, picture and owner. It refuses an image players don't see: hidden, in or (on the map layer) under unexplored fog, or a battlemap whose own fog isn't explored everywhere, and closes the showcase for everyone once the image is hidden, fogged, deleted or gets another file.
+- `object.update` and `object.delete` take an optional `request` (since 1.11). The sender's copy of the `object.upserted` or `object.deleted` that follows carries it, no other copy does. An update that takes the object into unexplored fog is answered to a player with `object.deleted`.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
 - `plugins.changed {plugin, change}` (in the schema since 1.2) was meant for the open tables of a
   game whose plugin the registry switched off as malware. Taflor switches no plugin off for the
@@ -1241,7 +1242,7 @@ The entries under `contributes` are short names; a table that uses the porthole 
 ### 7.5 The `ctx` API
 
 `ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0,
-`ui.imageOverlay` since api 1.1 and `table` since api 1.2). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
+`ui.imageOverlay` since api 1.1, `objects` and `table` since api 1.2). New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
 (`.d.ts` generated from JSDoc) and as reference docs (§13).
 
 ```js
@@ -1253,7 +1254,7 @@ The entries under `contributes` are short names; a table that uses the porthole 
   host:      { tokens?, library?, sheets?, rolls?, prefs, files, theme, i18n, capabilities },
   registry:  Registries,                         // §7.6; register(id, def) → unregister()
   objects:   { get(id), all(filter?), create(kind, props), update(id, patch), delete(id),
-               on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"
+               on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"; api 1.2
   table:     { info, ext(), setExt(value), on("change", fn) },  // ext(): table.ext[<id>]; api 1.2
   selection: { ids, on("change", fn) },
   camera:    { viewRect(), flyTo(rect), toWorld(x, y), toScreen(x, y), on("settle", fn) },
@@ -1294,7 +1295,25 @@ The entries under `contributes` are short names; a table that uses the porthole 
   keys aside. The handler gets no arguments.
 - Every client at the table receives the whole `table.ext`, players' and viewers' too, so a plugin
   MUST NOT keep secrets there.
-- `ctx.objects.update` MUST NOT accept writes to another plugin's `data.ext.<other>`.
+- `ctx.objects.get` and `all` give frozen copies of what the user's client has, other plugins'
+  `data.ext` included, and nothing more. `filter` is a function of the copy or `{kind?, layer?}`.
+  `kind` in a copy is the full id.
+- `ctx.objects.create` resolves with the new id, `update` and `delete` with nothing, each once `get`
+  shows the result. The answer is `object.created` for a create, and for the others the sender's
+  copy of `object.upserted` or `object.deleted` with the `request` (§6.6). They reject like
+  `setExt`, with the refusal's `code` or with null when there was no answer, and then the
+  server may have done the write. Nothing is queued.
+- `create` takes the plugin's own kinds by their short names, before a core kind of the same name,
+  and every other kind by its full id. Kinds that need an upload are refused with
+  `kind.unavailable`.
+- Without `objects.write` in the manifest's `permissions` (§7.3) `create`, `update` and `delete` MUST
+  reject with `role.denied` without sending. Reading needs no permission. The check runs in the
+  browser and is no sandbox.
+- `ctx.objects.create` and `update` MUST NOT accept writes to another plugin's `data.ext.<other>`:
+  they reject with `role.denied` without sending.
+- `ctx.objects.on` follows the rules of the `object.*` hooks (§7.10.3): nothing for an object the
+  user is dragging and nothing during a full state, after which `state` fires. `changed` also
+  fires for the plugin's own writes. `state` gives the handler no arguments, the others a copy.
 - The context MUST NOT expose the `Table` instance, the `ObjectStore`, `Camera` internals or DOM
   nodes of core components. Plugins get DOM only from mount points they were given (§7.9).
   Rationale: today's hosts reach into `table.selection`, `table.store` and panel fields

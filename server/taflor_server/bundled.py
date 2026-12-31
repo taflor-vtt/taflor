@@ -98,6 +98,7 @@ PAGE_MANIFEST_FIELDS = (
     "labels",
     "sheets",
     "messages",
+    "permissions",
 )
 
 FINDER = "taflor_server.bundled.BundledPluginsFinder"

@@ -169,6 +169,7 @@ test("every inline js snippet of the extending pages runs in activate(ctx)", asy
       if (code.includes("--8<--") || /^\s*import /m.test(code)) continue;
       const manifest = {
         manifestVersion: 2, id: "docs-snippet", version: "0.1.0", kind: "client", title: { en: "Snippet" }, api: "^1.2", entry: "main.js",
+        permissions: [{ name: "objects.write", reason: "The docs' notes" }],
         performance: [{ key: "glow", cost: { blink: "low", gecko: "low" } }],
       };
       const mounted = await mountPlugin(manifest, { plugin: { activate: new AsyncFunction("ctx", code) } });

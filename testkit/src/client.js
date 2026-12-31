@@ -49,6 +49,7 @@ export { FrameScheduler, FRAME_BUDGET_MS } from "../../server/taflor_server/stat
 export { Access } from "../../server/taflor_server/static/table/js/access.js";
 export { ErrorReporter, PluginLoader } from "../../server/taflor_server/static/table/js/plugins/loader.js";
 export { MessageError, pluginMessages } from "../../server/taflor_server/static/table/js/plugins/messages.js";
+export { pluginObjects } from "../../server/taflor_server/static/table/js/plugins/objects.js";
 export { pluginTable } from "../../server/taflor_server/static/table/js/plugins/tableExt.js";
 export { Emitter } from "../../server/taflor_server/static/table/js/Emitter.js";
 
