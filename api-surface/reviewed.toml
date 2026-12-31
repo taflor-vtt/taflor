@@ -8,11 +8,6 @@
 # reason = "a new keyword parameter with a default"
 
 [[reviewed]]
-entry = "plugin-api:PluginUi"
-digest = "f49ac0d194972e4a"
-reason = "ctx.ui has the new member imageOverlay (1.1.0). Plugins only read ctx.ui, and its other members are unchanged"
-
-[[reviewed]]
 entry = "plugin-api:PluginContext"
 digest = "10f70b4a71fe6f37"
 reason = "ctx has the new member table (1.2.0). Plugins only read ctx, and its other members are unchanged"
