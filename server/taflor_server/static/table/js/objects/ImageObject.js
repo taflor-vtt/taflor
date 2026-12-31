@@ -81,6 +81,7 @@ export class ImageObject extends TableObject {
       this._fog?.destroy();
       /** @type {FogOverlay | null} */
       this._fog = null;
+      this.fogDrawn = null;
       return;
     }
     if (!this._fog) this._fog = new FogOverlay();
@@ -88,7 +89,8 @@ export class ImageObject extends TableObject {
     if (layer.parentElement !== this.content) this.content.insertBefore(layer, this.content.querySelector(":scope > .table-image-frame"));
     layer.classList.toggle("is-gm", this.viewer.seesHidden);
     const { width, height } = this.data;
-    this._fog.update({ wire: this.data.fog ?? null, style: active.fog.style, width, height, cell: active.grid.size });
+    /** Settles once the fog shows what the data say. @type {Promise<void> | null} */
+    this.fogDrawn = this._fog.update({ wire: this.data.fog ?? null, style: active.fog.style, width, height, cell: active.grid.size });
   }
 
   /**

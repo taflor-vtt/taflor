@@ -255,6 +255,40 @@ test("through the fog a player hits a point only where its centre and the pointe
   }
 });
 
+test("the fog comes back under a resting mouse: hand and tooltip go, at once or with the decoded mask", async (t) => {
+  const frames = [];
+  const { requestAnimationFrame } = globalThis;
+  globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+  t.after(() => { globalThis.requestAnimationFrame = requestAnimationFrame; });
+  const nextFrame = () => frames.splice(0).forEach((fn) => fn(0));
+  for (const decoded of [false, true]) {
+    let clear = true;
+    const bench = imageOverlayBench({ role: "player", explored: () => clear });
+    const plugin = await start(bench);
+    const { element } = bench.object;
+    plugin.handle.setPoints([{ id: "a", x: 0.5, y: 0.5, label: "Port" }]);
+    bench.hover(0.5, 0.5);
+    nextFrame();
+    assert.equal(element.title, "Port");
+    plugin.take();
+    let drawn = () => {};
+    if (decoded) bench.object.fogDrawn = new Promise((resolve) => { drawn = resolve; });
+    else clear = false;
+    bench.store.emit("changed", bench.object);
+    nextFrame();
+    if (decoded) {
+      assert.equal(element.title, "Port", "the old mask still shows");
+      clear = false;
+      drawn();
+      await new Promise(setImmediate);
+      nextFrame();
+    }
+    assert.deepEqual(plugin.names().filter((name) => name === "hover"), ["hover"]);
+    assert.equal(element.title, "Map");
+    assert.ok(!element.classList.contains("is-over-point"));
+  }
+});
+
 test("the fog layer answers by the mask it shows, and by none before it", () => {
   const fog = new FogOverlay();
   assert.equal(fog.exploredAt(100, 100, 10, 10), false);

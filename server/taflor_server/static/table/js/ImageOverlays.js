@@ -168,6 +168,12 @@ export class ImageOverlays {
     if (rec && (rec.object !== object || rec.url !== (object.data.url ?? null))) this._forget(object.id);
     else if (rec && this._hover?.overlay.object === object) this._label(this._hover);
     if (this.registry.ids().length) this._look(object.id);
+    // The fog may lie differently under a resting pointer now (the GM reset it): at once, and
+    // again when a new mask is decoded and drawn.
+    if (rec && this._pointer) {
+      this.hoverLater();
+      void /** @type {ImageObject} */ (object).fogDrawn?.then(() => this.hoverLater());
+    }
   }
 
   /** The object's box changed, maybe per pointer event: its overlays wait until it rests. @param {TableObject} object */

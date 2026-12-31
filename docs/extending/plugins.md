@@ -226,6 +226,10 @@ read-only table. Under fog of war they can click a point only when both the poin
 spot under the pointer are explored. The game master can click all of them. A click on a point of a
 locked map leaves the selection as it is.
 
+Points can't be reached with the keyboard, and screen readers don't read the overlay. Offer the same
+places in a list of your own as well, for example in a drawer (`ctx.ui.drawer.open`) with a button for
+each place.
+
 !!! warning "The fog hides, it doesn't protect"
     Your code gets the whole object and runs in the player's browser. What players must not know,
     such as the name of a place they haven't found, should not be in the plugin's files or in what
