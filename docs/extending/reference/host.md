@@ -464,14 +464,15 @@ A host sets only the settings it changes: every one of them has a default, excep
 ### Stored images { #stored-images }
 
 An image within the limits is stored byte for byte as it was uploaded: its longest side has at most
-`TABLE_MAX_IMAGE_PX` pixels, it has at most `TABLE_MAX_IMAGE_PIXELS` pixels, and its EXIF data asks
-for no rotation. An animated image is stored unchanged whatever its longest side. This holds for the
+`TABLE_MAX_IMAGE_PX` pixels, it has at most `TABLE_MAX_IMAGE_PIXELS` pixels, and neither
+its EXIF nor its XMP data asks for a rotation. An animated image is stored unchanged whatever its longest side. This holds for the
 upload, a library add and `api.create_file_object`, and the file stays the same when its object is
 duplicated and when its game is exported and imported. So a program can keep data of its own in an
 image, such as additional RIFF chunks in a WebP, and a plugin can read them from the file's URL.
 
-Taflor re-encodes an image in two cases: its longest side is over the limit, or its EXIF orientation
-(2 to 8) turns or mirrors it. The new file has the same format, and additional chunks are lost. An
+Taflor re-encodes an image in two cases: its longest side is over the limit, or its orientation
+(2 to 8) turns or mirrors it. The orientation comes from the EXIF data, or from `tiff:Orientation` in
+the XMP data when the EXIF data has none. The new file has the same format, and additional chunks are lost. An
 import checks each file like an upload, so an instance with lower limits than the one that wrote the
 archive re-encodes the images over its `TABLE_MAX_IMAGE_PX`. It refuses the archive when a file is
 over its `TABLE_MAX_UPLOAD_MB` or `TABLE_MAX_IMAGE_PIXELS`. A game's cover is always encoded anew.

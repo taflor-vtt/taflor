@@ -4,6 +4,7 @@ import are in ``transfer/tests/test_import.py``."""
 
 import io
 import tracemalloc
+from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -11,7 +12,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from taflor_server import api, uploads
+from taflor_server import api, operations, uploads
 from taflor_server.models import TableObject
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.utils import (
@@ -79,6 +80,18 @@ class UnchangedFilesTests(TableSocketTestMixin, TestCase):
                     )
                     self.assertEqual(stored(obj), content)
 
+    def test_a_library_add(self):
+        for form, extended in FORMS.items():
+            content = webp_with_own_chunk(extended)
+            for kind in ("image", "map"):
+                spec = {"kind": kind, "file": content, "content_type": "image/webp"}
+                provider = mock.Mock(**{"add.return_value": [spec]})
+                with self.subTest(form, kind=kind):
+                    (obj,) = operations.add_from_library(
+                        self.table, self.gm, provider, "entry", 0, 0
+                    )
+                    self.assertEqual((obj.kind, stored(obj)), (kind, content))
+
     def test_duplicate(self):
         gm = self.join(self.gm)
         for form, extended in FORMS.items():
@@ -119,6 +132,13 @@ class UnchangedFilesTests(TableSocketTestMixin, TestCase):
             with self.subTest(orientation=value):
                 obj = self.upload(content, "photo.jpg", "image/jpeg")
                 self.assertEqual(stored(obj) == content, unchanged)
+
+    def test_an_xmp_orientation_counts_when_exif_has_none(self):
+        for value, unchanged in ((1, True), (6, False)):
+            xmp = f'<rdf:Description tiff:Orientation="{value}"/>'.encode()
+            content = image_bytes((40, 20), "WEBP", xmp=xmp)
+            with self.subTest(orientation=value):
+                self.assertEqual(stored(self.upload(content)) == content, unchanged)
 
     def test_a_scaled_image_is_re_encoded_and_loses_the_chunk(self):
         content = webp_with_own_chunk(True)

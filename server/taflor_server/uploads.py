@@ -120,13 +120,16 @@ def prepare_image(upload):
     """Check an uploaded image and return ``(extension, width, height, content)``.
 
     ``content`` is the upload itself, byte for byte, or a re-encoded file when
-    the image had to be turned upright (EXIF orientation) or was larger than
-    ``TABLE_MAX_IMAGE_PX`` on its longest side. A re-encoded file loses what
-    the format's own encoder doesn't write, such as a program's own RIFF chunks
-    in a WebP. Animated images are kept as they are. The docs promise the
-    unchanged file (docs/extending/reference/host.md, Settings). Raises ``UploadError`` for files Pillow can't read, formats
-    that are not allowed and images with more than ``TABLE_MAX_IMAGE_PIXELS``
-    pixels, which are refused before any pixel is decoded.
+    the image had to be turned upright (its EXIF orientation, or the XMP one
+    when EXIF has none) or was larger than ``TABLE_MAX_IMAGE_PX`` on its
+    longest side. A re-encoded file loses what the format's own encoder
+    doesn't write, such as a program's own RIFF chunks in a WebP. Animated
+    images are kept as they are. The docs promise the unchanged file
+    (docs/extending/reference/host.md, Stored images).
+
+    Raises ``UploadError`` for files Pillow can't read, formats that are not
+    allowed and images with more than ``TABLE_MAX_IMAGE_PIXELS`` pixels,
+    which are refused before any pixel is decoded.
     """
     unsupported = _("Unsupported image format.")
     try:
