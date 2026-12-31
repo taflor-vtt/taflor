@@ -13280,8 +13280,8 @@ msgstr "Das neue Bild hat ein anderes Seitenverhältnis. Die Breite und die link
 
 #: labels.py
 msgctxt "table"
-msgid "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit."
-msgstr "Das neue Bild hat ein anderes Seitenverhältnis. Die Breite und die linke obere Ecke der Karte bleiben, die Höhe ändert sich. Raster und Nebel passen dann vielleicht nicht mehr."
+msgid "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit. Objects that would come out of the fog are hidden from players."
+msgstr "Das neue Bild hat ein anderes Seitenverhältnis. Die Breite und die linke obere Ecke der Karte bleiben, die Höhe ändert sich. Raster und Nebel passen dann vielleicht nicht mehr. Objekte, die dadurch aus dem Nebel kämen, werden vor den Spielern verborgen."
 
 #: labels.py
 msgctxt "table"

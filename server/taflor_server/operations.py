@@ -801,7 +801,9 @@ def replace_file(table, object_id, content, content_type):
     change (so a box the GM stretched stays stretched). The width and the top
     left corner stay, from which the grid is measured, so the grid and the
     tokens on the map stay where they are, and so does the explored area: a
-    part the new file adds is unexplored.
+    part the new file adds is unexplored. Objects that come out of the fog
+    because of it, for example below a map that got shorter, are hidden, so
+    the players see nothing new until the GM shows it.
 
     The old file is removed once the transaction commits. A showcase of the
     image closes (``showcase_guard``). ``UploadError`` for an unusable file,
@@ -841,16 +843,40 @@ def replace_file(table, object_id, content, content_type):
             # Not update_object: it would carry the tokens on the map along.
             protocol.set_fields(obj, box)
         save_file(obj.file, f"{uuid.uuid4().hex}.{extension}", content, save=False)
-        obj.save()
-        changes = refresh_fog(table, before, obj)
         if old_name:
+            # Before the save, whose own callbacks may fail and drop later ones.
             transaction.on_commit(
                 functools.partial(_remove_replaced_file, storage, old_name),
                 robust=True,
             )
+        obj.save()
+        changes = refresh_fog(table, before, obj)
+        _hide_uncovered(obj, changes)
         after_commit(protocol.broadcast_upserted, obj, was_hidden=was_hidden)
         broadcast_fog_changes(table, changes, told={obj.pk})
     return obj
+
+
+def _hide_uncovered(obj, changes):
+    """Hide the objects that came out of the fog when ``obj`` got a new file
+    (``changes`` from ``refresh_fog``). Their callers broadcast them after it,
+    so the players never get them. Call inside the transaction."""
+    uncovered = [pk for pk, fogged in changes.items() if not fogged]
+    if obj.pk in uncovered and not obj.hidden:
+        # An image that lies in the fog itself.
+        obj.hidden = True
+        obj.save(update_fields=["hidden", "modified_at"])
+    others = (
+        TableObject.objects.select_for_update(of=("self",))
+        .filter(pk__in=uncovered, hidden=False)
+        .exclude(pk=obj.pk)
+        .select_related("table")
+        .order_by("pk")
+    )
+    for other in others:
+        other.hidden = True
+        # Saved one by one, so the host hears of it (hooks.object_changed).
+        other.save(update_fields=["hidden", "modified_at"])
 
 
 def _check_replaceable(obj):

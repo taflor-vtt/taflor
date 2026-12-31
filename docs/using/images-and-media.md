@@ -78,6 +78,10 @@ corner then stay where they are, and the height changes. The grid and the tokens
 and a part that the new picture adds at the bottom starts unexplored. Check whether the grid
 and the fog still fit the picture.
 
+A shorter map can leave objects outside it that were in the fog before. Taflor hides them from the
+players, as with *Hide from players*, so that replacing the file reveals nothing. Show them again
+when you want the players to see them.
+
 While the game is being exported, the file can't be replaced. Try again when the export is done.
 Available since 1.10.
 

@@ -80,7 +80,7 @@ test("the table sends the file, takes the answer and says so", async () => {
 test("another aspect ratio warns, about grid and fog on a map only", async () => {
   for (const [map, after, warning] of [
     [true, { width: 200, height: 200 }, /^$/],
-    [true, { width: 200, height: 300 }, /grid and the fog/],
+    [true, { width: 200, height: 300 }, /grid and the fog.*hidden from players/],
     [false, { width: 200, height: 300 }, /height changes\.$/],
   ]) {
     const instance = dialog({ after: /** @type {any} */ (after) });

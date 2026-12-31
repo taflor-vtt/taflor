@@ -617,7 +617,7 @@ const ENGLISH = {
   "replace.hint": "Position, size, rotation and all settings stay as they are.",
   "replace.hintMap": "Position, size, grid, fog and the explored area stay as they are.",
   "replace.ratio": "The new picture has a different aspect ratio. Its width and top left corner stay, and its height changes.",
-  "replace.ratioMap": "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit.",
+  "replace.ratioMap": "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit. Objects that would come out of the fog are hidden from players.",
   "replace.notImage": "Choose a picture.",
   "replace.ok": "Replace",
   "replace.sending": "Replacing…",

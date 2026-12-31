@@ -770,7 +770,7 @@ def table_labels() -> dict[str, str]:
         ),
         "replace.ratioMap": pgettext(
             "table",
-            "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit.",
+            "The new picture has a different aspect ratio. The map's width and top left corner stay, and its height changes. The grid and the fog may no longer fit. Objects that would come out of the fog are hidden from players.",
         ),
         "replace.notImage": pgettext("table", "Choose a picture."),
         "replace.ok": pgettext("table", "Replace"),

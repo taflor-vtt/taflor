@@ -6,7 +6,8 @@ from unittest import mock
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import connection, transaction
+from django.db.models.signals import post_save
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
@@ -217,6 +218,66 @@ class ReplaceFileTests(TableSocketTestMixin, TestCase):
                         self.assertFalse(new.explored_at(obj, x, y), (x, y))
                 TableObject.objects.filter(pk__in=[obj.pk, old.pk]).delete()
 
+    def test_what_leaves_the_fog_is_hidden(self):
+        """A shorter map leaves a fogged token outside it: players still hear
+        nothing of it, on the table and in the combat."""
+        obj = make_image(self.table, data={"grid": GRID, "fog": {"enabled": True}})
+        box = {"x": 100, "width": 50, "height": 50}
+        kind = {"kind": TableObject.KIND_TOKEN, "layer": TableObject.LAYER_TOKENS}
+        ghoul, inside = (
+            TableObject.objects.create(
+                table=self.table, name="Ghoul", y=y, fogged=True, **box, **kind
+            )
+            for y in (930, 200)
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            api.add_combatant(self.table, ghoul.pk)
+        gm, player = self.join(self.gm), self.join(self.player)
+        self.replace(obj, (100, 90))
+        for token, flags in ((ghoul, (True, False)), (inside, (False, True))):
+            token.refresh_from_db()
+            self.assertEqual((token.hidden, token.fogged), flags)
+        upserted = {
+            message["object"]["id"]: message["object"]
+            for message in receive_until(gm, has_message("object.upserted", 2))
+            if message["type"] == "object.upserted"
+        }
+        self.assertTrue(upserted[str(ghoul.pk)]["hidden"])
+        messages = player.receive_all()
+        self.assertNotIn("Ghoul", str(messages))
+        self.assertNotIn(str(ghoul.pk), str(messages))
+        # The GM shows it again as usual.
+        with self.captureOnCommitCallbacks(execute=True):
+            api.update_object(self.table, ghoul.pk, {"hidden": False})
+        self.assertEqual(got(player, "object.upserted")["object"]["id"], str(ghoul.pk))
+
+    def test_an_image_that_leaves_the_fog_itself_is_hidden(self):
+        """An image reaches into the fog with its lower part, and the new file
+        is too short for it."""
+        battlemap = make_image(
+            self.table, data={"grid": GRID, "fog": {"enabled": True}}
+        )
+        mask = fog.Mask.of(battlemap)
+        mask.reveal(battlemap, (500, 250), (500, 250), 200)
+        battlemap.fog_explored = mask.encode()
+        battlemap.save()
+        obj = make_image(
+            self.table,
+            kind=TableObject.KIND_IMAGE,
+            layer=TableObject.LAYER_OBJECTS,
+            x=475,
+            y=150,
+            width=50,
+            height=800,
+            fogged=True,
+        )
+        gm, player = self.join(self.gm), self.join(self.player)
+        self.replace(obj, (100, 10))
+        obj.refresh_from_db()
+        self.assertEqual((obj.height, obj.hidden, obj.fogged), (80, True, False))
+        self.assertTrue(got(gm, "object.upserted")["object"]["hidden"])
+        self.assertEqual(player.receive_all(), [])
+
     def test_the_view_answers_with_the_object(self):
         obj = make_image(self.table)
         self.client.force_login(self.gm)
@@ -312,6 +373,93 @@ class ReplaceFileTests(TableSocketTestMixin, TestCase):
         self.client.force_login(self.gm)
         page = self.client.get(reverse("table:detail", kwargs={"pk": self.table.pk}))
         self.assertContains(page, "/objects/{id}/file/")
+
+
+class FailureAfterCommitTests(TableSocketTestMixin, TransactionTestCase):
+    """What fails once the transaction has committed costs no object its file."""
+
+    def setUp(self):
+        super().setUp()
+        create_table_world(self)
+        cache.delete(protocol._showcase_key(self.table.pk))
+        self.obj = make_image(
+            self.table, kind=TableObject.KIND_IMAGE, layer=TableObject.LAYER_OBJECTS
+        )
+        self.old = self.obj.file.name
+
+    def replace(self):
+        return operations.replace_file(
+            self.table, self.obj.pk, image_bytes((200, 200)), "image/png"
+        )
+
+    def assert_replaced(self):
+        self.obj.refresh_from_db()
+        self.assertNotEqual(self.obj.file.name, self.old)
+        self.assertTrue(exists(self.obj, self.obj.file.name))
+        self.assertFalse(exists(self.obj, self.old))
+
+    def failing_save(self):
+        """Every saved object registers a callback that fails, as a host's could."""
+
+        def saved(sender, instance, **kwargs):
+            transaction.on_commit(mock.Mock(side_effect=ConnectionError))
+
+        post_save.connect(saved, sender=TableObject)
+        self.addCleanup(post_save.disconnect, saved, sender=TableObject)
+
+    def test_the_broadcast_fails(self):
+        with (
+            mock.patch.object(protocol, "group_send", side_effect=ConnectionError),
+            self.assertRaises(ConnectionError),
+        ):
+            self.replace()
+        self.assert_replaced()
+
+    def test_closing_the_showcase_fails(self):
+        gm = self.join(self.gm)
+        gm.send_json_to({"type": "showcase.show", "id": str(self.obj.pk)})
+        got(gm, "showcase")
+        with (
+            mock.patch.object(protocol, "set_showcase", side_effect=ConnectionError),
+            self.assertRaises(ConnectionError),
+        ):
+            self.replace()
+        self.assert_replaced()
+
+    def test_a_rollback_removes_the_new_file_only(self):
+        files = stored_table_files()
+        with (
+            mock.patch.object(operations, "refresh_fog", side_effect=ConnectionError),
+            self.assertRaises(ConnectionError),
+        ):
+            self.replace()
+        self.obj.refresh_from_db()
+        self.assertEqual(self.obj.file.name, self.old)
+        self.assertEqual(stored_table_files(), files)
+
+    def test_an_upload(self):
+        self.failing_save()
+        with self.assertRaises(ConnectionError):
+            operations.create_file_object(
+                self.table, self.gm, image_bytes(), "image/png", 0, 0
+            )
+        new = TableObject.objects.exclude(pk=self.obj.pk).get()
+        self.assertTrue(exists(new, new.file.name))
+
+    def test_a_duplicate_of_two_files(self):
+        """The first copy's callback fails before the second file's own."""
+        other = make_image(self.table)
+        gm = self.join(self.gm)
+        self.failing_save()
+        ids = [str(self.obj.pk), str(other.pk)]
+        gm.send_json_to(
+            {"type": "object.duplicate", "ids": ids, "x": 0, "y": 0, "request": "r1"}
+        )
+        got(gm, "error")
+        copies = TableObject.objects.exclude(pk__in=ids)
+        self.assertEqual(len(copies), 2)
+        for obj in copies:
+            self.assertTrue(exists(obj, obj.file.name))
 
 
 class ExportTests(TransactionTestCase):
