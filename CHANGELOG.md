@@ -6,6 +6,20 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.14.0 (2027-01-01)
+
+### Added
+
+- The upload dialog has *Hide from players*. Players get neither the new object nor its file until the
+  game master shows it. The upload endpoint takes the field `hidden` for it. The dialog only opens
+  where a library of the table can keep content (`keep_kinds`), as on the standalone server. Other
+  hosts can add a hidden file with `api.create_file_object(..., hidden=True)`.
+
+### Changed
+
+- The check of an uploaded or imported WebP no longer reads the whole file into memory if the image is stored unchanged. For a map of 130 MB that took about 260 MB for a moment.
+
+
 ## 1.13.0 (2027-01-01)
 
 ### Added
