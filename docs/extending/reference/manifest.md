@@ -100,9 +100,16 @@ On tokens the game master can switch it on and off for the players:
 - `visible_to`: `all` (the default) or `gm`
 - `hidden_by`: another key of the same part, true or false. While it is true, players don't get
   `key`. Without an entry of its own only the game master sees and writes it
-- `when`: limits the entry to objects with these values, of `source.provider` and `source.kind`
+- `when`: limits the entry to objects with these values, of `source.provider` and `source.kind`.
+  The entry stops applying once a token loses its source
 
 If several entries cover a key of an object, the first one counts.
+
+!!! warning "A secret shouldn't depend on `when` alone"
+    When a foe is deleted on the host's side, its tokens stay on the table without a source. An
+    entry with `"when": {"source.kind": "foe"}` doesn't cover them any more, and the players
+    receive the key at once, without the game master doing anything. Give the key an entry without
+    `when` and `"visible_to": "gm"`, or keep the secret under a key that only ever holds secrets.
 
 - A write replaces the plugin's part. Keys its writer may not write stay as they are, without an
   error, and so do keys a player doesn't get. A player's plugin can therefore write the part it
@@ -111,7 +118,9 @@ If several entries cover a key of an object, the first one counts.
   permission to edit everything is on.
 - The version the game uses decides. If an update or a rollback drops a policy, players see the
   data. Whoever changes the version is told which keys that are and has to confirm it.
-- While a game doesn't load the plugin, only the game master gets its data.
+- While a game doesn't load the plugin, only the game master gets its data. A plugin that shares
+  its id with the host or with a server extension is an
+  [exception after an uninstall](../../integrating/host-plugins.md#secrets).
 - After a change of a hidden key, the players' clients still get the object, and
   `ctx.objects.on("changed")` fires with the same data as before.
 - Objects keep `data.ext` when the game master converts them, for example GM info to a note. Declare

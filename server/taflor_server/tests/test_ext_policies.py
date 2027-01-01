@@ -7,6 +7,7 @@ way that leaks it fails whichever message it takes.
 
 import json
 from pathlib import Path
+from unittest import mock
 
 from django.db import connection
 from django.test import SimpleTestCase, TestCase
@@ -14,7 +15,13 @@ from django.test.utils import CaptureQueriesContext
 
 from taflor_server import api, convert, data_policies, locks, operations, protocol
 from taflor_server.data_policies import ExtRules, manifest_policies, visible_ext
-from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, DataKeyPolicy
+from taflor_server.host import (
+    ROLE_GM,
+    ROLE_PLAYER,
+    ROLE_VIEWER,
+    DataKeyPolicy,
+    get_host,
+)
 from taflor_server.models import Game, PluginRecord, TableObject
 from taflor_server.protocol import ProtocolError
 from taflor_server.table_settings import clean_settings_patch
@@ -415,6 +422,15 @@ class WriteTests(SecretsWorld):
         self.write({"veil": "yes"}, as_gm=False)
         self.assertIs(self.note.data["ext"]["rules"]["veil"], True)
 
+    def test_a_stored_switch_that_is_no_boolean_may_be_sent_back(self):
+        odd = {"veil": "yes", "veiled": 1}
+        self.write(odd, as_server=True)
+        self.assertEqual(self.write({**odd, "open": 2}), {**odd, "open": 2})
+        for value in ("no", 1):
+            with self.subTest(value=value), self.assertRaises(ProtocolError):
+                self.write({"veil": value})
+        self.assertEqual(self.write({"veil": False}), {"veil": False})
+
     def test_true_is_not_one(self):
         self.write({"open": 1}, as_server=True)
         self.assertIs(self.write({"open": True})["open"], True)
@@ -570,6 +586,91 @@ class OddPartTests(SecretsWorld):
             self.assertEqual(
                 cleaning.clean_object(self.table, item)["data"]["ext"], ext
             )
+
+
+class SharedIdTests(SecretsWorld):
+    """A plugin with the id of the host or of a server extension: its part may hold what its
+    policies hid, so the id alone shows nothing while the plugin isn't loaded."""
+
+    def setUp(self):
+        super().setUp()
+        add_extension(self, "pbta")
+        for plugin_id in ("fake", "pbta"):
+            self.install(code_plugin(plugin_id, "1.0.0", dataPolicies=POLICIES))
+
+    def check_id(self, plugin_id, shown, changed):
+        """What a player gets of the part, and what is stored after their write."""
+        obj = make_object(self.table, data={"ext": {plugin_id: PART}})
+        (player,) = api.shape_objects(self.table, [obj], False)
+        (gm,) = api.shape_objects(self.table, [obj], True)
+        self.assertEqual(player["data"].get("ext", {}).get(plugin_id), shown)
+        self.assertEqual(gm["data"]["ext"][plugin_id], PART)
+        operations.update_object(
+            self.table,
+            obj.pk,
+            {"data": {"ext": {plugin_id: {"open": "new"}}}},
+            as_gm=False,
+        )
+        obj.refresh_from_db()
+        self.assertEqual(obj.data["ext"][plugin_id], changed)
+
+    def test_on_off_and_dropped(self):
+        written = {**PART, "open": "new"}
+        for plugin_id in ("fake", "pbta"):
+            with self.subTest(plugin_id, plugin="never on"):
+                self.check_id(plugin_id, None, PART)
+            locks.enable(Game.objects.get(pk=self.game.pk), plugin_id, "1.0.0")
+            with self.subTest(plugin_id, plugin="on"):
+                self.check_id(plugin_id, {"open": SHOWN}, written)
+            for name, policy in (
+                ("tier", {"plugins": {"allow_tiers": ["content", "skin"]}}),
+                ("safe mode", {"security": {"safe_mode": True}}),
+            ):
+                with (
+                    self.subTest(plugin_id, plugin=name),
+                    self.settings(TABLE_PLUGINS=policy),
+                ):
+                    self.check_id(plugin_id, None, PART)
+            locks.disable(Game.objects.get(pk=self.game.pk), plugin_id)
+            with self.subTest(plugin_id, plugin="off"):
+                self.check_id(plugin_id, None, PART)
+
+    def test_a_bundled_plugins_id(self):
+        # A host's own plugins (TABLE_HOST_PLUGIN_DIRS) are in the bundled set too.
+        with mock.patch.object(type(get_host()), "id", "dice"):
+            self.check_id("dice", PART, {"open": "new"})
+            locks.disable(Game.objects.get(pk=self.game.pk), "dice")
+            self.check_id("dice", None, PART)
+
+    def test_without_a_plugin_the_id_is_the_hosts(self):
+        """Also after an uninstall that kept the data: no record says any more that the part
+        was a plugin's (docs/integrating/host-plugins.md)."""
+        PluginRecord.objects.filter(plugin_id__in=("fake", "pbta")).delete()
+        for plugin_id in ("fake", "pbta"):
+            with self.subTest(plugin_id):
+                self.check_id(plugin_id, PART, {"open": "new"})
+
+    def test_another_games_own_install_does_not_count(self):
+        PluginRecord.objects.filter(plugin_id="fake").update(
+            game=api.create_game("elsewhere", "Elsewhere"),
+            # A game's own install is content or a skin.
+            kind="content",
+            tier="content",
+        )
+        self.check_id("fake", PART, {"open": "new"})
+
+    def test_plugins_are_asked_for_once_and_only_for_such_an_id(self):
+        def asked(plugin_id):
+            objects = [
+                make_object(self.table, data={"ext": {plugin_id: PART}})
+                for _ in range(3)
+            ]
+            with CaptureQueriesContext(connection) as queries:
+                api.shape_objects(self.table, objects, False)
+            return sum("EXISTS" in q["sql"] or "LIMIT 1" in q["sql"] for q in queries)
+
+        self.assertEqual(asked("dice"), asked("unknown"))
+        self.assertEqual(asked("fake"), asked("dice") + 1)
 
 
 class NewlyShownTests(SimpleTestCase):

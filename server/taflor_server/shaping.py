@@ -42,10 +42,11 @@ import json
 
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Q
 
-from taflor_server import conf, data_policies, registry
+from taflor_server import bundled, conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
-from taflor_server.models import Game
+from taflor_server.models import Game, PluginRecord
 
 
 def cache_seconds():
@@ -134,6 +135,7 @@ class Shaper:
         self._policies = None
         self._extensions = None
         self._ext_rules = None
+        self._plugin_ids = {}
 
     @property
     def host(self):
@@ -185,8 +187,20 @@ class Shaper:
 
             lock = locks.resolve(Game.objects.get(pk=self.table.game_id))
             own = (getattr(self.host, "id", "host"), *extensions.enabled_ids(lock))
-            self._ext_rules = data_policies.ext_rules(lock, own)
+            self._ext_rules = data_policies.ext_rules(lock, own, self._is_plugin)
         return self._ext_rules
+
+    def _is_plugin(self, plugin_id):
+        """Whether ``plugin_id`` is a plugin of the instance or the table's game, switched on or
+        not. Asked only for a part under the host's or an extension's id, once per id."""
+        if plugin_id not in self._plugin_ids:
+            self._plugin_ids[plugin_id] = (
+                plugin_id in bundled.plugin_ids()
+                or PluginRecord.objects.filter(
+                    Q(game=None) | Q(game=self.table.game_id), plugin_id=plugin_id
+                ).exists()
+            )
+        return self._plugin_ids[plugin_id]
 
     def record(self, item):
         """The ``SourceRecord`` of an object's source, of a ``source`` dict

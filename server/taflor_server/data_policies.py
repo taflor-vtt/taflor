@@ -25,6 +25,7 @@ server. The core's policies hide nothing from players, so shaping objects
 for players needs only the host's and the extensions' (``for_shaping``).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from taflor_server.host import (
@@ -139,11 +140,23 @@ def for_shaping(provider_policies, enabled):
 
 @dataclass(frozen=True)
 class ExtRules:
-    """The rules of ``data.ext`` in one game: ``loaded`` the ids whose parts players may see
-    at all, ``policies`` the ``dataPolicies`` of each loaded plugin that declares some."""
+    """The rules of ``data.ext`` in one game: ``loaded`` the plugins of its lock, ``policies``
+    the ``dataPolicies`` of each of them that declares some, ``own`` the ids that may keep data
+    there without being a plugin (the host's, the enabled server extensions')."""
 
     loaded: frozenset = frozenset()
     policies: dict = field(default_factory=dict)
+    own: frozenset = frozenset()
+    #: Whether an id of ``own`` is also a plugin's, bundled or installed for the game.
+    is_plugin: Callable[[str], bool] = lambda plugin_id: False
+
+    def loads(self, plugin_id):
+        """Whether players may see the part of ``plugin_id`` at all. An id of ``own`` that a
+        plugin has too counts only while the lock has the plugin: the part may be the plugin's,
+        and its policies are gone with it."""
+        if plugin_id in self.loaded:
+            return True
+        return plugin_id in self.own and not self.is_plugin(plugin_id)
 
     def covering(self, plugin_id, kind, source):
         """``{key: DataKeyPolicy}`` for ``plugin_id``'s part of an object. A ``hidden_by``
@@ -156,15 +169,15 @@ class ExtRules:
         return found
 
 
-def ext_rules(lock, own=()):
-    """The ``ExtRules`` of a game with the plugin lock ``lock``. ``own``: ids that are no
-    plugin's but may keep data there as well (the host's, the enabled server extensions')."""
+def ext_rules(lock, own, is_plugin):
+    """The ``ExtRules`` of a game with the plugin lock ``lock``. ``own`` and ``is_plugin`` as
+    there."""
     policies = {
         plugin_id: manifest_policies(manifest)
         for plugin_id, manifest in lock.manifests()
         if manifest.get("dataPolicies")
     }
-    return ExtRules(frozenset((*lock.ids(), *own)), policies)
+    return ExtRules(frozenset(lock.ids()), policies, frozenset(own), is_plugin)
 
 
 def manifest_policies(manifest):
@@ -266,7 +279,7 @@ def visible_ext(kind, source, ext, rules):
         return {}
     shown = {}
     for plugin_id, part in ext.items():
-        if plugin_id not in rules.loaded:
+        if not rules.loads(plugin_id):
             continue
         policies = rules.covering(plugin_id, kind, source)
         if not isinstance(part, dict):
@@ -294,10 +307,11 @@ def written_ext(kind, source, stored, patch, rules, *, is_gm, allowed):
     they don't get (``visible_ext``), which they couldn't send back. None removes the keys
     its writer may write, and the part once nothing is left.
 
-    ProtocolError for a switch of ``hidden_by`` that isn't true or false."""
+    ProtocolError for a switch of ``hidden_by`` that isn't true or false, unless it is the
+    stored value sent back."""
     written = dict(stored)
     for plugin_id, part in patch.items():
-        if not is_gm and plugin_id not in rules.loaded:
+        if not is_gm and not rules.loads(plugin_id):
             continue
         old = stored.get(plugin_id)
         policies = rules.covering(plugin_id, kind, source)
@@ -326,7 +340,7 @@ def written_ext(kind, source, stored, patch, rules, *, is_gm, allowed):
             return not hidden_from_players(policy, old)
 
         new = {key: value for key, value in (part or {}).items() if writable(key)}
-        _check_switches(policies, new)
+        _check_switches(policies, new, old)
         # In the stored order, so a write that changes nothing stores nothing new.
         result = {
             key: new.pop(key, value) if writable(key) else value
@@ -341,12 +355,18 @@ def written_ext(kind, source, stored, patch, rules, *, is_gm, allowed):
     return written
 
 
-def _check_switches(policies, part):
+def _check_switches(policies, part, stored):
     from django.utils.translation import gettext as _
 
     from taflor_server.protocol import ProtocolError
 
     switches = {policy.hidden_by for policy in policies.values()}
     for key, value in part.items():
-        if key in switches and not isinstance(value, bool):
+        if key not in switches or isinstance(value, bool):
+            continue
+        # With its type: in Python 1 is True.
+        if key not in stored or (type(value), value) != (
+            type(stored[key]),
+            stored[key],
+        ):
             raise ProtocolError(_("%(field)s must be true or false") % {"field": key})

@@ -7,11 +7,12 @@ from pathlib import Path
 
 from django.test import TestCase, override_settings
 
-from taflor_server import api, convert, operations, protocol
+from taflor_server import api, convert, locks, operations, protocol
 from taflor_server.models import TableObject, TableProp
 from taflor_server.protocol import ProtocolError
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.test_copy_paste import NODES, replied
+from taflor_server.tests.test_locks import InstallMixin, code_plugin
 from taflor_server.tests.utils import create_table_world, has_message, image_bytes
 from taflor_server.transfer import export, importer
 
@@ -42,7 +43,7 @@ CHECKED = (
 )
 
 
-class ExtEveryKindTests(TableSocketTestMixin, TestCase):
+class ExtEveryKindTests(InstallMixin, TableSocketTestMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         create_table_world(cls)
@@ -187,6 +188,36 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
         for obj in objects:
             with self.subTest(kind=obj.kind):
                 self.assertEqual(obj.data["ext"], EXT)
+
+    def test_odd_stored_parts_block_no_other_change(self):
+        """Values from before 1.12.0: a list instead of an object, and a switch that is no
+        boolean. Whoever changes the kind's own data or its size never sent them."""
+        policies = [
+            {"kind": kind, "key": "veiled", "hidden_by": "veil"} for kind in KINDS
+        ]
+        self.install(code_plugin("secrets", "1.0.0", dataPolicies=policies))
+        locks.enable(self.game, "secrets", "1.0.0")
+        odd = {
+            "secrets": {"veiled": 1, "veil": "yes"},
+            "gone": [1],
+            "dice": "text",
+        }
+        for ext in (odd, {"secrets": [1]}):
+            for kind in KINDS:
+                obj = self.make(kind, {})
+                data = {**obj.data, "ext": ext}
+                TableObject.objects.filter(pk=obj.pk).update(data=data)
+                for as_gm in (True, False):
+                    for patch in (
+                        {"data": DATA[kind][1]},
+                        {"width": obj.width * 2, "height": obj.height * 2},
+                        {"data": DATA[kind][1], "width": obj.width},
+                    ):
+                        with self.subTest(kind=kind, as_gm=as_gm, patch=patch, ext=ext):
+                            operations.update_object(
+                                self.table, obj.pk, patch, as_gm=as_gm
+                            )
+                            self.assertEqual(self.stored(obj).data["ext"], ext)
 
     def test_players_get_no_new_right(self):
         """Unguarded keys of the kinds with switches stay the GM's, as on a note; a

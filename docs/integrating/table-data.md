@@ -101,4 +101,5 @@ from the record when the token is placed, so the app writes a new name to the to
 `api.object_changed(token)` sends the token again with what the host shows of it now, and after
 an owner change it moves the token into or out of the fog. `api.source_removed(ref)` unlinks the
 tokens of a deleted character. They stay on the table with their last data, and a token no player
-owns any more goes into the fog where it is unexplored.
+owns any more goes into the fog where it is unexplored. A plugin's secret whose policy depends on the
+source becomes visible to the players then ([Secrets on objects](host-plugins.md#secrets)).

@@ -1291,6 +1291,13 @@ def remove_battlemap(table, obj):
     return obj
 
 
+def _without_ext(obj, data):
+    """``obj``'s stored data without ``ext``, and ``data``: a kind whose whole data goes into
+    the patch must not add the plugins' parts, which would be checked as if they were sent."""
+    stored = obj.data if isinstance(obj.data, dict) else {}
+    return {key: value for key, value in stored.items() if key != "ext"}, data
+
+
 def clean_object_patch(table, obj, patch, fields):
     """``patch`` for ``obj`` cleaned to ``fields``, its data checked by kind."""
     patch = protocol.clean_patch(table, patch, fields, gm_fields=protocol.GM_FIELDS)
@@ -1298,7 +1305,7 @@ def clean_object_patch(table, obj, patch, fields):
         if patch.get("layer", obj.layer) != TableObject.LAYER_OBJECTS:
             raise ProtocolError(_("measures lie on the objects layer"))
         if "data" in patch:
-            patch["data"] = protocol.measure_data(obj.data, patch["data"])
+            patch["data"] = protocol.measure_data(*_without_ext(obj, patch["data"]))
     if obj.kind == TableObject.KIND_PATH and {"width", "height"} & set(patch):
         data = patch.get("data")
         if not (isinstance(data, dict) and "nodes" in data):
@@ -1316,7 +1323,7 @@ def clean_object_patch(table, obj, patch, fields):
                     "nodes": scaled,
                 }
     if obj.kind == TableObject.KIND_PATH and "data" in patch:
-        patch["data"] = protocol.path_data(obj.data, patch["data"])
+        patch["data"] = protocol.path_data(*_without_ext(obj, patch["data"]))
     if obj.kind == TableObject.KIND_PATH and {"data", "width", "height"} & set(patch):
         # New nodes or a new size: the box still covers the curve.
         box = tuple(
