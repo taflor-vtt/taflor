@@ -6,6 +6,13 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.13.0 (2027-01-01)
+
+### Added
+
+- The distance per cell of a battlemap and of the table's grid defaults can be in kilometres and miles, next to metres and feet. The ruler and measurements show distances in the new units. Hosts upgrading from 1.12: code that reads a grid's `unit` has to know `km` and `mi`.
+
+
 ## 1.12.0 (2027-01-01)
 
 ### Added
