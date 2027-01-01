@@ -1,1 +1,0 @@
-A plugin can keep its part in `data.ext` of an object of any kind. The server refused it on GM info, markers, dice, measurements, paths and props. Converting between notes and GM info keeps it now as well.

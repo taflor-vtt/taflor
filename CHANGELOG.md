@@ -6,6 +6,13 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.11.1 (2027-01-01)
+
+### Fixed
+
+- A plugin can keep its part in `data.ext` of an object of any kind. The server refused it on GM info, markers, dice, measurements, paths and props. Converting between notes and GM info keeps it now as well.
+
+
 ## 1.11.0 (2027-01-01)
 
 ### Added

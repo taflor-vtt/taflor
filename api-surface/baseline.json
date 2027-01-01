@@ -1,5 +1,5 @@
 {
- "release": "1.11.0",
+ "release": "1.11.1",
  "surface": {
   "hooks": {
    "access.changed": {
@@ -9327,7 +9327,7 @@
  },
  "versions": {
   "plugin": "1.2.0",
-  "product": "1.11.0",
+  "product": "1.11.1",
   "server": "1.4.0"
  }
 }
