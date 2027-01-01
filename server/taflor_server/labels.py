@@ -90,7 +90,7 @@ def table_labels() -> dict[str, str]:
         ),
         "upload.notHidden": pgettext(
             "table",
-            'The server added "{name}" visible to players. It is being hidden now, but players may already have received the file.',
+            'The server added "{name}" visible to players. Taflor is trying to hide it now. Check that it is marked as hidden. Players may already have received the file.',
         ),
         "upload.retry": pgettext("table", "Try again"),
         "upload.keep": pgettext("table", "Keep in a library"),

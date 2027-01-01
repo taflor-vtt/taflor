@@ -56,7 +56,7 @@ const ENGLISH = {
   "upload.videoStays": "Video stays on the table only.",
   "upload.hidden": "Hide from players",
   "upload.hiddenHint": "Players get neither the object nor its file until you show it to them.",
-  "upload.notHidden": "The server added \"{name}\" visible to players. It is being hidden now, but players may already have received the file.",
+  "upload.notHidden": "The server added \"{name}\" visible to players. Taflor is trying to hide it now. Check that it is marked as hidden. Players may already have received the file.",
   "upload.retry": "Try again",
   "upload.keep": "Keep in a library",
   "upload.keepIn": "Keep in {library}",

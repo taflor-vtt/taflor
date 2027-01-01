@@ -612,7 +612,9 @@ export class Table {
       onPasteText: (text, at) => this._pasteObjects(text, at),
       onNotice: (message) => this.hud.notify(message, "info"),
       onNotHidden: (object) => {
-        this.actions.setHidden([object.id], true);
+        // Not through `actions`, which marks it as hidden here at once: the mark the message asks
+        // the GM to check has to come from the server.
+        this.sync.update(object.id, { hidden: true });
         // Longer than other messages: the players may know a secret now.
         const remove = this.hud.notify(t("upload.notHidden", { name: object.name }), "error", true);
         window.setTimeout(remove, NOT_HIDDEN_TOAST_MS);

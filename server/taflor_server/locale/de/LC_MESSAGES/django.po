@@ -560,8 +560,8 @@ msgstr "Spieler bekommen weder das Objekt noch seine Datei, bis du es ihnen zeig
 
 #: labels.py
 msgctxt "table"
-msgid "The server added \"{name}\" visible to players. It is being hidden now, but players may already have received the file."
-msgstr "Der Server hat \"{name}\" für Spieler sichtbar hinzugefügt. Es wird jetzt verborgen, aber die Spieler haben die Datei vielleicht schon bekommen."
+msgid "The server added \"{name}\" visible to players. Taflor is trying to hide it now. Check that it is marked as hidden. Players may already have received the file."
+msgstr "Der Server hat \"{name}\" für Spieler sichtbar hinzugefügt. Taflor versucht jetzt, es zu verbergen. Prüfe, ob es als verborgen markiert ist. Die Spieler haben die Datei vielleicht schon bekommen."
 
 #: labels.py:82
 msgctxt "table"
