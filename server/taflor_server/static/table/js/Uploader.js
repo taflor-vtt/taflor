@@ -120,6 +120,7 @@ export class Uploader {
         const { object, notice, kept } = await this.files.upload(entry.file, at.x + index * CASCADE, at.y + index * CASCADE, {
           name: entry.name,
           keep: entry.keep || null,
+          hidden: !!entry.hidden,
         });
         this.onUploaded(object, kept);
         if (notice) this.onNotice(notice);

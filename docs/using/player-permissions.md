@@ -56,6 +56,10 @@ from players and viewers. The game master still sees it, dimmed and with a mark.
 never reaches the players' browsers, so nothing in the page gives it away. *Show to players*
 reveals it, and it appears on every screen at once.
 
+Hiding an object later doesn't take back what the players' browsers already received, such as the
+address of an image's file. Tick *Hide from players* when you [upload](images-and-media.md#upload) a
+secret file, and the players get nothing of it until you show it.
+
 Hiding works for every kind of object. [GM info](notes.md#gm-info) is always hidden.
 
 ## Locking { #locked }

@@ -83,6 +83,11 @@ def table_labels() -> dict[str, str]:
         ),
         "upload.audioStays": pgettext("table", "Audio stays on the table only."),
         "upload.videoStays": pgettext("table", "Video stays on the table only."),
+        "upload.hidden": pgettext("table", "Hide from players"),
+        "upload.hiddenHint": pgettext(
+            "table",
+            "Players get neither the object nor its file until you show it to them.",
+        ),
         "upload.retry": pgettext("table", "Try again"),
         "upload.keep": pgettext("table", "Keep in a library"),
         "upload.keepIn": pgettext("table", "Keep in {library}"),

@@ -1065,7 +1065,9 @@ class TableUploadView(JsonRefusalsMixin, View):
 
     def upload(self, request, table):
         """One file: ``file``, ``x``/``y`` and optionally ``name`` (the
-        object's name, else the file name without its extension), and
+        object's name, else the file name without its extension), ``hidden``
+        (``true``: hidden from players from the start, so they never get the
+        object or its file's URL; ``false``, empty or absent: visible), and
         ``keep_library`` with ``keep_as``: a library of the table
         (``LibraryProvider.id``) and one of its ``keep_kinds`` that keeps the
         new object in the same transaction (``keep_as`` empty or ``none``:
@@ -1084,6 +1086,11 @@ class TableUploadView(JsonRefusalsMixin, View):
             protocol.clean_patch(table, {"x": x, "y": y}, protocol.TRANSFORM_FIELDS)
         except (ValueError, protocol.ProtocolError):
             return self.error(_("Invalid position."))
+        # Anything else is refused: a file meant to be hidden must never
+        # reach the players because its flag was misspelt.
+        hidden = (request.POST.get("hidden") or "false").strip()
+        if hidden not in ("true", "false"):
+            return self.error(_("hidden must be true or false."))
         name = (request.POST.get("name") or "").strip()
         if not name:
             name = posixpath.splitext(upload.name)[0]
@@ -1103,6 +1110,7 @@ class TableUploadView(JsonRefusalsMixin, View):
                 x,
                 y,
                 name=name,
+                hidden=hidden == "true",
                 keep=keep,
             )
         except operations.KeepRefused as error:

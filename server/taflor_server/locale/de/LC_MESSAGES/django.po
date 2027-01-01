@@ -553,6 +553,11 @@ msgctxt "table"
 msgid "Video stays on the table only."
 msgstr "Video bleibt nur auf dem Spieltisch."
 
+#: labels.py
+msgctxt "table"
+msgid "Players get neither the object nor its file until you show it to them."
+msgstr "Spieler bekommen weder das Objekt noch seine Datei, bis du es ihnen zeigst."
+
 #: labels.py:82
 msgctxt "table"
 msgid "Try again"
@@ -6414,6 +6419,10 @@ msgstr "Keine Datei hochgeladen."
 #: views.py:475 views.py:716
 msgid "Invalid position."
 msgstr "Ungültige Position."
+
+#: views.py
+msgid "hidden must be true or false."
+msgstr "hidden muss true oder false sein."
 
 #: views.py:516
 msgid "Only images can be a table cloth."

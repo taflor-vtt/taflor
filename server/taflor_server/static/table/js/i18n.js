@@ -54,6 +54,8 @@ const ENGLISH = {
   "upload.nameTooLong": "The name may have at most {count} characters.",
   "upload.audioStays": "Audio stays on the table only.",
   "upload.videoStays": "Video stays on the table only.",
+  "upload.hidden": "Hide from players",
+  "upload.hiddenHint": "Players get neither the object nor its file until you show it to them.",
   "upload.retry": "Try again",
   "upload.keep": "Keep in a library",
   "upload.keepIn": "Keep in {library}",

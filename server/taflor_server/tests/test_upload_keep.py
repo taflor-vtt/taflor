@@ -6,6 +6,7 @@ and what the library keeps come in one transaction, a refusal leaves neither,
 and a file the kind doesn't take (audio, video) goes on the table with a notice.
 """
 
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -130,6 +131,69 @@ class UploadKeepTests(TableSocketTestMixin, TestCase):
                 self.assertEqual(answer["kind"], f"media:{content_type.split('/')[0]}")
         self.assertEqual(Handout.objects.count(), self.handouts)
         self.assertFalse(TokenLink.objects.exists())
+
+    def test_players_get_nothing_of_a_hidden_upload(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        files = {
+            "image": lambda: image_file((60, 30), "secret.png"),
+            "media:audio": lambda: SimpleUploadedFile(
+                "secret.ogg", media_bytes("audio/ogg"), "audio/ogg"
+            ),
+            "media:video": lambda: SimpleUploadedFile(
+                "secret.webm", media_bytes("video/webm"), "video/webm"
+            ),
+        }
+        for kind, file in files.items():
+            for keep in ({}, {"keep_library": "adventure", "keep_as": "handout"}):
+                with self.subTest(kind=kind, keep=bool(keep)):
+                    response = self.upload(
+                        file(), name="The traitor", hidden="true", **keep
+                    )
+                    self.assertEqual(response.status_code, 201, response.content)
+                    answer = response.json()
+                    self.assertEqual((answer["kind"], answer["hidden"]), (kind, True))
+                    self.assertEqual("kept" in answer, bool(keep) and kind == "image")
+                    (message,) = gm.receive_all()
+                    self.assertEqual(message["object"]["id"], answer["id"])
+                    # Not one message, whatever its type.
+                    self.assertEqual(player.receive_all(), [])
+        # Nor does a player who joins later find them.
+        late = self.sockets.open(self.table, self.player, b"en")
+        late.connect()
+        state = json.dumps(late.receive_json_from())
+        for obj in TableObject.objects.all():
+            self.assertNotIn(str(obj.pk), state)
+            self.assertNotIn(Path(obj.file.name).name, state)
+        self.assertNotIn("The traitor", state)
+        # Shown, it arrives with its file.
+        with self.captureOnCommitCallbacks(execute=True):
+            api.update_object(self.table, obj.pk, {"hidden": False})
+        (message,) = [m for m in player.receive_all() if m["type"] == "object.upserted"]
+        self.assertEqual(message["object"]["url"], obj.file.url)
+
+    def test_players_get_nothing_of_a_hosts_hidden_upload(self):
+        player = self.join(self.player)
+        fields = {"kind": "image", "name": "The traitor", "hidden": True}
+        api.docs.check_upload(self.table, fields)
+        with self.captureOnCommitCallbacks(execute=True):
+            obj = api.docs.upload(
+                self.table, self.gm, fields, image_file((60, 30), "a.png"), "a.png"
+            )
+        self.assertTrue(obj.hidden)
+        self.assertEqual(player.receive_all(), [])
+
+    def test_an_upload_is_visible_unless_hidden_says_so(self):
+        for data in ({}, {"hidden": ""}, {"hidden": "false"}):
+            with self.subTest(data=data):
+                self.assertIs(self.upload(**data).json()["hidden"], False)
+
+    def test_an_unknown_value_of_hidden_makes_nothing(self):
+        for value in ("1", "True", "yes"):
+            with self.subTest(value=value):
+                self.assert_nothing_made(
+                    self.upload(hidden=value), 400, "payload.invalid"
+                )
 
     def test_a_keep_the_table_has_no_place_for_is_refused_and_makes_nothing(self):
         cases = (

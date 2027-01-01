@@ -533,6 +533,10 @@ host's `upload_hint`. The host serves the upload itself:
 
 `api.max_upload_bytes()`, `api.MAX_IMAGE_SIDE` and `api.DEFAULT_SIZES` size its form.
 
+A secret file needs `hidden: true` in its fields, or `hidden=True` in `api.create_file_object`, so
+that players never get the object or its file's URL. Hiding the object later doesn't take back a URL
+the players already have, because the file is served to whoever knows its address.
+
 #### A host's own file creator { #docs-file-creators }
 
 A host that keeps more of an upload, such as a handout of its plot, subclasses a file creator and

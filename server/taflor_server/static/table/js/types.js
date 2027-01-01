@@ -68,8 +68,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 
 /**
  * What an upload brings besides the file: the object's name, and the library and kind that keep
- * it in the same step (SPEC §6.9).
- * @typedef {{name?: string, keep?: {library: string, kind: string} | null}} UploadOptions
+ * it in the same step (SPEC §6.9). `hidden` (since 1.14): the object is hidden from players from
+ * the start, so they never get it or its file's URL.
+ * @typedef {{name?: string, keep?: {library: string, kind: string} | null, hidden?: boolean}} UploadOptions
  */
 
 /**

@@ -158,9 +158,9 @@ test("each confirmed file goes up with its name; the server's notice stays apart
   });
   await instance.uploadFiles(files, { x: 100, y: 50 });
   assert.deepEqual(calls, [
-    { file: "map.png", x: 100, y: 50, name: "Cellar", keep: null },
-    { file: "letter.jpg", x: 132, y: 82, name: "Old letter", keep: null },
-    { file: "drone.ogg", x: 164, y: 114, name: "Drone", keep: null },
+    { file: "map.png", x: 100, y: 50, name: "Cellar", keep: null, hidden: false },
+    { file: "letter.jpg", x: 132, y: 82, name: "Old letter", keep: null, hidden: false },
+    { file: "drone.ogg", x: 164, y: 114, name: "Drone", keep: null, hidden: false },
   ]);
   assert.deepEqual(results, ["ok", "ok", "ok"]);
   assert.deepEqual(uploaded.map((object) => object.name), ["Cellar", "Old letter", "Drone"]);
@@ -201,7 +201,7 @@ test("the size format is made on first use, not at import, and once", async () =
 test("without the dialog (sandbox, offline) files go up as before, without a name", async () => {
   const { instance, calls } = uploader();
   await instance.uploadFiles([file("a.png", "image/png")], { x: 0, y: 0 });
-  assert.deepEqual(calls, [{ file: "a.png", x: 0, y: 0, name: "", keep: null }]);
+  assert.deepEqual(calls, [{ file: "a.png", x: 0, y: 0, name: "", keep: null, hidden: false }]);
 });
 
 test("a host without files takes no uploads", () => {
@@ -237,12 +237,16 @@ test("the host's upload sends the name only when given and drops the notice from
   const answer = await files.upload(/** @type {any} */ (blob), 1.4, 2.6, { name: " Drone " });
   assert.deepEqual(answer, { object: { id: "o1", name: "Drone" }, notice: "Only images are kept" });
   await files.upload(/** @type {any} */ (blob), 0, 0);
+  await files.upload(/** @type {any} */ (blob), 0, 0, { hidden: true });
+  await files.upload(/** @type {any} */ (blob), 0, 0, { hidden: false });
   // A read-only table (a locked master table) refuses before anything goes out.
   readOnly = true;
   await assert.rejects(files.upload(/** @type {any} */ (blob), 0, 0), /read-only/);
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 4);
   assert.deepEqual(requests.map((request) => request.fields), [
     { file: "<file>", x: "1", y: "3", name: "Drone" },
+    { file: "<file>", x: "0", y: "0" },
+    { file: "<file>", x: "0", y: "0", hidden: "true" },
     { file: "<file>", x: "0", y: "0" },
   ]);
 });
@@ -308,6 +312,36 @@ test("more files while the dialog is open join it; while it uploads they are ref
   await run;
   assert.equal(await running, "done");
   assert.deepEqual(sent, ["drop:Cellar:0", "paste:Sketch:0"]);
+});
+
+test("Hide from players holds for every file, also dropped and retried ones, and starts off each time", async () => {
+  const dialog = new UploadDialog({ root: new Element("div") });
+  let broken = true;
+  const { instance, calls } = uploader({
+    ask: (files, pasted, upload) =>
+      dialog.open(files, { pasted }, async (entry, index) => {
+        if (entry.name === "Scan" && broken) throw new Error("The image could not be read");
+        return upload(entry, index);
+      }),
+  });
+  const first = instance.uploadFiles([file("Map.png", "image/png"), file("Drone.ogg", "audio/ogg")], { x: 0, y: 0 });
+  assert.equal(dialog.hiddenInput.checked, false);
+  dialog.hiddenInput.checked = true;
+  // A file that joins the open dialog keeps the choice and follows it.
+  instance.uploadFiles([file("Scan.png", "image/png")], { x: 0, y: 0 });
+  assert.equal(dialog.hiddenInput.checked, true);
+  await dialog._confirm();
+  assert.equal(dialog.hiddenInput.disabled, false);
+  broken = false;
+  await dialog._confirm();
+  await first;
+  assert.deepEqual(calls.map((call) => [call.file, call.hidden]), [["Map.png", true], ["Drone.ogg", true], ["Scan.png", true]]);
+  // The next dialog starts visible again.
+  const second = instance.uploadFiles([file("Inn.png", "image/png")], { x: 0, y: 0 });
+  assert.equal(dialog.hiddenInput.checked, false);
+  await dialog._confirm();
+  await second;
+  assert.equal(calls.at(-1).hidden, false);
 });
 
 test("a run that ends late never changes a newer dialog", async () => {

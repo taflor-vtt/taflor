@@ -13,7 +13,9 @@ import { icon } from "./objects/icons.js";
  * keep pictures as, or not at all ("Don't keep"). The first kind is the default (unless the host
  * says not to start with it, `preselect: false`, then "Don't keep"), and the device
  * remembers the choice for the next upload once the dialog is confirmed. With several pictures
- * each row has its own choice too, set by the one above until changed. Audio and video are
+ * each row has its own choice too, set by the one above until changed. "Hide from players" holds
+ * for all files of the dialog and starts off each time: the server makes the objects hidden, so
+ * players never get them or their files' URLs. Audio and video are
  * listed with their name too and stay on the table only; other files are listed as refused and
  * never sent. "Add" uploads every file (one request each), shows each
  * row's progress and closes when all arrived; rows that failed say why, and "Try again" sends
@@ -29,8 +31,9 @@ import { icon } from "./objects/icons.js";
  */
 
 /**
- * A file the GM confirmed, with its name and where a library keeps it (null: nowhere).
- * @typedef {{file: File, name: string, keep?: KeepRequest | null}} UploadEntry
+ * A file the GM confirmed, with its name, where a library keeps it (null: nowhere) and whether
+ * it starts hidden from players.
+ * @typedef {{file: File, name: string, keep?: KeepRequest | null, hidden?: boolean}} UploadEntry
  */
 /** What an upload asks a library to keep it as. @typedef {{library: string, kind: string}} KeepRequest */
 /**
@@ -379,6 +382,21 @@ export class UploadDialog extends TableDialog {
     this.list = document.createElement("ul");
     this.list.className = "table-upload-dialog__rows";
     this.list.setAttribute("aria-label", t("upload.files"));
+    this.hiddenInput = document.createElement("input");
+    this.hiddenInput.type = "checkbox";
+    this.hiddenInput.id = `${this.id}-hidden`;
+    const hiddenLabel = document.createElement("label");
+    hiddenLabel.htmlFor = this.hiddenInput.id;
+    hiddenLabel.textContent = t("upload.hidden");
+    const hiddenHint = document.createElement("p");
+    hiddenHint.className = "table-upload-dialog__note";
+    hiddenHint.id = `${this.id}-hidden-hint`;
+    hiddenHint.textContent = t("upload.hiddenHint");
+    this.hiddenInput.setAttribute("aria-describedby", hiddenHint.id);
+    /** "Hide from players", for all files of the dialog. */
+    this.hiddenChoice = document.createElement("div");
+    this.hiddenChoice.className = "table-upload-dialog__hidden";
+    this.hiddenChoice.append(this.hiddenInput, hiddenLabel, hiddenHint);
     this.form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (this.phase === "running") return;
@@ -420,7 +438,9 @@ export class UploadDialog extends TableDialog {
     this.choices = null;
     this.rows = [];
     this.list.replaceChildren();
-    this.body.replaceChildren(this.list);
+    this.hiddenInput.checked = false;
+    this.hiddenInput.disabled = false;
+    this.body.replaceChildren(this.list, this.hiddenChoice);
     this.cancelButton.hidden = false;
     this.cancelButton.textContent = t("upload.cancel");
     this.okButton.disabled = false;
@@ -466,7 +486,9 @@ export class UploadDialog extends TableDialog {
     if (this.targets.length && images.length > 1) {
       for (const row of images) if (!row.select) this._addSelect(row);
     }
-    this.okButton.disabled = this.phase === "editing" && !this.rows.some((row) => row.state !== "refused");
+    const nothing = !this.rows.some((row) => row.state !== "refused");
+    this.okButton.disabled = this.phase === "editing" && nothing;
+    this.hiddenChoice.hidden = nothing;
   }
 
   /**
@@ -626,7 +648,7 @@ export class UploadDialog extends TableDialog {
     }
     return rows.map((row) => ({
       row,
-      entry: /** @type {UploadEntry} */ ({ file: row.file, name: row.input.value.trim(), keep: this._keepOf(row) }),
+      entry: /** @type {UploadEntry} */ ({ file: row.file, name: row.input.value.trim(), keep: this._keepOf(row), hidden: this.hiddenInput.checked }),
     }));
   }
 
@@ -658,6 +680,7 @@ export class UploadDialog extends TableDialog {
       if (row.select) row.select.disabled = true;
     }
     for (const input of this.choices?.inputs || []) input.disabled = true;
+    this.hiddenInput.disabled = true;
     await Promise.all(
       pending.map(async ({ row, entry }) => {
         this._status(row, "busy", t("upload.busy"));
@@ -686,6 +709,7 @@ export class UploadDialog extends TableDialog {
     // A keep the library refused can be changed (or dropped) before "Try again": the choice above
     // sends only the failed rows again.
     for (const input of this.choices?.inputs || []) input.disabled = false;
+    this.hiddenInput.disabled = false;
     this.cancelButton.hidden = false;
     this.cancelButton.textContent = t("upload.close");
     this.okButton.disabled = false;
