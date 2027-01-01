@@ -620,7 +620,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 - `kind` MUST be an open string (no model `choices`, `max_length` 80: a 32-character plugin id, `:` and a 32-character name fit with room to spare), validated against the kind registry at run time, so a new kind needs no migration. (SAS2 §4: today `max_length=10` with choices)
 - Core kinds have bare names: `image`, `map`, `token`, `note`, `prop`. Plugin kinds MUST be named `<plugin>:<name>`, the bundled plugins' too: `markers:marker`, `paths:path`, `dice:die`, `measure:measure`, `gminfo:gminfo`, `media:audio` and `media:video`.
 - Each kind declares layer and placement defaults, size rules, whether battlemaps carry it, which fields players may create and change, a JSON Schema for `data`, and its data-key policies (§5.3). The server learns these from the plugin manifest's `contributes.objectKinds` (§7.3, §7.7) or from a server extension's `object_kinds` registry (§9.3), never from client code.
-- A server MUST keep objects of kinds whose plugin is disabled or missing, send them unchanged and reject changes to them (updates, previews, copies, new objects of the kind) with error code `kind.unavailable`. The GM MAY still delete them. The client renders them with the generic fallback.
+- A server MUST keep objects of kinds whose plugin is disabled or missing, send them unchanged (to players without what §5.3 keeps for the GM, such as the `data.ext` of a plugin the game doesn't load) and reject changes to them (updates, previews, copies, new objects of the kind) with error code `kind.unavailable`. The GM MAY still delete them. The client renders them with the generic fallback.
 
 ### 5.3 Data-key policies
 
@@ -1304,7 +1304,8 @@ The entries under `contributes` are short names; a table that uses the porthole 
 - Every client at the table receives the whole `table.ext`, players' and viewers' too, so a plugin
   MUST NOT keep secrets there.
 - `ctx.objects.get` and `all` give frozen copies of what the user's client has, other plugins'
-  `data.ext` included, and nothing more. `filter` is a function of the copy or `{kind?, layer?}`.
+  `data.ext` included, and nothing more. A player's client has no keys that policies keep for the
+  GM (§5.3). `filter` is a function of the copy or `{kind?, layer?}`.
   `kind` in a copy is the full id.
 - `ctx.objects.create` resolves with the new id, `update` and `delete` with nothing, each once `get`
   shows the result. A player's marker in unexplored fog is the exception: players don't receive it,

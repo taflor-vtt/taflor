@@ -350,8 +350,9 @@ Data keys (SPEC §5.3): every key a patch writes into `data` needs a policy
 patch is refused with `payload.invalid`. Plugins keep their own keys under `data.ext.<plugin
 id>`, each part an object, merged by the `dataPolicies` of the plugin's manifest
 (`protocol.write_ext`). Objects of a kind that is not available (a plugin that is gone,
-`protocol.kind_available`) are kept and sent unchanged; updates, previews and copies of them are
-refused with `kind.unavailable`, and the GM may delete them.
+`protocol.kind_available`) are kept and sent unchanged, to players without the `data.ext` of a
+plugin the game doesn't load. Updates, previews and copies of them are refused with
+`kind.unavailable`, and the GM may delete them.
 
 Fields a patch may contain:
 - transform fields: `x y width height rotation`;
