@@ -187,10 +187,10 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
 
     def test_players_get_no_new_right(self):
         """Unguarded keys of the kinds with switches stay the GM's, as on a note; a
-        marker's data is its creator's."""
+        marker's data is its creator's. The part is a loaded plugin's, which players see."""
         player = self.join(self.player)
         for kind in CHECKED:
-            obj = self.make(kind, {"sea-chart": {"n": 1}})
+            obj = self.make(kind, {"dice": {"n": 1}})
             if kind == "markers:marker":
                 TableObject.objects.filter(pk=obj.pk).update(created_by=self.player)
             else:
@@ -199,7 +199,7 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
                 {
                     "type": "object.update",
                     "id": str(obj.pk),
-                    "patch": {"data": {"ext": {"sea-chart": {"n": 2}}}},
+                    "patch": {"data": {"ext": {"dice": {"n": 2}}}},
                 }
             )
             own = kind == "markers:marker"
@@ -209,7 +209,7 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
                     any(
                         m["type"] == "object.upserted"
                         and m["object"]["id"] == pk
-                        and m["object"]["data"]["ext"] == {"sea-chart": {"n": 2}}
+                        and m["object"]["data"]["ext"] == {"dice": {"n": 2}}
                         for m in found
                     )
                     if own
@@ -218,7 +218,7 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
             )
             with self.subTest(kind=kind):
                 self.assertEqual(
-                    self.stored(obj).data["ext"], {"sea-chart": {"n": 2 if own else 1}}
+                    self.stored(obj).data["ext"], {"dice": {"n": 2 if own else 1}}
                 )
                 if kind == "gminfo:gminfo":
                     self.assertNotIn(

@@ -1042,10 +1042,13 @@ def update_object(
         changes = refresh_fog(table, before, obj, controllers_changed)
         for token in carried:
             token.fogged = changes.get(token.pk, token.fogged)
+    # Of these broadcasts alone: it reads the cache and the lock after the commit.
+    sending = shaping.Shaper(table)
     after_commit(
         protocol.broadcast_upserted,
         obj,
         was_hidden=was_hidden,
+        shaper=sending,
         by=by,
         die=die,
         fling=None if fling is None else {"ms": fling["ms"]},
@@ -1064,6 +1067,7 @@ def update_object(
             protocol.broadcast_upserted,
             token,
             was_hidden=carried_hidden[token.pk],
+            shaper=sending,
             by=by,
         )
     broadcast_fog_changes(table, changes, told={obj.pk, *carried_hidden})
@@ -1138,9 +1142,10 @@ def broadcast_fog_changes(table, changes, told=()):
                 .select_related("table")
                 .prefetch_related("controlled_by")
             )
+            sending = shaping.Shaper(table)
             for obj in objects:
                 was_hidden = obj.hidden or not changes[obj.pk]
-                protocol.broadcast_upserted(obj, was_hidden=was_hidden)
+                protocol.broadcast_upserted(obj, was_hidden=was_hidden, shaper=sending)
 
         after_commit(send)
     if changes and Combatant.objects.filter(token_id__in=list(changes)).exists():

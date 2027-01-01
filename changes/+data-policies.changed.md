@@ -1,0 +1,1 @@
+The server applies a plugin's `dataPolicies`. Players no longer receive a key with `"visible_to": "gm"`, or one whose `hidden_by` switch is on. What a plugin keeps on objects in `data.ext` goes to the game master alone while the game doesn't load the plugin.

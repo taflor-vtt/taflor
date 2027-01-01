@@ -1926,7 +1926,8 @@ def broadcast_upserted(
     die. ``fling``: ``{ms}`` after a toss, so clients let it fly to its box.
     The GM's message carries the GM's shape, the players' (viewers included)
     the players' (``shaping``: from the cache, without asking the host).
-    ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects.
+    ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects,
+    so the batch reads the game's plugin lock once.
     ``controllers``: its ``controller_ids()`` where a batch read them
     together; else read once here for both shapes. ``reply_to``: whose copy,
     the upsert or the deletion, carries a request (``group_send``).

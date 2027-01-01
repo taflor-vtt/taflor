@@ -217,6 +217,11 @@ class Lock:
             return bundled.plugin_ids()
         return tuple(member.id for member in self.members)
 
+    def manifests(self):
+        """``[(id, manifest)]`` of the plugins, in load order."""
+        members = bundled.plugins() if self.members is None else self.members
+        return [(member.id, member.manifest) for member in members]
+
     def entries(self):
         """``state.plugins`` (§6.4): ``[{id, version, url, integrity,
         settings}]``, an installed plugin's with its ``scope`` and ``base``."""

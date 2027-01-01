@@ -16,6 +16,10 @@ host's. Moves, previews and cursors must not call the host
   was made from,
 - the policies per table.
 
+The rules of ``data.ext`` (the ``dataPolicies`` of the game's plugins) aren't cached:
+``Shaper.ext_rules`` reads the game's lock from the database, and only for objects that have
+``data.ext``.
+
 They are forgotten when the host says something changed: ``api.sync_source``,
 ``api.source_removed`` and ``api.object_changed`` (which hosts call), and when
 an object is deleted. Otherwise they expire after the setting
@@ -41,6 +45,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from taflor_server import conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
+from taflor_server.models import Game
 
 
 def cache_seconds():
@@ -128,6 +133,7 @@ class Shaper:
         self._records = {}
         self._policies = None
         self._extensions = None
+        self._ext_rules = None
 
     @property
     def host(self):
@@ -166,6 +172,21 @@ class Shaper:
         if not registry.data_policies:
             return self.policies()
         return data_policies.for_shaping(self.policies(), self.extensions())
+
+    def ext_rules(self):
+        """The rules of ``data.ext`` in the table's game (``data_policies.ext_rules``), read
+        once per ``Shaper``.
+
+        From the game's lock as the database has it now, never from the current one: that is
+        the lock a socket loaded when it connected, and a player who connected before an
+        update would make the server send the players what the update hides from them."""
+        if self._ext_rules is None:
+            from taflor_server import extensions, locks
+
+            lock = locks.resolve(Game.objects.get(pk=self.table.game_id))
+            own = (getattr(self.host, "id", "host"), *extensions.enabled_ids(lock))
+            self._ext_rules = data_policies.ext_rules(lock, own)
+        return self._ext_rules
 
     def record(self, item):
         """The ``SourceRecord`` of an object's source, of a ``source`` dict
@@ -265,6 +286,13 @@ class Shaper:
             url=record.image_url if record is not None else None,
             controllers=controllers,
             note_text=self.note_text(obj, for_gm),
+            ext_rules=(
+                self.ext_rules()
+                if not for_gm
+                and isinstance(obj.data, dict)
+                and obj.data.get(data_policies.EXT)
+                else None
+            ),
         )
 
 

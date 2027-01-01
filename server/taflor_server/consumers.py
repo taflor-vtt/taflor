@@ -1046,8 +1046,9 @@ class TableConsumer(WebsocketConsumer):
                 ],
                 user=self.user,
             )
+        sending = shaping.Shaper(self.table, self.shaper.host)
         for obj in copies:
-            protocol.broadcast_upserted(obj, was_hidden=True)
+            protocol.broadcast_upserted(obj, was_hidden=True, shaper=sending)
         self.reply_after_broadcasts(
             {
                 "type": "object.duplicated",
