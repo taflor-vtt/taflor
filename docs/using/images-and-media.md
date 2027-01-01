@@ -34,6 +34,9 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
 
+The dialog only opens where the game has a library that can keep content, as on the standalone
+server. On a site without one, files go on the table at once, and everyone sees them.
+
 A file may be up to 50 MB, unless the server's operator has set another limit. An image may have up
 to 64 megapixels.
 

@@ -118,6 +118,8 @@ function shown(element) {
 const TABLE_CHROME = ".table-panel, .table-hud__bar, .table-character-panel.is-open, .table-combat, .table-dice-log, .table-measure-bar";
 /** A die or toss refused for going too fast says so once in this while (ms); so does a refused toss. */
 const THROTTLE_TOAST_MS = 2500;
+/** How long the message stays that players could see an upload meant to be hidden. */
+const NOT_HIDDEN_TOAST_MS = 30000;
 const KEY_PAN_FAST = 1800;
 /**
  * Direction the view moves for each pan key (the camera moves the other way), by `event.code`:
@@ -609,6 +611,12 @@ export class Table {
       },
       onPasteText: (text, at) => this._pasteObjects(text, at),
       onNotice: (message) => this.hud.notify(message, "info"),
+      onNotHidden: (object) => {
+        this.actions.setHidden([object.id], true);
+        // Longer than other messages: the players may know a secret now.
+        const remove = this.hud.notify(t("upload.notHidden", { name: object.name }), "error", true);
+        window.setTimeout(remove, NOT_HIDDEN_TOAST_MS);
+      },
       // A table whose libraries keep content names every file first, the names they are kept
       // under later; the sandbox and offline tables upload as they always did.
       ask: this.libraries.some((library) => library.keep.length)

@@ -537,6 +537,11 @@ A secret file needs `hidden: true` in its fields, or `hidden=True` in `api.creat
 that players never get the object or its file's URL. Hiding the object later doesn't take back a URL
 the players already have, because the file is served to whoever knows its address.
 
+On the table, a game master can choose *Hide from players* in the upload dialog. The dialog only
+opens where a library of the table can keep content (`LibraryProvider.keep_kinds`). Without one,
+chosen, dropped and pasted files go up at once and are visible, so such a host offers hidden files
+through its own code with `api.create_file_object(..., hidden=True)`.
+
 #### A host's own file creator { #docs-file-creators }
 
 A host that keeps more of an upload, such as a handout of its plot, subclasses a file creator and

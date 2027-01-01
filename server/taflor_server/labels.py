@@ -88,6 +88,10 @@ def table_labels() -> dict[str, str]:
             "table",
             "Players get neither the object nor its file until you show it to them.",
         ),
+        "upload.notHidden": pgettext(
+            "table",
+            'The server added "{name}" visible to players. It is being hidden now, but players may already have received the file.',
+        ),
         "upload.retry": pgettext("table", "Try again"),
         "upload.keep": pgettext("table", "Keep in a library"),
         "upload.keepIn": pgettext("table", "Keep in {library}"),
