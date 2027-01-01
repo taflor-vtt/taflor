@@ -64,7 +64,7 @@ def available_prop(table, identifier):
 
 def prop_data(table, current, patch):
     """Check a prop object's ``data`` patch; a changed ``prop`` must be available."""
-    unknown = sorted(set(patch) - set(DATA_KEYS))
+    unknown = protocol.unknown_data_keys(patch, DATA_KEYS)
     if unknown:
         raise ProtocolError(
             _("unknown prop data %(keys)s") % {"keys": ", ".join(unknown)}

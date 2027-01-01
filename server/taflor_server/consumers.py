@@ -1002,7 +1002,7 @@ class TableConsumer(WebsocketConsumer):
                         {},
                         {
                             key: data[key]
-                            for key in ("group", "style", "navigation")
+                            for key in ("group", "style", "navigation", "ext")
                             if key in data
                         },
                     )

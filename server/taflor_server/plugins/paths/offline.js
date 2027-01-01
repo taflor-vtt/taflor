@@ -4,8 +4,8 @@ import { kinds } from "@taflor/api";
 /** @typedef {import("../../static/table/js/types.js").ObjectData} ObjectData */
 /** @typedef {import("../../static/table/js/types.js").ObjectPatch} ObjectPatch */
 
-/** The keys of a path's data (`protocol.PATH_DATA_KEYS`). */
-const DATA_KEYS = ["nodes", "closed", "style", "color", "width", "spacing", "opacity", "start", "end", "label", "label_side", "motion", "motion_speed"];
+/** The keys of a path's data (`protocol.PATH_DATA_KEYS`) and the plugins' `ext`. */
+const DATA_KEYS = ["nodes", "closed", "style", "color", "width", "spacing", "opacity", "start", "end", "label", "label_side", "motion", "motion_speed", "ext"];
 const NODE_KEYS = ["x", "y", "in", "out", "type"];
 /** `protocol.PATH_DEFAULTS`: color, width and spacing default to the style's on the client. */
 const DEFAULTS = { closed: false, style: "paths:solid", opacity: 1, start: "none", end: "none", label: "", label_side: "above", motion: "none", motion_speed: 1 };

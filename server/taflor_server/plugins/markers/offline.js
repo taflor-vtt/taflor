@@ -5,8 +5,8 @@ import { MARKER_EFFECT_MAX, MARKER_EFFECT_MIN, MARKER_SIZE, MAX_COORDINATE, roun
 
 /** @typedef {import("../../static/table/js/types.js").ObjectData} ObjectData */
 
-/** The data keys a marker keeps besides its colour (`protocol.marker_data`). */
-const DATA_KEYS = ["group", "style", "navigation"];
+/** The data keys a marker keeps besides its colour (`protocol.marker_data`), the plugins' `ext` too. */
+const DATA_KEYS = ["group", "style", "navigation", "ext"];
 
 /**
  * A marker's data patch checked and completed as the server does (`protocol.marker_data`): its
@@ -14,7 +14,7 @@ const DATA_KEYS = ["group", "style", "navigation"];
  * the patch sets it. Throws the server's message for what it refuses.
  * @param {Record<string, any>} current  the marker's data before
  * @param {unknown} patch
- * @returns {{group: string, style: string, navigation?: boolean}}
+ * @returns {{group: string, style: string, navigation?: boolean, ext?: unknown}}
  */
 export function markerData(current, patch) {
   if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw new Error("data must be an object");
@@ -28,12 +28,13 @@ export function markerData(current, patch) {
   const kept = group === current.group ? current.style : null;
   const style = "style" in asked ? asked.style : kept || styles[0];
   if (typeof style !== "string" || !styles.includes(style)) throw new Error("unknown marker style");
-  /** @type {{group: string, style: string, navigation?: boolean}} */
+  /** @type {{group: string, style: string, navigation?: boolean, ext?: unknown}} */
   const data = { group: /** @type {string} */ (group), style };
   if ("navigation" in asked) {
     if (typeof asked.navigation !== "boolean") throw new Error("navigation must be a boolean");
     data.navigation = asked.navigation;
   }
+  if ("ext" in asked) data.ext = asked.ext;
   return data;
 }
 
