@@ -22,6 +22,9 @@ from taflor_server.host import (
     DataKeyPolicy,
     get_host,
 )
+from taflor_server.installs import services
+from taflor_server.installs.services import OPERATOR
+from taflor_server.installs.tests.archives import plugin
 from taflor_server.models import Game, PluginRecord, TableObject
 from taflor_server.protocol import ProtocolError
 from taflor_server.table_settings import clean_settings_patch
@@ -642,13 +645,51 @@ class SharedIdTests(SecretsWorld):
             locks.disable(Game.objects.get(pk=self.game.pk), "dice")
             self.check_id("dice", None, PART)
 
-    def test_without_a_plugin_the_id_is_the_hosts(self):
-        """Also after an uninstall that kept the data: no record says any more that the part
-        was a plugin's (docs/integrating/host-plugins.md)."""
-        PluginRecord.objects.filter(plugin_id__in=("fake", "pbta")).delete()
+    def uninstall(self, plugin_id, game=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            services.remove(plugin_id, actor=OPERATOR, game=game)
+
+    def test_an_id_no_plugin_ever_had_is_the_hosts(self):
+        PluginRecord.objects.all().delete()
         for plugin_id in ("fake", "pbta"):
             with self.subTest(plugin_id):
                 self.check_id(plugin_id, PART, {"open": "new"})
+
+    def test_after_an_uninstall_that_keeps_the_data(self):
+        written = {**PART, "open": "new"}
+        for plugin_id in ("fake", "pbta"):
+            self.uninstall(plugin_id)
+            self.assertFalse(PluginRecord.objects.filter(plugin_id=plugin_id).exists())
+            with self.subTest(plugin_id, plugin="removed"):
+                self.check_id(plugin_id, None, PART)
+            self.install(code_plugin(plugin_id, "1.0.0", dataPolicies=POLICIES))
+            with self.subTest(plugin_id, plugin="installed again"):
+                self.check_id(plugin_id, None, PART)
+            locks.enable(Game.objects.get(pk=self.game.pk), plugin_id, "1.0.0")
+            with self.subTest(plugin_id, plugin="on again"):
+                self.check_id(plugin_id, {"open": SHOWN}, written)
+
+    def test_after_a_game_removed_its_own_install(self):
+        PluginRecord.objects.all().delete()
+        elsewhere = api.create_game("elsewhere", "Elsewhere")
+        for plugin_id in ("fake", "pbta"):
+            content = plugin({"a.json": {}}, id=plugin_id, dataPolicies=POLICIES)
+            for game, name, expected in (
+                (elsewhere, "another game's", (PART, {"open": "new"})),
+                (self.game, "the game's own", (None, PART)),
+            ):
+                self.install(content, game=game)
+                self.uninstall(plugin_id, game)
+                with self.subTest(plugin_id, removed=name):
+                    self.check_id(plugin_id, *expected)
+
+    def test_after_removing_a_dev_link(self):
+        record = PluginRecord.objects.get(plugin_id="fake")
+        record.source = {"type": "folder", "path": "/srv/fake", "dev": True}
+        record.version = "0.0.0-dev+1"
+        record.save()
+        self.uninstall("fake")
+        self.check_id("fake", None, PART)
 
     def test_another_games_own_install_does_not_count(self):
         PluginRecord.objects.filter(plugin_id="fake").update(
@@ -660,17 +701,16 @@ class SharedIdTests(SecretsWorld):
         self.check_id("fake", PART, {"open": "new"})
 
     def test_plugins_are_asked_for_once_and_only_for_such_an_id(self):
-        def asked(plugin_id):
-            objects = [
-                make_object(self.table, data={"ext": {plugin_id: PART}})
-                for _ in range(3)
-            ]
+        def asked(*plugin_ids):
+            part = dict.fromkeys(plugin_ids, PART)
+            objects = [make_object(self.table, data={"ext": part}) for _ in range(3)]
             with CaptureQueriesContext(connection) as queries:
                 api.shape_objects(self.table, objects, False)
-            return sum("EXISTS" in q["sql"] or "LIMIT 1" in q["sql"] for q in queries)
+            return len(queries)
 
+        asked("dice")  # fills the caches
         self.assertEqual(asked("dice"), asked("unknown"))
-        self.assertEqual(asked("fake"), asked("dice") + 1)
+        self.assertEqual(asked("fake", "pbta"), asked("dice") + 1)
 
 
 class NewlyShownTests(SimpleTestCase):

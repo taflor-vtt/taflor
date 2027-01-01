@@ -1040,8 +1040,11 @@ class RemovedPluginVersion(models.Model):
     """A plugin version that was installed once and is gone (SPEC §10.2 immutability): its
     ``sha256``, so the same ``id@version`` comes back only with the same bytes. A browser caches
     ``/plugins/<id>/<version>/`` as immutable, and the lock reads a version's files once per
-    process, so other bytes under the same version would never reach them. One row per
-    ``id@version`` and namespace, written by ``installs.services``."""
+    process, so other bytes under the same version would never reach them. The row also tells
+    that the id was a plugin's: what it left in ``data.ext.<id>`` goes to players only while a
+    plugin with the id is loaded, even if the host or an extension has the id too (§5.3). So
+    rows are never pruned. One row per ``id@version`` and namespace, written by
+    ``installs.services``."""
 
     plugin_id = models.CharField(
         _("plugin id"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]

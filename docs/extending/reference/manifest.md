@@ -118,9 +118,9 @@ If several entries cover a key of an object, the first one counts.
   permission to edit everything is on.
 - The version the game uses decides. If an update or a rollback drops a policy, players see the
   data. Whoever changes the version is told which keys that are and has to confirm it.
-- While a game doesn't load the plugin, only the game master gets its data. A plugin that shares
-  its id with the host or with a server extension is an
-  [exception after an uninstall](../../integrating/host-plugins.md#secrets).
+- While a game doesn't load the plugin, only the game master gets its data, also after an
+  uninstall. If the plugin shares its id with the host or a server extension, this covers
+  [their data too](../../integrating/host-plugins.md#secrets).
 - After a change of a hidden key, the players' clients still get the object, and
   `ctx.objects.on("changed")` fires with the same data as before.
 - Objects keep `data.ext` when the game master converts them, for example GM info to a note. Declare

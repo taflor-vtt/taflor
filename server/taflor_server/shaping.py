@@ -46,7 +46,7 @@ from django.db.models import Q
 
 from taflor_server import bundled, conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
-from taflor_server.models import Game, PluginRecord
+from taflor_server.models import Game, PluginRecord, RemovedPluginVersion
 
 
 def cache_seconds():
@@ -135,7 +135,7 @@ class Shaper:
         self._policies = None
         self._extensions = None
         self._ext_rules = None
-        self._plugin_ids = {}
+        self._plugin_ids = None
 
     @property
     def host(self):
@@ -191,16 +191,23 @@ class Shaper:
         return self._ext_rules
 
     def _is_plugin(self, plugin_id):
-        """Whether ``plugin_id`` is a plugin of the instance or the table's game, switched on or
-        not. Asked only for a part under the host's or an extension's id, once per id."""
-        if plugin_id not in self._plugin_ids:
-            self._plugin_ids[plugin_id] = (
-                plugin_id in bundled.plugin_ids()
-                or PluginRecord.objects.filter(
-                    Q(game=None) | Q(game=self.table.game_id), plugin_id=plugin_id
-                ).exists()
+        """Whether ``plugin_id`` is or was a plugin of the instance or the table's game: bundled,
+        installed (switched on or not) or removed, since a removed plugin's data may have stayed
+        (``RemovedPluginVersion``). Asked only for a part under the host's or an extension's
+        id: one query for all of these ids."""
+        if self._plugin_ids is None:
+            own = self._ext_rules.own
+            here = Q(game=None) | Q(game=self.table.game_id)
+            installed, removed = (
+                model.objects.filter(here, plugin_id__in=own).values_list(
+                    "plugin_id", flat=True
+                )
+                for model in (PluginRecord, RemovedPluginVersion)
             )
-        return self._plugin_ids[plugin_id]
+            # Without the models' orderings, which a union can't use.
+            known = installed.union(removed).order_by()
+            self._plugin_ids = {*bundled.plugin_ids(), *known}
+        return plugin_id in self._plugin_ids
 
     def record(self, item):
         """The ``SourceRecord`` of an object's source, of a ``source`` dict

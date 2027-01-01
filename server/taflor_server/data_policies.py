@@ -147,7 +147,7 @@ class ExtRules:
     loaded: frozenset = frozenset()
     policies: dict = field(default_factory=dict)
     own: frozenset = frozenset()
-    #: Whether an id of ``own`` is also a plugin's, bundled or installed for the game.
+    #: Whether an id of ``own`` is also a plugin's: bundled, installed for the game or removed.
     is_plugin: Callable[[str], bool] = lambda plugin_id: False
 
     def loads(self, plugin_id):

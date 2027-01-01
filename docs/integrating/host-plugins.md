@@ -52,17 +52,20 @@ The server refuses to start, with one line per problem, when:
 
 A plugin can keep data on objects that only the game master gets, with
 [`dataPolicies`](../extending/reference/manifest.md#data-policies) in its manifest. A host has to know
-two things about them:
+three things about them:
 
 - An entry with `when` covers only tokens with that source. `api.source_removed(ref)` takes the
   source from the tokens, so the entry no longer applies and the players receive the key with the
   same message. A secret shouldn't depend on `when` alone.
 - The host and the server extensions may keep data under their own ids in `data.ext`, and players
-  get it. If a plugin has the same id, such as `platform`, its data goes to the game master only
-  while the game doesn't load the plugin. Once the plugin is uninstalled or taken out of
-  `TABLE_HOST_PLUGIN_DIRS`, the server can't tell any more that the data was a plugin's, and the
-  players get all of it. Delete the plugin's data with the uninstall, or give a plugin with
-  secrets an id that is neither the host's nor an extension's.
+  get it. If a plugin has the same id, such as `platform`, everything under it goes to the game
+  master only while the game doesn't load the plugin, the host's own data included. This also
+  holds after the plugin was uninstalled, with or without its data, until the game loads it
+  again. So give a plugin another id than the host and the extensions if they keep data on
+  objects.
+- A plugin in `TABLE_HOST_PLUGIN_DIRS` is never installed or uninstalled. Once its directory is
+  gone, the server doesn't know the plugin any more. If it had the host's or an extension's id, players
+  get what it left on objects. Delete secrets before you take out such a plugin.
 
 ## Marker styles { #marker-styles }
 
