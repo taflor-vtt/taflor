@@ -178,7 +178,7 @@ test("OfflineSync refuses invalid setting values with clean_settings_patch's tex
     [{ grid_defaults: { size: 2 } }, "size is out of range"],
     [{ grid_defaults: { color: "#abc" } }, "color must be a colour like #1a2b3c"],
     [{ grid_defaults: { opacity: -0.1 } }, "opacity is out of range"],
-    [{ grid_defaults: { unit: "yd" } }, "unit must be m or ft"],
+    [{ grid_defaults: { unit: "yd" } }, "unit must be m, km, ft or mi"],
     [{ grid_defaults: { amount: 0.001 } }, "amount is out of range"],
     [{ grid_defaults: { amount: true } }, "amount must be a number"],
     [{ grid_defaults: { snap: true } }, "unknown field snap"],

@@ -35,8 +35,13 @@ Most map images have a grid drawn in. Taflor's grid has to match it:
 *Show grid* draws the grid lines, in the *Line colour* and *Opacity* you choose. With a grid drawn
 into the image, the lines can stay off: the grid still works for snapping and measuring.
 
-*Distance per cell* says how far one cell is in the game, in metres or feet, for example 1.5 m.
-The ruler and measurements use it.
+*Distance per cell* says how far one cell is in the game, in metres, kilometres, feet or
+miles, for example 1.5 m or 5 mi. The ruler and measurements use it. Changing the unit keeps the
+number, so 5 km becomes 5 mi.
+
+On a map in kilometres or miles, objects such as a chest would be smaller than a dot. They get the
+smallest size, 24 px, and can be resized afterwards. The light of a candle or lamp keeps its real
+radius, so it can't be seen there.
 
 ## Snapping { #snapping }
 

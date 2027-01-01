@@ -9,7 +9,7 @@ import { ERROR, refusal } from "./errorCodes.js";
 import { t } from "./i18n.js";
 import { OfflineCombat } from "./OfflineCombat.js";
 import { activeFog, decodeMask, emptyMask, encodeMask, isFogged, maskSize, revealCapsule, revealRangePx, revealsFog } from "./objects/fog.js";
-import { battlemapAt, carriedPatch, carryChange, keptOnGridChange, readGridDefaults, toLocal, tokensOn } from "./objects/grid.js";
+import { battlemapAt, carriedPatch, carryChange, keptOnGridChange, pxPerMetre, readGridDefaults, toLocal, tokensOn, UNITS } from "./objects/grid.js";
 // The core kinds, for carrying objects along with a battlemap (`grid.js` asks their defs).
 import { kindDef } from "./objects/registry.js";
 import { PATH_LIMITS } from "./objects/pathData.js";
@@ -1323,7 +1323,7 @@ export class OfflineSync extends Emitter {
 
   /**
    * Like the server: an available prop, square, `size` metres on the grid under the drop point
-   * (feet converted, at least 24 px; 64 px off the maps), centred on it.
+   * (its unit converted, at least 24 px; 64 px off the maps), centred on it.
    * @param {Record<string, any>} props
    * @returns {string | null}
    */
@@ -1336,8 +1336,7 @@ export class OfflineSync extends Emitter {
     const x = Number(props.x) || 0;
     const y = Number(props.y) || 0;
     const grid = battlemapAt(this.objects.values(), x, y)?.grid;
-    const metres = grid?.unit === "ft" ? def.size / 0.3048 : def.size;
-    const size = grid ? Math.max(24, Math.round((metres / grid.amount) * grid.size * 100) / 100) : 64;
+    const size = grid ? Math.max(24, Math.round(def.size * pxPerMetre(grid) * 100) / 100) : 64;
     const object = this._complete({
       kind: "prop",
       name: def.name,
@@ -1922,7 +1921,7 @@ function settingRefusal(key, value) {
         if (field === "size") return number("size", item, limits.gridSize);
         if (field === "color") return color("color", item);
         if (field === "opacity") return number("opacity", item, { low: 0, high: 1 });
-        if (field === "unit") return item === "m" || item === "ft" ? "" : "unit must be m or ft";
+        if (field === "unit") return UNITS.includes(/** @type {any} */ (item)) ? "" : "unit must be m, km, ft or mi";
         if (field === "amount") {
           if (typeof item !== "number") return "amount must be a number";
           const rounded = Math.round(item * 100) / 100;

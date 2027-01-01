@@ -546,7 +546,9 @@ METRIC_KINDS = (TableObject.KIND_MEASURE, TableObject.KIND_PROP, TableObject.KIN
 
 MAX_COORDINATE = 1_000_000
 MIN_GRID_CELL = 8.0
-GRID_UNITS = ("m", "ft")
+# The units of a grid cell's distance, and how many metres one is
+# (``UNIT_METRES`` of ``objects/grid.js``).
+GRID_UNITS = {"m": 1.0, "km": 1000.0, "ft": 0.3048, "mi": 1609.344}
 MAX_GRID_AMOUNT = 1000
 MAX_Z = 1_000_000_000
 MAX_DATA_BYTES = 64 * 1024
@@ -661,8 +663,8 @@ def _number(field, value):
 
 
 def clean_unit(value):
-    if value not in GRID_UNITS:
-        raise ProtocolError(_("unit must be m or ft"))
+    if not isinstance(value, str) or value not in GRID_UNITS:
+        raise ProtocolError(_("unit must be m, km, ft or mi"))
     return value
 
 

@@ -262,7 +262,7 @@
         "size": {"type": "number", "minimum": 8, "maximum": 1000},
         "color": {"$ref": "#/$defs/color"},
         "opacity": {"type": "number", "minimum": 0, "maximum": 1},
-        "unit": {"type": "string"},
+        "unit": {"type": "string", "description": "The unit of amount: m, km, ft or mi (km and mi since 1.13)."},
         "amount": {"type": "number"}
       }
     },

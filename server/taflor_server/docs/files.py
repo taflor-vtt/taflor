@@ -183,7 +183,7 @@ class MapCreator(ImageCreator):
             f"squares. Up to {MAX_COLUMNS}; instead of width.",
             "grid": "The map's grid, over the table's defaults for new maps: "
             '{"enabled": true/false, "size": px per cell, "offset": [x, y] px, '
-            '"unit": "m" or "ft", "amount": distance per cell, "color": "#rrggbb", '
+            '"unit": "m", "km", "ft" or "mi", "amount": distance per cell, "color": "#rrggbb", '
             '"opacity": 0 to 1, "snap": true/false (default true: tokens moved '
             "onto the map in play snap to its cells)}, each optional. Giving it "
             '(or columns) turns the grid on unless "enabled" is false; without '

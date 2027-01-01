@@ -4534,6 +4534,16 @@ msgctxt "table"
 msgid "feet"
 msgstr "Fuß"
 
+#: labels.py
+msgctxt "table"
+msgid "kilometres"
+msgstr "Kilometer"
+
+#: labels.py
+msgctxt "table"
+msgid "miles"
+msgstr "Meilen"
+
 #: labels.py:1096 labels.py:1133
 msgctxt "table"
 msgid "Measurement"
@@ -5985,8 +5995,8 @@ msgid "%(field)s must be positive"
 msgstr "%(field)s muss größer als null sein."
 
 #: protocol.py:554
-msgid "unit must be m or ft"
-msgstr "unit muss m oder ft sein"
+msgid "unit must be m, km, ft or mi"
+msgstr "unit muss m, km, ft oder mi sein"
 
 #: protocol.py:599 table_settings.py:266
 msgid "effect must be an object"

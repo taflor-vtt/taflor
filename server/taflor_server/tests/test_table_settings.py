@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from taflor_protocol import validator
 
-from taflor_server import table_settings
+from taflor_server import protocol, table_settings
 from taflor_server.models import Table, TableObject
 from taflor_server.permissions import DEFAULTS as PERMISSION_DEFAULTS
 from taflor_server.testing.sockets import TableSocketTestMixin
@@ -327,7 +327,8 @@ class TableUpdateTests(TableSocketTests):
                 {"grid_defaults": {"color": "#12345"}},
                 "color must be a colour like #1a2b3c",
             ),
-            ({"grid_defaults": {"unit": "km"}}, "unit must be m or ft"),
+            ({"grid_defaults": {"unit": "yd"}}, "unit must be m, km, ft or mi"),
+            ({"grid_defaults": {"unit": ["m"]}}, "unit must be m, km, ft or mi"),
             ({"grid_defaults": {"amount": 0}}, "amount is out of range"),
             ({"grid_defaults": {"amount": 0.001}}, "amount is out of range"),
             ({"grid_defaults": {"amount": 1001}}, "amount is out of range"),
@@ -407,6 +408,9 @@ class TableUpdateTests(TableSocketTests):
             )
             return gm.receive_json_from()
 
+        for unit in protocol.GRID_UNITS:
+            grid = update({"unit": unit, "amount": 1000})["object"]["data"]["grid"]
+            self.assertEqual((grid["unit"], grid["amount"]), (unit, 1000))
         message = update({"unit": "ft", "amount": 2.505})
         self.assertEqual(message["type"], "object.upserted")
         self.assertEqual(
@@ -417,7 +421,7 @@ class TableUpdateTests(TableSocketTests):
             ("ft", 2.5),
         )
         for grid, error in (
-            ({"unit": "yd"}, "unit must be m or ft"),
+            ({"unit": "yd"}, "unit must be m, km, ft or mi"),
             ({"amount": -1}, "amount is out of range"),
             ({"amount": "5"}, "amount must be a number"),
             ({"amount": True}, "amount must be a number"),

@@ -304,6 +304,28 @@ class PropSocketTests(TableSocketTestMixin, TestCase):
         off = self.create(gm, x=5000, y=5000, data={"prop": "chest"})["object"]
         self.assertEqual((off["width"], off["height"]), (64, 64))
 
+    def test_sizes_in_every_unit(self):
+        """A chest (1.5 m) on a cell of 0.01 of each unit, and on a world map's cell."""
+        prop = TableProp.objects.get(identifier="chest")
+        for unit, width in (
+            ("m", 7500.0),
+            ("ft", 24606.3),
+            ("km", 24),
+            ("mi", 24),
+        ):
+            with self.subTest(unit=unit):
+                battlemap = self.add_map(
+                    {"enabled": True, "size": 50, "amount": 0.01, "unit": unit}
+                )
+                self.assertEqual(props.box_size(self.table, prop, 100, 100), width)
+                battlemap.data["grid"]["amount"] = 1000
+                battlemap.save()
+                self.assertEqual(props.box_size(self.table, prop, 100, 100), 24)
+                battlemap.delete()
+        # Big enough on a fine grid, the size comes from the unit: 1.5 m of 10 m.
+        self.add_map({"enabled": True, "size": 800, "amount": 0.01, "unit": "km"})
+        self.assertEqual(props.box_size(self.table, prop, 100, 100), 120)
+
     def test_players_unknown_and_inactive_props_are_refused(self):
         TableObject.objects.create(
             table=self.table, kind="prop", name="Old", data={"prop": "old-candle"}

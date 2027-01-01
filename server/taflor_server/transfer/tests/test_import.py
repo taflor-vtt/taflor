@@ -15,7 +15,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from PIL import Image
 
-from taflor_server import covers, fog
+from taflor_server import covers, fog, protocol
 from taflor_server.api import create_file_object
 from taflor_server.models import Combat, Document, Game, Table, TableObject
 from taflor_server.tests.utils import webp_with_own_chunk
@@ -118,6 +118,30 @@ class RoundTripTest(ImportMixin, TestCase):
         export.export_game(game, again)
         before, after = parts(read_archive(data)), parts(read_archive(again.getvalue()))
         self.assertEqual(self.normal(before, self.game), self.normal(after, game))
+
+    def test_every_grid_unit_comes_through(self):
+        table = self.game.tables.get()
+        for unit in protocol.GRID_UNITS:
+            with self.subTest(unit=unit):
+                table.settings["grid_defaults"] = {"unit": unit, "amount": 5}
+                table.save()
+                grid = {"enabled": True, "size": 50, "unit": unit, "amount": 5}
+                battlemap = create_file_object(
+                    table,
+                    self.gm,
+                    png(),
+                    "image/png",
+                    0,
+                    0,
+                    name="units",
+                    kind="map",
+                    fields={"data": {"grid": grid}},
+                )
+                new = self.run_import(self.archive_bytes()).game.tables.get()
+                self.assertEqual(new.settings["grid_defaults"]["unit"], unit)
+                copy = new.tableobject_set.get(name="units")
+                self.assertEqual(copy.data["grid"]["unit"], unit)
+                battlemap.delete()
 
     def test_images_stay_byte_for_byte_the_same(self):
         """A WebP with a RIFF chunk of its own, in both file formats."""

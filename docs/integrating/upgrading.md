@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4, from 1.4 to 1.5, from 1.6 to 1.7 and from 1.11 to 1.12.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4, from 1.4 to 1.5, from 1.6 to 1.7, from 1.11 to 1.12 and from 1.12 to 1.13.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,18 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.12 to 1.13 { #from-1-12 }
+
+### Grids in kilometres and miles { #grid-units-1-13 }
+
+The `unit` of a battlemap's `data.grid` and of a table's `grid_defaults` can be `km` or `mi` now,
+next to `m` and `ft`. Existing grids stay as they are. Host code and plugins that read the unit have
+to know all four, because code that only asks for `ft` takes kilometres and miles for metres.
+
+A table page that was opened before the update takes the new units for `m` until it is reloaded, and
+a change to the grid there sets it to `m`. An older Taflor refuses an import that contains a grid
+in `km` or `mi`, and after a downgrade it reads such a grid as 1 m per cell for objects.
 
 ## From 1.11 to 1.12 { #from-1-11 }
 

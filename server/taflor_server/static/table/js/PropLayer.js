@@ -2,7 +2,7 @@
 import { DIE_KIND } from "./objects/kindIds.js";
 import { effectEnabled, EFFECTS_EVENT, effectsReduced, onMotionReducedChange } from "./effectSettings.js";
 import { dieMesh, dieOrientation, dieShape, DIE_SIDES } from "./diceModels.js";
-import { battlemapAt } from "./objects/grid.js";
+import { battlemapAt, pxPerMetre } from "./objects/grid.js";
 import { DIE_LEAN, PropDice } from "./PropDice.js";
 import { angleBetween, flatTurn, mayFly, MOTION, sampleFlight } from "./PropMotion.js";
 import { propLibrary } from "./props/library.js";
@@ -819,7 +819,7 @@ export class PropLayer {
   }
 
   /**
-   * World px per metre at a point: the grid of the battlemap there (feet converted), else the
+   * World px per metre at a point: the grid of the battlemap there (its unit converted), else the
    * default grid's.
    * @param {number} x
    * @param {number} y
@@ -830,9 +830,7 @@ export class PropLayer {
       x,
       y,
     )?.grid;
-    if (!grid) return DEFAULT_PX_PER_METRE;
-    const metres = grid.unit === "ft" ? grid.amount * 0.3048 : grid.amount;
-    return grid.size / metres;
+    return grid ? pxPerMetre(grid) : DEFAULT_PX_PER_METRE;
   }
 
   _resize() {
