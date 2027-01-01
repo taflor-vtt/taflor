@@ -6,6 +6,7 @@
 #   scripts/check.sh full            the quick checks and every unit
 #   scripts/check.sh tests [UNIT...]   the given units alone, without the quick checks (CI jobs)
 #   scripts/check.sh tracked-copy DIR   copy what git tracks, as it is in the working tree, to DIR
+#   scripts/check.sh node-packages DIR [NPM-OPTION...]   install DIR's node packages if they changed
 #
 # Units: server (Django tests), client (node tests of the table client, the conformance scenarios
 # against OfflineSync included, the testkit's self-tests, the plugins' tests through it, and the
@@ -26,6 +27,7 @@
 # Environment: DATABASE_* as for the server (SPEC §5.7; libpq's defaults when unset).
 # CHECK_SLOT (set by claude-herdr, unique among the runs at a time) names the test databases;
 # without it DATABASE_NAME does, default taflor_check. CHECK_JOBS caps the test processes.
+# Runs in different slots may go side by side in one checkout (node_packages_of).
 set -euo pipefail
 
 REUSE_VERSION=6.3.0
@@ -212,21 +214,59 @@ test_server() {
     uv_run python manage.py test --noinput --parallel "$jobs"
 }
 
+# What decides whether DIR's node_modules is what its lock file installs: the lock file,
+# package.json, node's version and every installed file (size, time, link target). It fails where
+# find has no -printf, and then every run installs.
+node_packages_state() {
+    (
+        cd "$1"
+        {
+            cat package.json package-lock.json
+            node --version
+            find node_modules ! -type d ! -path node_modules/.taflor-check \
+                -printf '%P %y %s %T@ %l\n' 2>/dev/null | LC_ALL=C sort
+        } | sha256sum
+    )
+}
+
+# DIR's node packages, from its lock file. `npm ci` empties node_modules first, and a run next to
+# this one may be reading it (TF-28). So one run at a time installs, and only when the folder isn't
+# what the last install left: any changed, missing or added file brings a fresh install.
+node_packages_of() {
+    local dir="$1" state
+    shift
+    (
+        if command -v flock >/dev/null; then
+            exec 9<"$dir" && flock 9 || exit 1
+        fi
+        stamp="$dir/node_modules/.taflor-check"
+        if [ -f "$stamp" ] && state="$(node_packages_state "$dir")" &&
+            [ "$state" = "$(cat "$stamp")" ]; then
+            exit 0
+        fi
+        (cd "$dir" && npm ci "$@" --prefer-offline --no-audit --no-fund --silent) || exit 1
+        # A lock file without packages leaves no node_modules to stamp.
+        if [ -d "$dir/node_modules" ] && state="$(node_packages_state "$dir")"; then
+            echo "$state" >"$stamp"
+        fi
+    )
+}
+
 protocol_packages() {
     # protocol/'s node packages (yaml, ajv): its tests and the client's conformance test need them.
-    (cd "$root/protocol" && npm ci --prefer-offline --no-audit --no-fund --silent)
+    node_packages_of "$root/protocol"
 }
 
 testkit_packages() {
     # The testkit's node packages (ajv, D9): its self-tests and every plugin's tests need them.
-    (cd "$root/testkit" && npm ci --prefer-offline --no-audit --no-fund --silent)
+    node_packages_of "$root/testkit"
 }
 
 bundle_packages() {
     # The plugin bundler's pinned esbuild (S5-B1): its tests build every code plugin's bundle.
     # --ignore-scripts: esbuild finds its binary through the pinned @esbuild/<platform> package, so
     # its postinstall (which may fetch one) never runs; the user allows this on developer machines.
-    (cd "$root/scripts/bundle" && npm ci --ignore-scripts --prefer-offline --no-audit --no-fund --silent)
+    node_packages_of "$root/scripts/bundle" --ignore-scripts
 }
 
 # Every node package the checks use, from the lock files, once per run: the server tests (through
@@ -312,7 +352,7 @@ test_protocol() {
 
 types_packages() {
     # The pinned TypeScript (scripts/types/package-lock.json), as the bundler's esbuild.
-    (cd "$root/scripts/types" && npm ci --prefer-offline --no-audit --no-fund --silent)
+    node_packages_of "$root/scripts/types"
 }
 
 test_types() {
@@ -422,8 +462,12 @@ case "${1:-}" in
     tracked-copy)
         tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
         ;;
+    node-packages)
+        shift
+        node_packages_of "$@"
+        ;;
     *)
-        sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac
