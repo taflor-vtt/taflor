@@ -58,6 +58,30 @@ def chunks_of(content):
     return found
 
 
+def image_data(content, position=12, end=None):
+    """``(start, end)`` of the image data of every image, the ones in frames included."""
+    end = len(content) if end is None else end
+    while position < end:
+        name, size = struct.unpack_from("<4sI", content, position)
+        position += 8
+        if name == b"ANMF":
+            yield from image_data(content, position + 16, position + size)
+        elif name in (b"VP8 ", b"VP8L", b"ALPH"):
+            yield position, position + size
+        position += size + (size & 1)
+
+
+def decodes(content):
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            for frame in range(image.n_frames):
+                image.seek(frame)
+                image.load()
+    except Exception:
+        return False
+    return True
+
+
 def samples():
     frames = [noise("RGBA") for _ in range(2)]
     return {
@@ -136,6 +160,34 @@ class OutlineTests(SimpleTestCase):
                     changed[position] ^= flip
                     with self.subTest(name, position=position, flip=flip):
                         self.assertSameAnswer(bytes(changed))
+
+    def test_damaged_pixels(self):
+        """Pillow doesn't look at the pixels when it opens a file, so the outline may leave them
+        out. If this fails with another Pillow, it does look, and the outline checks less."""
+        undecodable = set()
+        for name, content in samples().items():
+            for start, end in image_data(content):
+                middle = (start + end) // 2
+                damages = {
+                    "middle": (middle, min(middle + 4, end)),
+                    "end": (max(end - 4, start), end),
+                    "second half": (middle, end),
+                }
+                for place, (first, last) in damages.items():
+                    if first < start + 10:
+                        continue  # the headers, see above
+                    for value in (0x00, 0xFF):
+                        changed = bytearray(content)
+                        changed[first:last] = bytes([value]) * (last - first)
+                        with self.subTest(name, at=first, place=place, value=value):
+                            outline = self.assertSameAnswer(
+                                bytes(changed), refused=False
+                            )
+                            self.assertIsNotNone(outline)
+                        if not decodes(bytes(changed)):
+                            undecodable.add(name)
+        # The damage is real: decoding these files fails.
+        self.assertLessEqual({"lossy", "lossless", "animated lossless"}, undecodable)
 
     def test_chunks_missing_twice_or_out_of_order(self):
         for name, content in samples().items():
