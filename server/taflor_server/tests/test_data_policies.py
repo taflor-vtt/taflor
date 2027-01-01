@@ -83,17 +83,17 @@ class EnforcementTests(TestCase):
 
     def test_ext_holds_each_plugins_own_keys(self):
         self.update({"ext": {"sticky-notes": {"pinned": True}}})
-        self.update({"ext": {"dice-log": [1, 2]}})
+        self.update({"ext": {"dice-log": {"rolls": [1, 2]}}})
         self.note.refresh_from_db()
         self.assertEqual(
             self.note.data["ext"],
-            {"sticky-notes": {"pinned": True}, "dice-log": [1, 2]},
+            {"sticky-notes": {"pinned": True}, "dice-log": {"rolls": [1, 2]}},
         )
         # None removes one plugin's part.
-        self.update({"ext": {"sticky-notes": None}}, as_gm=False)
+        self.update({"ext": {"sticky-notes": None}})
         self.note.refresh_from_db()
-        self.assertEqual(self.note.data["ext"], {"dice-log": [1, 2]})
-        for ext in ([1], {"Not An Id": 1}, {"x": 1}, "text"):
+        self.assertEqual(self.note.data["ext"], {"dice-log": {"rolls": [1, 2]}})
+        for ext in ([1], {"Not An Id": {}}, {"x": {}}, {"dice-log": [1, 2]}, "text"):
             with self.subTest(ext=ext):
                 with self.assertRaises(ProtocolError) as refused:
                     self.update({"ext": ext})

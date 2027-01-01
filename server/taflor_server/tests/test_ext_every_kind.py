@@ -99,10 +99,13 @@ class ExtEveryKindTests(TableSocketTestMixin, TestCase):
                 ({"ext": [1]}, protocol.PAYLOAD_INVALID),
                 ({"ext": None}, protocol.PAYLOAD_INVALID),
                 ({"ext": {"Not An Id": 1}}, protocol.PAYLOAD_INVALID),
-                ({"ext": {"sea-chart": "a\x00"}}, protocol.PAYLOAD_INVALID),
-                ({"ext": {"sea-chart": "\ud83d"}}, protocol.PAYLOAD_INVALID),
+                ({"ext": {"sea-chart": {"a": "a\x00"}}}, protocol.PAYLOAD_INVALID),
+                ({"ext": {"sea-chart": {"a": "\ud83d"}}}, protocol.PAYLOAD_INVALID),
                 ({"ext": {"sea-chart": deep}}, None),
-                ({"ext": {"sea-chart": "x" * 70_000}}, protocol.PAYLOAD_TOO_LARGE),
+                (
+                    {"ext": {"sea-chart": {"a": "x" * 70_000}}},
+                    protocol.PAYLOAD_TOO_LARGE,
+                ),
                 ({"mood": 1}, protocol.PAYLOAD_INVALID),
             ):
                 with self.subTest(kind=kind, data=ascii(data)[:50]):

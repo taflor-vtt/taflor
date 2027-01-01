@@ -752,6 +752,8 @@ def create_file_object(
     if not as_server:
         # The caller's data as a GM's patch; the kind's own above stays.
         protocol.apply_data_policies(table, kind, None, extra, True)
+    elif isinstance(extra.get("data"), dict) and "ext" in extra["data"]:
+        protocol.check_ext_parts(protocol.clean_ext(extra["data"]["ext"]))
     data = {**fields.pop("data", {}), **extra.pop("data", {})}
     width = extra.pop("width", width)
     height = extra.pop("height", height)
@@ -1005,7 +1007,13 @@ def update_object(
             protocol.check_fling(obj, patch, fling)
         patch = clean_object_patch(table, obj, patch, allowed)
         protocol.apply_data_policies(
-            table, obj.kind, obj.source, patch, as_gm, as_server=as_server
+            table,
+            obj.kind,
+            obj.source,
+            patch,
+            as_gm,
+            as_server=as_server,
+            stored=obj.data,
         )
         spec = protocol.kind_spec(obj.kind)
         if spec is not None:

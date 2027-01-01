@@ -11,15 +11,21 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from taflor_server import api, convert, locks, operations
+from taflor_server import api, convert, locks, operations, protocol
 from taflor_server.data_policies import ExtRules, manifest_policies, visible_ext
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, DataKeyPolicy
 from taflor_server.models import Game, PluginRecord, TableObject
+from taflor_server.protocol import ProtocolError
 from taflor_server.table_settings import clean_settings_patch
 from taflor_server.testing.fixtures import make_object, make_user
 from taflor_server.testing.sockets import TableSocketTestMixin
 from taflor_server.tests.test_locks import InstallMixin, code_plugin
-from taflor_server.tests.utils import create_table_world
+from taflor_server.tests.utils import (
+    add_extension,
+    create_table_world,
+    image_bytes,
+)
+from taflor_server.transfer import cleaning
 
 SECRET = "only-for-the-game-master"
 SHOWN = "for-everyone"
@@ -317,6 +323,252 @@ class LockTests(SecretsWorld):
         self.assertEqual(games(plain), 0)
         self.assertEqual(games([self.make()]), 1)
         self.assertEqual(games([*plain, *(self.make() for _ in range(4))]), 1)
+
+
+class WriteTests(SecretsWorld):
+    """What a write changes of a part (``protocol.write_ext``)."""
+
+    policies = [
+        {"kind": "note", "key": "secret", "visible_to": "gm"},
+        {"kind": "note", "key": "gms", "writable_by": "gm"},
+        {"kind": "note", "key": "servers", "writable_by": "server"},
+        {"kind": "note", "key": "free", "writable_by": "player-permission:edit_all"},
+        {"kind": "note", "key": "odd", "writable_by": "player-permission:nothing"},
+        {"kind": "note", "key": "veiled", "hidden_by": "veil"},
+    ]
+    ALL = {
+        "secret": 1,
+        "gms": 1,
+        "servers": 1,
+        "free": 1,
+        "odd": 1,
+        "veiled": 1,
+        "veil": True,
+        "open": 1,
+    }
+
+    def setUp(self):
+        super().setUp()
+        requires = [{"id": "pbta", "version": "*", "type": "server-extension"}]
+        add_extension(self, "pbta")
+        self.install(
+            code_plugin("rules", "1.0.0", dataPolicies=self.policies, requires=requires)
+        )
+        locks.enable(Game.objects.get(pk=self.game.pk), "rules", "1.0.0")
+        self.note = make_object(
+            self.table,
+            kind="note",
+            data={"text": "a", "ext": {"rules": self.ALL, "dice": {"n": 1}}},
+        )
+
+    def write(self, part, **options):
+        operations.update_object(
+            self.table, self.note.pk, {"data": {"ext": {"rules": part}}}, **options
+        )
+        self.note.refresh_from_db()
+        # The other plugin's part is never touched.
+        self.assertEqual(self.note.data["ext"]["dice"], {"n": 1})
+        return self.note.data["ext"].get("rules")
+
+    def let_players_edit(self):
+        self.table.settings = {"player_permissions": {"edit_all": True}}
+        self.table.save()
+
+    def test_a_player_changes_only_what_they_may_write_and_see(self):
+        new = dict.fromkeys(self.ALL, 2)
+        self.assertEqual(self.write(new, as_gm=False), {**self.ALL, "open": 2})
+        self.let_players_edit()
+        self.assertEqual(
+            self.write(new, as_gm=False), {**self.ALL, "open": 2, "free": 2}
+        )
+
+    def test_what_a_player_leaves_out_goes_if_they_may_write_it(self):
+        kept = {key: value for key, value in self.ALL.items() if key != "open"}
+        for part in ({}, None):
+            with self.subTest(part=part):
+                self.write(self.ALL, as_server=True)
+                self.assertEqual(self.write(part, as_gm=False), kept)
+        self.assertEqual(self.write({"more": 1}, as_gm=False), {**kept, "more": 1})
+
+    def test_the_gm_writes_all_but_the_servers_keys(self):
+        new = {**dict.fromkeys(self.ALL, 2), "veil": False}
+        self.assertEqual(self.write(new), {**new, "servers": 1})
+        self.assertEqual(self.write({"open": 3}), {"servers": 1, "open": 3})
+        self.assertEqual(self.write(None), {"servers": 1})
+
+    def test_the_server_writes_everything(self):
+        self.assertEqual(self.write({"servers": 5}, as_server=True), {"servers": 5})
+        self.assertIsNone(self.write(None, as_server=True))
+
+    def test_none_removes_a_part_with_nothing_kept(self):
+        self.write({"open": 1, "free": 1}, as_server=True)
+        self.assertEqual(self.write(None, as_gm=False), {"free": 1})
+        self.write({"open": 1}, as_server=True)
+        self.assertIsNone(self.write(None, as_gm=False))
+
+    def test_a_switch_is_true_or_false(self):
+        for value in ("yes", 1, None):
+            with self.subTest(value=value), self.assertRaises(ProtocolError):
+                self.write({"veil": value})
+        # A player's is dropped: the switch is the GM's.
+        self.write({"veil": "yes"}, as_gm=False)
+        self.assertIs(self.note.data["ext"]["rules"]["veil"], True)
+
+    def test_true_is_not_one(self):
+        self.write({"open": 1}, as_server=True)
+        self.assertIs(self.write({"open": True})["open"], True)
+
+    def test_a_create_drops_what_its_writer_may_not_write(self):
+        def created(part, as_gm):
+            patch = {"data": {"ext": {"rules": part, "unknown": {"a": 1}}}}
+            protocol.apply_data_policies(self.table, "note", None, patch, as_gm)
+            return patch["data"].get("ext")
+
+        part = {**self.ALL, "veil": True}
+        self.assertEqual(
+            created(part, False), {"rules": {"veiled": 1, "open": 1}}, "a player's"
+        )
+        self.assertIsNone(created({"secret": 1}, False))
+        gms = {key: value for key, value in part.items() if key != "servers"}
+        self.assertEqual(created(part, True), {"rules": gms, "unknown": {"a": 1}})
+
+    def test_a_player_writes_no_part_of_a_plugin_that_is_not_loaded(self):
+        locks.disable(Game.objects.get(pk=self.game.pk), "rules")
+        self.assertEqual(self.write({"open": 2}, as_gm=False), self.ALL)
+        self.assertEqual(self.write(None, as_gm=False), self.ALL)
+        self.assertEqual(self.write({"open": 2}), {"open": 2})
+
+    def test_a_players_write_at_the_table(self):
+        """The checks of the kind and the permissions see no change of a key the player
+        never got."""
+        self.let_players_edit()
+        socket = self.join(self.player)
+        socket.receive_all()
+        patch = {"data": {"ext": {"rules": {"open": 2, "free": 1}}}}
+        socket.send_json_to(
+            {"type": "object.update", "id": str(self.note.pk), "patch": patch}
+        )
+        (message,) = socket.receive_all()
+        self.assertEqual(
+            message["object"]["data"]["ext"]["rules"],
+            {"gms": 1, "servers": 1, "free": 1, "odd": 1, "open": 2},
+        )
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.data["ext"]["rules"], {**self.ALL, "open": 2})
+
+    def test_a_dropped_write_is_no_error(self):
+        # A player's own note: its text is theirs to change, ``ext`` is not.
+        self.table.settings = {"player_permissions": {"note": {"text": True}}}
+        self.table.save()
+        self.note.controlled_by.set([self.player])
+        socket = self.join(self.player)
+        socket.receive_all()
+        for part, kind in (({"open": 1}, "upserted"), ({"open": 2}, "error")):
+            # The first sends back what the player has.
+            shown = {"gms": 1, "servers": 1, "free": 1, "odd": 1, **part}
+            patch = {"data": {"text": "b", "ext": {"rules": shown}}}
+            socket.send_json_to(
+                {"type": "object.update", "id": str(self.note.pk), "patch": patch}
+            )
+            self.assertIn(kind, socket.receive_all()[-1]["type"])
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.data["ext"]["rules"], self.ALL)
+
+
+class OddPartTests(SecretsWorld):
+    """Parts that are no object: refused since 1.12.0, stored ones stay usable."""
+
+    def setUp(self):
+        super().setUp()
+        self.note = make_object(
+            self.table,
+            kind="note",
+            data={"text": "a", "ext": {"secrets": [SECRET], "dice": "x"}},
+        )
+
+    def stored(self, **patch):
+        operations.update_object(self.table, self.note.pk, **patch)
+        self.note.refresh_from_db()
+        return self.note.data["ext"]
+
+    def test_a_new_one_is_refused(self):
+        for part in ([1], "a", 1, True):
+            for as_server in (False, True):
+                with self.subTest(part=part, as_server=as_server):
+                    with self.assertRaises(ProtocolError) as refused:
+                        operations.update_object(
+                            self.table,
+                            self.note.pk,
+                            {"data": {"ext": {"secrets": part}}},
+                            as_server=as_server,
+                        )
+                    self.assertEqual(refused.exception.code, protocol.PAYLOAD_INVALID)
+            with self.assertRaises(ProtocolError):
+                api.create_object(
+                    self.table, self.gm, "note", {"data": {"ext": {"secrets": part}}}
+                )
+            with self.assertRaises(ProtocolError):
+                api.create_file_object(
+                    self.table,
+                    self.gm,
+                    image_bytes(),
+                    "image/png",
+                    0,
+                    0,
+                    fields={"data": {"ext": {"secrets": part}}},
+                )
+
+    def test_a_stored_one_does_not_block_other_changes(self):
+        ext = {"secrets": [SECRET], "dice": "x"}
+        for data in ({"text": "b"}, {"ext": ext}, {"ext": {"moss": {}}}):
+            with self.subTest(data=data):
+                found = self.stored(patch={"data": data})
+                self.assertEqual({**found, "moss": {}}, {**ext, "moss": {}})
+        found = self.stored(patch={"data": {"ext": {"secrets": {"a": 1}}}})
+        self.assertEqual(found["secrets"], {"a": 1})
+        self.assertNotIn("dice", self.stored(patch={"data": {"ext": {"dice": None}}}))
+
+    def test_a_player_neither_gets_nor_replaces_one_that_may_hold_a_secret(self):
+        for part in ({"open": 1}, None):
+            found = self.stored(patch={"data": {"ext": {"secrets": part}}}, as_gm=False)
+            self.assertEqual(found["secrets"], [SECRET])
+        # Not even a guess at it gets another answer.
+        for guess in ([SECRET], [1]):
+            with self.assertRaises(ProtocolError):
+                self.stored(patch={"data": {"ext": {"secrets": guess}}}, as_gm=False)
+        # One nothing is hidden in is anyone's who may write.
+        found = self.stored(patch={"data": {"ext": {"dice": {"a": 1}}}}, as_gm=False)
+        self.assertEqual(found["dice"], {"a": 1})
+
+    def test_copies_and_an_import_keep_it(self):
+        clone = api.clone_table(self.table, self.game)
+        ext = {"secrets": [SECRET], "dice": "x"}
+        self.assertEqual(clone.tableobject_set.get().data["ext"], ext)
+        # The protocol's schema wants an object there.
+        self.sockets.check_schemas = False
+        socket = self.join(self.gm)
+        socket.receive_all()
+        socket.send_json_to(
+            {
+                "type": "object.duplicate",
+                "ids": [str(self.note.pk)],
+                "x": 0,
+                "y": 0,
+                "request": "copy",
+            }
+        )
+        self.assertEqual(
+            [note.data["ext"] for note in self.table.tableobject_set.all()], [ext, ext]
+        )
+        item = {
+            "kind": "note",
+            "source": None,
+            **{name: getattr(self.note, name) for name in cleaning.FIELDS},
+        }
+        with locks.using_game(self.game):
+            self.assertEqual(
+                cleaning.clean_object(self.table, item)["data"]["ext"], ext
+            )
 
 
 class VisibleExtTests(SimpleTestCase):

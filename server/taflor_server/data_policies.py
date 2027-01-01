@@ -12,7 +12,7 @@ for one key of one object the first that covers it wins:
 
 Keys under ``data.ext.<plugin>`` are the plugin's namespace. Its manifest's
 ``dataPolicies`` (§7.3) cover them, a key without one is ``controller``/``all``
-(``ext_rules``, ``visible_ext``). Any other key without a policy is refused
+(``ext_rules``, ``visible_ext``, ``written_ext``). Any other key without a policy is refused
 (``protocol.apply_data_policies``).
 
 The core's keys are written by the GM and by whoever controls the object
@@ -27,7 +27,12 @@ for players needs only the host's and the extensions' (``for_shaping``).
 
 from dataclasses import dataclass, field
 
-from taflor_server.host import WHEN_FIELDS, DataKeyPolicy, policies_for
+from taflor_server.host import (
+    PLAYER_PERMISSION,
+    WHEN_FIELDS,
+    DataKeyPolicy,
+    policies_for,
+)
 from taflor_server.models import TableObject
 
 #: The namespace of plugins' own keys: ``data.ext.<plugin id>`` (§5.3).
@@ -234,3 +239,72 @@ def visible_ext(kind, source, ext, rules):
         if kept or not part:
             shown[plugin_id] = kept
     return shown
+
+
+def written_ext(kind, source, stored, patch, rules, *, is_gm, allowed):
+    """The ``data.ext`` of ``patch`` as it may be written over ``stored`` (the object's
+    ``ext``, {} for a new one): every stored part, with those ``patch`` names as they are
+    afterwards, and None for one that goes.
+
+    A part replaces the stored one, but a key its writer may not write keeps its stored value
+    without an error: one for the server (nobody's here), one for the GM from a player, one
+    under a player permission that is off (``allowed(switch)``), and for a player also what
+    they don't get (``visible_ext``), which they couldn't send back. None removes the keys
+    its writer may write, and the part once nothing is left.
+
+    ProtocolError for a switch of ``hidden_by`` that isn't true or false."""
+    written = dict(stored)
+    for plugin_id, part in patch.items():
+        if not is_gm and plugin_id not in rules.loaded:
+            continue
+        old = stored.get(plugin_id)
+        policies = rules.covering(plugin_id, kind, source)
+        if not isinstance(part, dict | None):
+            # The stored value sent back (``protocol.clean_ext_parts``).
+            continue
+        if old is not None and not isinstance(old, dict):
+            if is_gm or not hides(policies):
+                written[plugin_id] = part
+            continue
+        old = old or {}
+
+        def writable(key, policies=policies, old=old):
+            policy = policies.get(key)
+            if policy is None:
+                return True
+            if policy.writable_by == "server":
+                return False
+            if is_gm:
+                return True
+            if policy.writable_by.startswith(PLAYER_PERMISSION):
+                if not allowed(policy.writable_by.removeprefix(PLAYER_PERMISSION)):
+                    return False
+            elif policy.writable_by == "gm":
+                return False
+            return not hidden_from_players(policy, old)
+
+        new = {key: value for key, value in (part or {}).items() if writable(key)}
+        _check_switches(policies, new)
+        # In the stored order, so a write that changes nothing stores nothing new.
+        result = {
+            key: new.pop(key, value) if writable(key) else value
+            for key, value in old.items()
+            if key in new or not writable(key)
+        }
+        result.update(new)
+        if result or part == {}:
+            written[plugin_id] = result
+        elif plugin_id in stored:
+            written[plugin_id] = None if part is None else {}
+    return written
+
+
+def _check_switches(policies, part):
+    from django.utils.translation import gettext as _
+
+    from taflor_server.protocol import ProtocolError
+
+    switches = {policy.hidden_by for policy in policies.values()}
+    for key, value in part.items():
+        if key in switches and not isinstance(value, bool):
+            raise ProtocolError(_("%(field)s must be true or false") % {"field": key})
