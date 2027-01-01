@@ -28,7 +28,7 @@ export const offline = {
       y: (Number(props.y) || 0) - height / 2,
       width,
       height,
-      data: { ...data, value: Number.isInteger(asked.value) ? data.value : data.sides },
+      data: { ...data, value: Number.isInteger(asked.value) ? data.value : data.sides, ...(asked.ext === undefined ? {} : { ext: asked.ext }) },
     };
   },
   /** Like `die_data`: fewer sides keep the value when the die can show it, else the new highest. */

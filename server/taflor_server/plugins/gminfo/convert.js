@@ -119,6 +119,8 @@ export function convertRefusal(object, to) {
  */
 export function converted(object, to) {
   const text = textOf(object);
+  // The plugins' parts stay with the object (`protocol.with_ext`).
+  const ext = object.data?.ext === undefined ? {} : { ext: object.data.ext };
   /** @type {ObjectData} */
   const base = { ...object, rotation: 0, layer: "objects", hidden: true, controlled_by: [], fogged: false };
   delete base.html;
@@ -135,7 +137,7 @@ export function converted(object, to) {
       y: coordinate(object.y + ANCHOR_OFFSET - GM_INFO_SIZE / 2),
       width: GM_INFO_SIZE,
       height: GM_INFO_SIZE,
-      data: { text, icon: "info", section: banner },
+      data: { text, icon: "info", section: banner, ...ext },
     };
   }
   const half = object.width / 2;
@@ -146,6 +148,6 @@ export function converted(object, to) {
     y: coordinate(object.y + half - ANCHOR_OFFSET),
     width: NOTE_WIDTH,
     height: noteHeight(text),
-    data: { text },
+    data: { text, ...ext },
   };
 }

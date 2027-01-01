@@ -100,6 +100,7 @@ def gminfo_heading(name, text, banner):
 
 def to_gminfo(obj):
     """Turn the note ``obj`` into GM info in memory."""
+    data = obj.data if isinstance(obj.data, dict) else {}
     text = note_text(obj)
     banner = is_banner(obj, text)
     size = protocol.GMINFO_SIZE
@@ -111,7 +112,9 @@ def to_gminfo(obj):
     obj.rotation = 0
     obj.layer = TableObject.LAYER_OBJECTS
     obj.hidden = True
-    obj.data = {**protocol.GMINFO_DEFAULTS, "text": text, "section": banner}
+    obj.data = protocol.with_ext(
+        {**protocol.GMINFO_DEFAULTS, "text": text, "section": banner}, data
+    )
 
 
 def to_note(obj):
@@ -127,7 +130,7 @@ def to_note(obj):
     obj.rotation = 0
     obj.layer = TableObject.LAYER_OBJECTS
     obj.hidden = True
-    obj.data = {"text": text}
+    obj.data = protocol.with_ext({"text": text}, data)
 
 
 def convert_objects(table, ids, to):

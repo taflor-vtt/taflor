@@ -448,7 +448,9 @@ of a refusal.
     manifest's `dataPolicies` don't change that, because the server doesn't apply them yet. Keep
     secrets in an object of their own with `hidden: true`. In `create` it keeps the object from
     the players from its first moment. Once the game master shows the object, the players get all
-    of its data.
+    of its data. This includes GM info that the game master converts to a note and then shows: its
+    `data.ext` goes to the players too, so GM info keeps a secret only as long as it stays GM info
+    or hidden.
 
 ## Drawing every frame { #frames }
 

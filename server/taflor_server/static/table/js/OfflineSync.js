@@ -1346,7 +1346,7 @@ export class OfflineSync extends Emitter {
       y: y - size / 2,
       width: size,
       height: size,
-      data: { prop: def.identifier },
+      data: { prop: def.identifier, ...(props.data.ext ? { ext: props.data.ext } : {}) },
     });
     this._insert(object);
     return object.id;
@@ -1371,6 +1371,7 @@ export class OfflineSync extends Emitter {
       return null;
     }
     const object = this._tokenObject(source, Number(props.x) || 0, Number(props.y) || 0);
+    if (props.data?.ext) object.data = { ...object.data, ext: props.data.ext };
     this._insert(object);
     return object.id;
   }

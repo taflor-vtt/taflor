@@ -250,6 +250,19 @@ def clean_ext(value):
     return value
 
 
+def unknown_data_keys(patch, known):
+    """The keys of a ``data`` patch its kind doesn't know, sorted. ``ext`` is every
+    kind's (§5.3): ``clean_ext`` checks it and ``set_fields`` merges it."""
+    return sorted(set(patch) - set(known) - {policy_registry.EXT})
+
+
+def with_ext(data, patch):
+    """A kind's checked ``data`` with the ``ext`` of ``patch``, if it has one."""
+    if policy_registry.EXT in patch:
+        data[policy_registry.EXT] = patch[policy_registry.EXT]
+    return data
+
+
 def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
     """Check ``patch["data"]`` against the data-key policies, in place.
 
@@ -760,13 +773,13 @@ def clean_fog(value):
 def measure_data(current, patch):
     """A measure's whole ``data`` after ``patch``, checked and completed.
 
-    Only ``shape`` (line, circle, cone, rect), ``color`` (#rrggbb) and, for
-    cones, ``angle`` (degrees, 1..180) are allowed. Missing ones get the
-    defaults: a yellow line, cones 60 degrees wide.
+    Only ``shape`` (line, circle, cone, rect), ``color`` (#rrggbb), for cones
+    ``angle`` (degrees, 1..180), and the plugins' ``ext`` are allowed. Missing
+    ones get the defaults: a yellow line, cones 60 degrees wide.
     """
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
-    unknown = sorted(set(patch) - {"shape", "color", "angle"})
+    unknown = unknown_data_keys(patch, ("shape", "color", "angle"))
     if unknown:
         raise ProtocolError(
             _("unknown measure data %(keys)s") % {"keys": ", ".join(unknown)}
@@ -842,7 +855,7 @@ def path_data(current, patch):
     """
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
-    unknown = sorted(set(patch) - set(PATH_DATA_KEYS))
+    unknown = unknown_data_keys(patch, PATH_DATA_KEYS)
     if unknown:
         raise ProtocolError(
             _("unknown path data %(keys)s") % {"keys": ", ".join(unknown)}
@@ -930,11 +943,9 @@ def marker_data(current, patch):
     (``marker_color``)."""
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
-    unknown = set(patch) - {"group", "style", "navigation"}
+    unknown = unknown_data_keys(patch, ("group", "style", "navigation"))
     if unknown:
-        raise ProtocolError(
-            _("unknown marker field %(field)s") % {"field": sorted(unknown)[0]}
-        )
+        raise ProtocolError(_("unknown marker field %(field)s") % {"field": unknown[0]})
     marker_styles_by_group = marker_styles()
     group = patch.get("group", current.get("group", "position"))
     if not isinstance(group, str) or group not in marker_styles_by_group:
@@ -951,7 +962,7 @@ def marker_data(current, patch):
                 _("%(field)s must be a boolean") % {"field": "navigation"}
             )
         data["navigation"] = patch["navigation"]
-    return data
+    return with_ext(data, patch)
 
 
 def marker_group(current, patch):
@@ -1006,10 +1017,10 @@ def gminfo_data(current, patch):
     """
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
-    unknown = set(patch) - set(GMINFO_DEFAULTS)
+    unknown = unknown_data_keys(patch, GMINFO_DEFAULTS)
     if unknown:
         raise ProtocolError(
-            _("unknown GM info field %(field)s") % {"field": sorted(unknown)[0]}
+            _("unknown GM info field %(field)s") % {"field": unknown[0]}
         )
     if "text" in patch:
         if not isinstance(patch["text"], str):
@@ -1058,11 +1069,9 @@ def die_data(current, patch, default_skin=None):
     skins = locks.ids("diceSkins")
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
-    unknown = set(patch) - set(DIE_KEYS)
+    unknown = unknown_data_keys(patch, DIE_KEYS)
     if unknown:
-        raise ProtocolError(
-            _("unknown die field %(field)s") % {"field": sorted(unknown)[0]}
-        )
+        raise ProtocolError(_("unknown die field %(field)s") % {"field": unknown[0]})
     current = current if isinstance(current, dict) else {}
     if "sides" in patch:
         sides = patch["sides"]
@@ -1090,7 +1099,7 @@ def die_data(current, patch, default_skin=None):
         skin = current.get("skin")
         if skin not in skins:
             skin = default_skin if default_skin in skins else DEFAULT_SKIN
-    return {"sides": sides, "value": value, "skin": skin}
+    return with_ext({"sides": sides, "value": value, "skin": skin}, patch)
 
 
 def clean_fling(fling):
