@@ -116,6 +116,13 @@ section.manage-banner form {
 .manage-facts dd {
   margin: 0;
 }
+.manage-facts + .manage-form {
+  margin-top: 1rem;
+}
+/* The button that confirms what the message above it says. */
+.manage-summary + .manage-form {
+  margin-block: 1rem;
+}
 .manage-table {
   width: 100%;
   border-collapse: collapse;

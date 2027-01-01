@@ -8245,8 +8245,8 @@ msgid "Restore"
 msgstr "Wiederherstellen"
 
 #, python-format
-msgid "Update %(plugin)s to %(version)s anyway"
-msgstr "%(plugin)s trotzdem auf %(version)s aktualisieren"
+msgid "Change %(plugin)s to %(version)s anyway"
+msgstr "%(plugin)s trotzdem auf %(version)s umstellen"
 
 #, python-format
 msgid "Archived on %(day)s. Its tables don't open until you restore it."
@@ -8881,8 +8881,12 @@ msgstr "Kein Spiel hat sich geändert."
 
 #: templates/taflor_manage/plugins/confirm.html:3
 #: templates/taflor_manage/plugins/confirm.html:4
-msgid "Confirm the update"
-msgstr "Aktualisierung bestätigen"
+msgid "Confirm the change of version"
+msgstr "Versionswechsel bestätigen"
+
+#: templates/taflor_manage/plugins/confirm.html
+msgid "Change the version"
+msgstr "Version wechseln"
 
 #: templates/taflor_manage/plugins/confirm.html:12
 #: templates/taflor_manage/plugins/remove.html:33
