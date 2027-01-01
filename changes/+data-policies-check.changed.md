@@ -1,1 +1,0 @@
-The install refuses `dataPolicies` the server can't apply: a dot in `key` or `hidden_by`, and a `when` field other than `source.provider` and `source.kind`. Installed versions keep working. A key whose `when` can't be read stays with the game master.

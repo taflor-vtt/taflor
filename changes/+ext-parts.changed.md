@@ -1,1 +1,0 @@
-A plugin's part of an object's data (`data.ext.<plugin id>`) has to be a JSON object. The server took any JSON value before and now refuses a new one that is none with `payload.invalid`. Values that are already stored stay, and the objects that have them can still be changed, copied and imported.

@@ -1,1 +1,0 @@
-An update or a rollback of a plugin that would show players data only the game master saw so far names the keys and has to be confirmed, on the management screens and with `--confirm-growth` in `taflor plugin update`.

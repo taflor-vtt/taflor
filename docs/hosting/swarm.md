@@ -44,7 +44,7 @@ Save this as `taflor-stack.yaml` and change the names and the address:
 ```yaml
 services:
   taflor:
-    image: lorebase.eu/sven/taflor:1.11.1
+    image: lorebase.eu/sven/taflor:1.12.0
     environment:
       DATABASE_HOST: db
       DATABASE_NAME: taflor

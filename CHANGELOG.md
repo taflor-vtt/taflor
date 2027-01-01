@@ -6,6 +6,20 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.12.0 (2027-01-01)
+
+### Added
+
+- An update or a rollback of a plugin that would show players data only the game master saw so far names the keys and has to be confirmed, on the management screens and with `--confirm-growth` in `taflor plugin update`.
+- The testkit's `playerData(manifest, object)` gives an object's data as a player gets it, so a plugin's tests can check its `dataPolicies`.
+
+### Changed
+
+- A plugin's part of an object's data (`data.ext.<plugin id>`) has to be a JSON object. The server took any JSON value before and now refuses a new one that is none with `payload.invalid`. Values that are already stored stay, and the objects that have them can still be changed, copied and imported.
+- Hosts upgrading from 1.11: the server applies a plugin's `dataPolicies`. Players no longer receive a key with `"visible_to": "gm"`, or one whose `hidden_by` switch is on. Writes a policy doesn't allow are ignored without an error, and a player's write no longer removes keys the player can't see. What a plugin keeps on objects in `data.ext` goes to the game master alone while the game doesn't load the plugin. The plugin API is 1.3.0, so a plugin that relies on its policies asks for `"api": "^1.3"`.
+- The install refuses `dataPolicies` the server can't apply: a dot in `key` or `hidden_by`, and a `when` field other than `source.provider` and `source.kind`. Installed versions keep working. A key whose `when` can't be read stays with the game master.
+
+
 ## 1.11.1 (2027-01-01)
 
 ### Fixed
