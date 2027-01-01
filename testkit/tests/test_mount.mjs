@@ -96,7 +96,7 @@ test("from its folder: the entry, @taflor/api, labels and data files", async (t)
   const withFiles = { ...manifest, labels: { en: "labels/en.json" }, contributes: { ...manifest.contributes, clothPatterns: { data: "data/patterns.json" } } };
   const mounted = await mountPlugin(withFiles, { dir });
   const effect = mounted.registry.registry("tableEffects").get("sea-pack:calm");
-  assert.deepEqual([effect.api, effect.label], ["1.2.0", "Calm sea"]);
+  assert.deepEqual([effect.api, effect.label], ["1.3.0", "Calm sea"]);
   assert.deepEqual(mounted.registry.registry("clothPatterns").get("sea-pack:sand"), { label: "Sand" });
   assertRegisteredAsDeclared(mounted.registry, withFiles);
   // The manifest is checked against the folder first.

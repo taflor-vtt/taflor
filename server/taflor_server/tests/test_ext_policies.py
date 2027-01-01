@@ -6,12 +6,13 @@ way that leaks it fails whichever message it takes.
 """
 
 import json
+from pathlib import Path
 
 from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from taflor_server import api, convert, locks, operations, protocol
+from taflor_server import api, convert, data_policies, locks, operations, protocol
 from taflor_server.data_policies import ExtRules, manifest_policies, visible_ext
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, DataKeyPolicy
 from taflor_server.models import Game, PluginRecord, TableObject
@@ -569,6 +570,62 @@ class OddPartTests(SecretsWorld):
             self.assertEqual(
                 cleaning.clean_object(self.table, item)["data"]["ext"], ext
             )
+
+
+class NewlyShownTests(SimpleTestCase):
+    """What the warning before an update or a rollback names."""
+
+    def shown(self, old, new):
+        return data_policies.newly_shown(
+            {"dataPolicies": old} if old else {}, {"dataPolicies": new} if new else {}
+        )
+
+    def test_it_names_what_players_may_see_then(self):
+        gm = {"kind": "token", "key": "a", "visible_to": "gm"}
+        open_ = {"kind": "token", "key": "a", "writable_by": "gm"}
+        switch = {"kind": "token", "key": "a", "hidden_by": "off"}
+        foe = {**gm, "when": {"source.kind": "foe"}}
+        for name, old, new, shown in (
+            ("dropped", [gm], [], ["token: a"]),
+            ("opened", [gm], [open_], ["token: a"]),
+            ("a switch instead", [gm], [switch], ["token: a"]),
+            ("some objects only", [gm], [foe], ["token: a"]),
+            ("another kind", [gm], [{**gm, "kind": "note"}], ["token: a"]),
+            ("the switch and its key", [switch], [], ["token: a", "token: off"]),
+            (
+                "the switch itself",
+                [switch],
+                [switch, {"kind": "token", "key": "off"}],
+                ["token: off"],
+            ),
+            ("first in line", [gm], [{**open_, "when": foe["when"]}, gm], ["token: a"]),
+            ("the same", [gm, switch], [gm, switch], []),
+            ("kept another way", [switch], [gm, {**gm, "key": "off"}], []),
+            ("for more objects", [foe], [gm], []),
+            ("one more entry", [foe], [foe, switch], []),
+            ("never hidden", [open_], [], []),
+            ("new", [], [gm], []),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.shown(old, new), shown)
+
+
+class SharedCaseTests(SimpleTestCase):
+    def test_the_testkit_cases(self):
+        """The testkit's ``playerData`` gives the same (testkit/tests/test_player_data.mjs)."""
+        path = Path(__file__).parent / "fixtures" / "player_data.json"
+        for case in json.loads(path.read_text(encoding="utf-8")):
+            policies = manifest_policies({"dataPolicies": case["dataPolicies"]})
+            rules = ExtRules(frozenset({"p"}), {"p": policies})
+            obj = case["object"]
+            data = {**obj["data"]}
+            ext = visible_ext(
+                obj["kind"], obj.get("source"), data.pop("ext", {}), rules
+            )
+            with self.subTest(case["name"]):
+                self.assertEqual(
+                    {**data, **({"ext": ext} if ext else {})}, case["data"]
+                )
 
 
 class VisibleExtTests(SimpleTestCase):

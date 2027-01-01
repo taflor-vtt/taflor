@@ -348,7 +348,8 @@ either; `state.presence` is then empty and `state.combat` null.
 Data keys (SPEC §5.3): every key a patch writes into `data` needs a policy
 (`taflor_server.data_policies`: the providers', the server extensions', the core's), else the
 patch is refused with `payload.invalid`. Plugins keep their own keys under `data.ext.<plugin
-id>`, merged per plugin. Objects of a kind that is not available (a plugin that is gone,
+id>`, each part an object, merged by the `dataPolicies` of the plugin's manifest
+(`protocol.write_ext`). Objects of a kind that is not available (a plugin that is gone,
 `protocol.kind_available`) are kept and sent unchanged; updates, previews and copies of them are
 refused with `kind.unavailable`, and the GM may delete them.
 
@@ -816,6 +817,11 @@ wins; keys without a policy are visible.
   keeps for the GM, nor keys whose switch is on. So a GM switch such as `hide_conditions` (a GM
   key only the GM sees) keeps `conditions` from players: neither the key nor the switch reaches
   them in `state` or any upsert. The GM gets everything.
+
+A plugin's keys under `data.ext.<plugin id>` follow its manifest's `dataPolicies` in the same way
+(`data_policies.visible_ext` and `written_ext`). `Shaper.ext_rules` reads them from the game's lock
+in the database, once per `Shaper` and only for objects with `data.ext`, so share one `Shaper` for
+all objects of a message. Players get nothing of a plugin the game doesn't load.
 
 The core draws none of these keys itself (since 0.9.0). A host or a system draws them with its
 own token overlays (`tokenOverlays`, SPEC §7.6): an overlay with a `hiddenBy` gives the GM a

@@ -48,7 +48,7 @@ switched off is the core's `none`.
 ## Versions
 
 ```python
-from taflor_protocol import PROTOCOL_VERSION, API_VERSION  # 3, "1.2.0"
+from taflor_protocol import PROTOCOL_VERSION, API_VERSION  # 3, "1.3.0"
 ```
 
 ```js

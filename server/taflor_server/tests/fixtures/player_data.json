@@ -1,0 +1,17 @@
+[
+  {"name": "no policies", "dataPolicies": [], "object": {"kind": "token", "data": {"shape": "square", "ext": {"p": {"a": 1}}}}, "data": {"shape": "square", "ext": {"p": {"a": 1}}}},
+  {"name": "no ext", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "data": {"shape": "square"}}, "data": {"shape": "square"}},
+  {"name": "a key for the game master, with everything in it", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "data": {"ext": {"p": {"a": {"deep": [1]}, "b": 2}}}}, "data": {"ext": {"p": {"b": 2}}}},
+  {"name": "another kind", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "note", "data": {"ext": {"p": {"a": 1}}}}, "data": {"ext": {"p": {"a": 1}}}},
+  {"name": "nothing left", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "data": {"shape": "square", "ext": {"p": {"a": 1}}}}, "data": {"shape": "square"}},
+  {"name": "stored empty", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "data": {"ext": {"p": {}}}}, "data": {"ext": {"p": {}}}},
+  {"name": "switch on", "dataPolicies": [{"kind": "token", "key": "a", "hidden_by": "off"}], "object": {"kind": "token", "data": {"ext": {"p": {"a": 1, "b": 2, "off": true}}}}, "data": {"ext": {"p": {"b": 2}}}},
+  {"name": "switch off", "dataPolicies": [{"kind": "token", "key": "a", "hidden_by": "off"}], "object": {"kind": "token", "data": {"ext": {"p": {"a": 1, "off": false}}}}, "data": {"ext": {"p": {"a": 1}}}},
+  {"name": "an odd switch counts as on", "dataPolicies": [{"kind": "token", "key": "a", "hidden_by": "off"}], "object": {"kind": "token", "data": {"ext": {"p": {"a": 1, "b": 2, "off": 0}}}}, "data": {"ext": {"p": {"b": 2}}}},
+  {"name": "a switch of its own entry", "dataPolicies": [{"kind": "token", "key": "a", "hidden_by": "off"}, {"kind": "token", "key": "off", "writable_by": "gm"}], "object": {"kind": "token", "data": {"ext": {"p": {"a": 1, "off": true}}}}, "data": {"ext": {"p": {"off": true}}}},
+  {"name": "when it applies", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm", "when": {"source.kind": "foe"}}], "object": {"kind": "token", "source": {"provider": "x", "kind": "foe", "id": "1"}, "data": {"ext": {"p": {"a": 1, "b": 2}}}}, "data": {"ext": {"p": {"b": 2}}}},
+  {"name": "when it doesn't", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm", "when": {"source.kind": "foe"}}], "object": {"kind": "token", "source": null, "data": {"ext": {"p": {"a": 1}}}}, "data": {"ext": {"p": {"a": 1}}}},
+  {"name": "the first entry wins", "dataPolicies": [{"kind": "token", "key": "a", "when": {"source.provider": "x"}}, {"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "source": {"provider": "x", "kind": "foe", "id": "1"}, "data": {"ext": {"p": {"a": 1}}}}, "data": {"ext": {"p": {"a": 1}}}},
+  {"name": "a part that is no object", "dataPolicies": [{"kind": "token", "key": "a", "visible_to": "gm"}], "object": {"kind": "token", "data": {"ext": {"p": [1]}}}, "data": {}},
+  {"name": "a part that is no object, nothing to hide", "dataPolicies": [{"kind": "token", "key": "a", "writable_by": "gm"}], "object": {"kind": "token", "data": {"ext": {"p": [1]}}}, "data": {"ext": {"p": [1]}}}
+]

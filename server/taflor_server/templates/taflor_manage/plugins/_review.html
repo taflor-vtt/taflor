@@ -3,10 +3,10 @@
   <section class="manage-card" aria-labelledby="changes-title">
     <h2 id="changes-title">{% blocktranslate with version=review.update_of %}What changed since {{ version }}{% endblocktranslate %}</h2>
     {% if review.grew %}
-      <p class="manage-banner">{% translate "This version asks for more than the installed one. Confirm it below." %}</p>
+      <p class="manage-banner">{% translate "This version asks for more than the installed one or shows players more. Confirm it below." %}</p>
       {% include "taflor_manage/plugins/_growth.html" with growth=review.growth %}
     {% else %}
-      <p>{% translate "It asks for no more permissions, origins or a higher tier." %}</p>
+      <p>{% translate "It asks for no more permissions, origins or a higher tier and shows players no more." %}</p>
     {% endif %}
   </section>
 {% endif %}

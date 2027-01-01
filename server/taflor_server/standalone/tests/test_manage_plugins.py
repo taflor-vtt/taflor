@@ -1480,6 +1480,17 @@ class ManageInstalledTests(ScreenTestCase):
         self.assertContains(response, "Nordlicht")
         self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.2.0")
 
+    def test_a_rollback_names_what_players_will_see(self):
+        policy = {"kind": "token", "key": "depth", "visible_to": "gm"}
+        self.install(module("1.2.0", dataPolicies=[policy]), trust_code=True)
+        self.locks.pins[self.game.pk] = {"lantern": "1.2.0"}
+        url = reverse("manage:plugin_move_games", args=["lantern"])
+        response = self.client.post(url, {"version": "1.1.0"})
+        self.assertContains(response, "token: depth", status_code=409)
+        self.assertContains(response, "So far only the game master", status_code=409)
+        self.client.post(url, {"version": "1.1.0", "accept_growth": "on"})
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.1.0")
+
     def test_disable_everywhere(self):
         self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
         response = self.client.post(

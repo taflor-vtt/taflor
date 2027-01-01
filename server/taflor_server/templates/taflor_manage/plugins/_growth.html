@@ -3,4 +3,5 @@
   {% if growth.tier %}<dt>{% translate "Tier" %}</dt><dd>{% include "taflor_manage/plugins/_tier.html" with tier=growth.tier.0 %} → {% include "taflor_manage/plugins/_tier.html" with tier=growth.tier.1 %}</dd>{% endif %}
   {% if growth.permissions %}<dt>{% translate "New permissions" %}</dt><dd>{% for name in growth.permissions %}<code>{{ name }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
   {% for directive, origins in growth.csp.items %}<dt>{% blocktranslate %}New origins for {{ directive }}{% endblocktranslate %}</dt><dd>{% for origin in origins %}<code>{{ origin }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endfor %}
+  {% if growth.shown %}<dt>{% translate "Players will see" %}</dt><dd>{% for name in growth.shown %}<code>{{ name }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. {% translate "So far only the game master saw this data." %}</dd>{% endif %}
 </dl>

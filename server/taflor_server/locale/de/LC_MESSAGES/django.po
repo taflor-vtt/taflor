@@ -5941,6 +5941,11 @@ msgstr "Diese Objektart hat keinen Datenschlüssel %(key)s."
 msgid "%(field)s must be true or false"
 msgstr "%(field)s muss wahr oder falsch sein."
 
+#: protocol.py
+#, python-format
+msgid "ext.%(plugin)s must be an object or null"
+msgstr "ext.%(plugin)s muss ein Objekt oder null sein."
+
 #: protocol.py:508
 msgid "unknown object"
 msgstr "Unbekanntes Objekt."
@@ -7394,6 +7399,11 @@ msgstr "%(plugin)s %(version)s verlangt mehr als %(current)s. Bestätige das Upd
 
 #: installs/services.py
 #, python-format
+msgid "%(plugin)s %(version)s shows players data that %(current)s keeps for the game master. Confirm the change."
+msgstr "%(plugin)s %(version)s zeigt den Spielern Daten, die bei %(current)s nur die Spielleitung sieht. Bestätige den Wechsel."
+
+#: installs/services.py
+#, python-format
 msgid "%(plugin)s is not enabled in this game."
 msgstr "%(plugin)s ist in diesem Spiel nicht eingeschaltet."
 
@@ -8218,8 +8228,8 @@ msgid ""
 "plugins still fit. Games with their own install of the plugin keep it."
 msgstr "Stellt jedes Spiel, das das Plugin nutzt, auf diese Version um, sofern seine anderen Plugins noch dazu passen. Spiele mit einer eigenen Installation des Plugins behalten diese."
 
-msgid "I checked what this version asks for more"
-msgstr "Ich habe geprüft, was diese Version zusätzlich verlangt"
+msgid "I checked what this version asks for or shows more"
+msgstr "Ich habe geprüft, was diese Version mehr verlangt oder zeigt"
 
 msgid "No plugin is installed for the whole instance."
 msgstr "Für die ganze Instanz ist kein Plugin installiert."
@@ -8322,6 +8332,9 @@ msgstr "Dieses Spiel archivieren"
 
 msgid "More permissions:"
 msgstr "Mehr Berechtigungen:"
+
+msgid "Players will see what only the game master saw so far:"
+msgstr "Spieler sehen künftig, was bisher nur die Spielleitung gesehen hat:"
 
 #, python-format
 msgid "More origins for %(directive)s:"
@@ -8490,8 +8503,8 @@ msgstr ""
 "Rechten aller, die sie öffnen."
 
 #: manage/plugins/forms.py:212 manage/plugins/forms.py:233
-msgid "I accept what this version asks for in addition."
-msgstr "Ich erlaube, was diese Version zusätzlich verlangt."
+msgid "I accept what this version asks for or shows in addition."
+msgstr "Ich akzeptiere, was diese Version zusätzlich verlangt oder zeigt."
 
 #: manage/plugins/forms.py:215
 msgid "Move every game that uses the plugin to this version."
@@ -8615,6 +8628,14 @@ msgstr "Kein Plugin in den Katalogen passt."
 msgid "New permissions"
 msgstr "Neue Berechtigungen"
 
+#: templates/taflor_manage/plugins/_growth.html
+msgid "Players will see"
+msgstr "Spieler sehen künftig"
+
+#: templates/taflor_manage/plugins/_growth.html
+msgid "So far only the game master saw this data."
+msgstr "Bisher hat nur die Spielleitung diese Daten gesehen."
+
 #: templates/taflor_manage/plugins/_growth.html:5
 #, python-format
 msgid "New origins for %(directive)s"
@@ -8715,14 +8736,12 @@ msgid "What changed since %(version)s"
 msgstr "Was sich seit %(version)s geändert hat"
 
 #: templates/taflor_manage/plugins/_review.html:6
-msgid "This version asks for more than the installed one. Confirm it below."
-msgstr ""
-"Diese Version verlangt mehr als die installierte. Bestätige das unten."
+msgid "This version asks for more than the installed one or shows players more. Confirm it below."
+msgstr "Diese Version verlangt mehr als die installierte oder zeigt den Spielern mehr. Bestätige das unten."
 
 #: templates/taflor_manage/plugins/_review.html:9
-msgid "It asks for no more permissions, origins or a higher tier."
-msgstr ""
-"Sie verlangt keine weiteren Berechtigungen, Quellen oder eine höhere Stufe."
+msgid "It asks for no more permissions, origins or a higher tier and shows players no more."
+msgstr "Sie verlangt keine weiteren Berechtigungen oder Quellen und keine höhere Stufe, und sie zeigt den Spielern nicht mehr."
 
 #: templates/taflor_manage/plugins/_review.html:14
 msgid "What it is"
@@ -9522,6 +9541,16 @@ msgstr "ein Verweis aus der Datei hinaus in %(attribute)s an <%(tag)s>"
 #, python-format
 msgid "%(id)s is reserved for the core"
 msgstr "%(id)s ist für den Kern reserviert"
+
+#: manifests.py
+#, python-format
+msgid "%(key)s has a dot, but a policy covers a key at the top of the plugin's part with everything in it"
+msgstr "%(key)s enthält einen Punkt. Eine Regel gilt aber für einen Schlüssel auf der obersten Ebene der Plugin-Daten und für alles darin."
+
+#: manifests.py
+#, python-format
+msgid "unknown field %(path)s, possible are %(known)s"
+msgstr "Unbekanntes Feld %(path)s, möglich sind %(known)s."
 
 #: manifests.py:87
 #, python-format

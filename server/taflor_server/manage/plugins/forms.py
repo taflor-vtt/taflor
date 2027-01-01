@@ -213,7 +213,7 @@ class CatalogueFilterForm(forms.Form):
 
 class CommitForm(forms.Form):
     """The review's confirmations. ``trust_code`` is required for a module (T3) plugin,
-    ``accept_growth`` when an update asks for more, ``all_games`` moves every game that uses
+    ``accept_growth`` when an update asks for more or shows players more, ``all_games`` moves every game that uses
     the plugin to the new version."""
 
     trust_code = forms.BooleanField(
@@ -223,7 +223,8 @@ class CommitForm(forms.Form):
         required=False,
     )
     accept_growth = forms.BooleanField(
-        label=_("I accept what this version asks for in addition."), required=False
+        label=_("I accept what this version asks for or shows in addition."),
+        required=False,
     )
     all_games = forms.BooleanField(
         label=_("Move every game that uses the plugin to this version."), required=False
@@ -244,7 +245,8 @@ class CommitForm(forms.Form):
 
 class ConfirmGrowthForm(forms.Form):
     accept_growth = forms.BooleanField(
-        label=_("I accept what this version asks for in addition."), required=True
+        label=_("I accept what this version asks for or shows in addition."),
+        required=True,
     )
 
 

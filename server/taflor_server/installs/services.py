@@ -1000,11 +1000,18 @@ def _check_growth(game, plugin_id, record, confirm_growth):
         return current, None
     change = reviews.growth(old.manifest, old.tier, record.manifest, record.tier)
     if reviews.grew(change) and not confirm_growth:
-        raise Refused(
-            "confirm",
+        message = (
             _(
                 "%(plugin)s %(version)s asks for more than %(current)s. Confirm the update."
             )
+            if reviews.asks_more(change)
+            else _(
+                "%(plugin)s %(version)s shows players data that %(current)s keeps for the game master. Confirm the change."
+            )
+        )
+        raise Refused(
+            "confirm",
+            message
             % {"plugin": plugin_id, "version": record.version, "current": current},
             detail=change,
         )
@@ -1047,8 +1054,8 @@ def _repin(action, game, plugin_id, version, actor, confirm_growth):
 
 def update(game, plugin_id, version, *, actor, confirm_growth=False):
     """Pin ``game`` to the installed ``plugin_id@version`` (§10.6), after the lock resolves with
-    it. Grown permissions, CSP origins or a higher tier need ``confirm_growth``. Returns the
-    game's new lock."""
+    it. Grown permissions, CSP origins, a higher tier or data that players get to see
+    (``installs.review.growth``) need ``confirm_growth``. Returns the game's new lock."""
     return _repin(audit.PLUGIN_UPDATE, game, plugin_id, version, actor, confirm_growth)
 
 

@@ -69,7 +69,7 @@ export * as paths from "./paths.js";
 /** @typedef {import("./imageOverlays.js").OverlayObject} OverlayObject  since 1.1 */
 
 /** The plugin API this client implements (`api` of a manifest is a range over it, §7.3). */
-export const API_VERSION = "1.2.0";
+export const API_VERSION = "1.3.0";
 
 /**
  * The `ctx` a plugin's `activate` gets (§7.5): frozen, made per plugin by the loader. Members of
@@ -99,9 +99,9 @@ export const API_VERSION = "1.2.0";
 
 /**
  * An object of the table as `ctx.objects` gives it (§6.5), since 1.2: a frozen copy of what this user's
- * client has. `kind` is the full id (`note`, `sea-pack:buoy`), `data` the kind's own values with every
- * plugin's part under `data.ext.<plugin id>`, which goes to every player
- * who sees the object. Only a game master's client has `hidden` and `fogged` objects. Fields that
+ * client has. `kind` is the full id (`note`, `sea-pack:buoy`), `data` the kind's own values with the
+ * plugins' parts under `data.ext.<plugin id>`. Since 1.3 a player's client gets only the keys that the
+ * manifest's `dataPolicies` show players, and no part of a plugin the game doesn't load. Only a game master's client has `hidden` and `fogged` objects. Fields that
  * aren't listed here are the core's and may change.
  * @typedef {Object} ObjectView
  * @property {string} id

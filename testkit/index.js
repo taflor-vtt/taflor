@@ -17,6 +17,7 @@ export { memorySync } from "./src/sync.js";
 export { assertValidManifest, declaredMessages, MANIFEST_FILE, manifestProblems, readManifest } from "./src/manifest.js";
 export { assertOwnNamespace, assertRegisteredAsDeclared, declaredIds, ownedIds } from "./src/assertions.js";
 export { perfProbe } from "./src/perf.js";
+export { playerData } from "./src/playerData.js";
 export { Element, installDom, Text } from "./src/dom.js";
 export { drawOverlays } from "./src/overlays.js";
 export { imageOverlayBench } from "./src/imageOverlays.js";

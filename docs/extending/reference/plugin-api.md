@@ -1,6 +1,6 @@
 ---
 id: plugin-api
-summary: "The ctx object a plugin's activate gets in plugin API 1.2, member by member, and the @taflor/api module."
+summary: "The ctx object a plugin's activate gets in plugin API 1.3, member by member, and the @taflor/api module."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -8,8 +8,9 @@ applies_to: pre-release
 
 # Plugin API (ctx) { #plugin-api }
 
-Plugin API `1.2.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.11, which added `ctx.objects` and
-`ctx.table`. It was `1.1.0` in Taflor 1.10, which added `ctx.ui.imageOverlay`, and `1.0.0` before. A manifest's `api` is a semver range over
+Plugin API `1.3.0` (`API_VERSION` of `@taflor/api`) since Taflor 1.12. It adds no member: from this
+version on the server applies the manifest's [`dataPolicies`](manifest.md#data-policies). It was
+`1.2.0` in Taflor 1.11, which added `ctx.objects` and `ctx.table`. It was `1.1.0` in Taflor 1.10, which added `ctx.ui.imageOverlay`, and `1.0.0` before. A manifest's `api` is a semver range over
 it, `"^1.0"`. The typed declarations are the JSDoc of
 `server/taflor_server/static/table/js/api/index.js` (`PluginContext`, `PluginUi`, `PluginTools`,
 `PluginToolDef`, `PluginObjectsApi`, `PluginTableApi`, `PluginRegistry`, `Plugin`).
@@ -51,7 +52,7 @@ Every handler a plugin gives `ctx` runs through its guard: an error is caught, l
 reported, and past the error budget (20 errors within 60 s) the plugin is switched off for the
 page load.
 
-!!! note "Not in plugin API 1.2 yet"
+!!! note "Not in plugin API 1.3 yet"
     The design (SPEC §7.5) also has `selection`, `camera`, `sound`, `documents` and
     `messages.query`. They come with later API versions. Until then a plugin reads the camera or
     the selection only through hooks (`selection.changed`, `camera.settled`). A system's sheet reaches its

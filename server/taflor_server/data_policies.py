@@ -196,6 +196,48 @@ def manifest_policies(manifest):
     )
 
 
+def newly_shown(old_manifest, new_manifest):
+    """``["<kind>: <key>"]``: the keys the old version of a plugin keeps from players and the
+    new one may show them, for the warning before an update or a rollback. It compares the
+    entries of each key, so a rewritten ``when`` is named too, even if it covers the same
+    objects."""
+    old, new = _visibility(old_manifest), _visibility(new_manifest)
+    shown = []
+    for (kind, key), rules in sorted(old.items()):
+        after = new.get((kind, key), [])
+        if not any(visible_to == "gm" or switch for visible_to, switch, _ in rules):
+            continue
+        # The same entries first: what follows covers only what nothing covered before.
+        if after[: len(rules)] == rules:
+            continue
+        # Hidden from players in every case.
+        always = next((i for i, rule in enumerate(after) if not rule[2]), None)
+        if always is not None and all(
+            visible_to == "gm" for visible_to, _, _ in after[: always + 1]
+        ):
+            continue
+        shown.append(f"{kind}: {key}")
+    return shown
+
+
+def _visibility(manifest):
+    """``{(kind, key): [(visible_to, hidden_by, when)]}`` of a manifest, in the order the
+    server applies them, switches without an entry included (``ExtRules.covering``)."""
+    policies = manifest_policies(manifest)
+    found = {}
+    for policy in policies:
+        found.setdefault((policy.kind, policy.key), []).append(
+            (policy.visible_to, policy.hidden_by, dict(policy.when or {}))
+        )
+    for policy in policies:
+        if policy.hidden_by is not None:
+            rules = found.setdefault((policy.kind, policy.hidden_by), [])
+            rule = ("gm", None, dict(policy.when or {}))
+            if rule not in rules:
+                rules.append(rule)
+    return found
+
+
 def hidden_from_players(policy, part):
     """Whether ``policy`` keeps its key of the plugin's ``part`` from players. Any stored
     value of the switch but false and null counts as on."""
@@ -260,7 +302,7 @@ def written_ext(kind, source, stored, patch, rules, *, is_gm, allowed):
         old = stored.get(plugin_id)
         policies = rules.covering(plugin_id, kind, source)
         if not isinstance(part, dict | None):
-            # The stored value sent back (``protocol.clean_ext_parts``).
+            # The stored value sent back (``protocol.check_ext_parts``).
             continue
         if old is not None and not isinstance(old, dict):
             if is_gm or not hides(policies):

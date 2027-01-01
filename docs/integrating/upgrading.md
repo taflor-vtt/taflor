@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4, from 1.4 to 1.5 and from 1.6 to 1.7.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4, from 1.4 to 1.5, from 1.6 to 1.7 and from 1.11 to 1.12.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,33 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.11 to 1.12 { #from-1-11 }
+
+### Plugins' data policies { #data-policies-1-12 }
+
+Plugins keep their own data on objects, under `data.ext.<plugin id>`. Since 1.12 the server
+applies the [`dataPolicies`](../extending/reference/manifest.md#data-policies) of a plugin's
+manifest: players don't get what a policy keeps for the game master, and writes a policy doesn't
+allow are ignored. The part of a plugin the game doesn't load goes to the game master only.
+
+The server can't filter what a host's own code sends. Check these places:
+
+- Code that sends an object or its `data` to players, for example in a page, a message handler or
+  a signal receiver, should take it from `api.shape_objects(table, objects, False)`. The model
+  has all data.
+- `TableHost.extend_object`, `TableHost.note_text` and a server extension's `object_shape` get the
+  whole object, and players receive what they return.
+- Data the host itself keeps under `data.ext.<id>` reaches players only if the id is the host's
+  own or belongs to a server extension or plugin the game uses.
+
+`TableObject.as_dict()` contains no `data.ext` any more unless it is called with `for_gm=True`.
+
+### A plugin's part is an object { #ext-parts-1-12 }
+
+`data.ext.<plugin id>` has to be a JSON object or null. `api.create_object`, `api.update_object` and
+`api.create_file_object` refuse a new list, text or number there with `payload.invalid`. Values that
+are already stored stay and don't get in the way of other changes, copies and imports.
 
 ## From 1.6 to 1.7 { #from-1-6 }
 

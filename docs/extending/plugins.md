@@ -41,9 +41,10 @@ The folder name is the plugin's `id`: lower case letters, digits and `-`, 2 to 3
 
 - `manifestVersion`, `id`, `version` (strict semver), `kind` and `title` (with `en`) are
   required, and a `client` or `system` plugin also needs `api`, the range of plugin API versions
-  it works with. Plugin API 1.2 is the current one. `"^1.0"` also runs on older
+  it works with. Plugin API 1.3 is the current one. `"^1.0"` also runs on older
   versions of Taflor. `"^1.1"` is for plugins that use `ctx.ui.imageOverlay`, `"^1.2"` for those
-  that use `ctx.table` or `ctx.objects`.
+  that use `ctx.table` or `ctx.objects`, and `"^1.3"` for those that keep secrets with
+  [`dataPolicies`](reference/manifest.md#data-policies).
 - `permissions` names what the plugin asks to do, each with a reason. An admin reads them at the
   install ([Manifest](reference/manifest.md#permissions)).
 - `entry` is the JavaScript module the table loads.
@@ -444,13 +445,12 @@ of a refusal.
     for it with `all` once `state` has fired after the reconnect.
 
 !!! warning "Players can read a visible object's data"
-    Whatever is in `data.ext` of an object the players see goes to them, without exception. The
-    manifest's `dataPolicies` don't change that, because the server doesn't apply them yet. Keep
-    secrets in an object of their own with `hidden: true`. In `create` it keeps the object from
-    the players from its first moment. Once the game master shows the object, the players get all
-    of its data. This includes GM info that the game master converts to a note and then shows: its
-    `data.ext` goes to the players too, so GM info keeps a secret only as long as it stays GM info
-    or hidden.
+    Players get everything in `data.ext` of an object they see, except the keys the manifest's
+    [`dataPolicies`](reference/manifest.md#data-policies) keep for the game master. Declare a
+    policy for each secret key and each kind of object that has it. A server before Taflor 1.12
+    ignores the policies, so a plugin with secrets asks for `"api": "^1.3"`. To hide the whole
+    object, create it with `hidden: true`. Once the game master shows it, the players get all of
+    its data but the keys with a policy.
 
 ## Drawing every frame { #frames }
 
