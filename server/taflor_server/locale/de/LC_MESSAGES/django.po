@@ -8229,7 +8229,7 @@ msgid ""
 msgstr "Stellt jedes Spiel, das das Plugin nutzt, auf diese Version um, sofern seine anderen Plugins noch dazu passen. Spiele mit einer eigenen Installation des Plugins behalten diese."
 
 msgid "I checked what this version asks for or shows more"
-msgstr "Ich habe geprüft, was diese Version mehr verlangt oder zeigt"
+msgstr "Ich habe geprüft, was diese Version zusätzlich verlangt oder zeigt"
 
 msgid "No plugin is installed for the whole instance."
 msgstr "Für die ganze Instanz ist kein Plugin installiert."
