@@ -89,6 +89,42 @@ def check_manifest(data):
                     % {"registry": registry},
                 )
             )
+    return errors + _policy_errors(data)
+
+
+def _policy_errors(data):
+    """What the schema lets pass in ``dataPolicies`` but the server can't apply (§7.3)."""
+    from taflor_server.host import WHEN_FIELDS
+
+    errors = []
+    policies = data.get("dataPolicies") if isinstance(data, dict) else None
+    for index, policy in enumerate(policies if isinstance(policies, list) else ()):
+        if not isinstance(policy, dict):
+            continue
+        for name in ("key", "hidden_by"):
+            value = policy.get(name)
+            if isinstance(value, str) and "." in value:
+                errors.append(
+                    _field_line(
+                        f"dataPolicies[{index}].{name}",
+                        MANIFEST_FILE,
+                        _(
+                            "%(key)s has a dot, but a policy covers a key at the top of the plugin's part with everything in it"
+                        )
+                        % {"key": _shown(value)},
+                    )
+                )
+        when = policy.get("when")
+        for path in when if isinstance(when, dict) else ():
+            if path not in WHEN_FIELDS:
+                errors.append(
+                    _field_line(
+                        f"dataPolicies[{index}].when",
+                        MANIFEST_FILE,
+                        _("unknown field %(path)s, possible are %(known)s")
+                        % {"path": _shown(path), "known": ", ".join(WHEN_FIELDS)},
+                    )
+                )
     return errors
 
 

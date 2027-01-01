@@ -16,6 +16,10 @@ host's. Moves, previews and cursors must not call the host
   was made from,
 - the policies per table.
 
+The rules of ``data.ext`` (the ``dataPolicies`` of the game's plugins) aren't cached:
+``Shaper.ext_rules`` reads the game's lock from the database, and only for objects that have
+``data.ext``.
+
 They are forgotten when the host says something changed: ``api.sync_source``,
 ``api.source_removed`` and ``api.object_changed`` (which hosts call), and when
 an object is deleted. Otherwise they expire after the setting
@@ -38,9 +42,11 @@ import json
 
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Q
 
-from taflor_server import conf, data_policies, registry
+from taflor_server import bundled, conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
+from taflor_server.models import Game, PluginRecord, RemovedPluginVersion
 
 
 def cache_seconds():
@@ -128,6 +134,8 @@ class Shaper:
         self._records = {}
         self._policies = None
         self._extensions = None
+        self._ext_rules = None
+        self._plugin_ids = None
 
     @property
     def host(self):
@@ -166,6 +174,40 @@ class Shaper:
         if not registry.data_policies:
             return self.policies()
         return data_policies.for_shaping(self.policies(), self.extensions())
+
+    def ext_rules(self):
+        """The rules of ``data.ext`` in the table's game (``data_policies.ext_rules``), read
+        once per ``Shaper``.
+
+        From the game's lock as the database has it now, never from the current one: that is
+        the lock a socket loaded when it connected, and a player who connected before an
+        update would make the server send the players what the update hides from them."""
+        if self._ext_rules is None:
+            from taflor_server import extensions, locks
+
+            lock = locks.resolve(Game.objects.get(pk=self.table.game_id))
+            own = (getattr(self.host, "id", "host"), *extensions.enabled_ids(lock))
+            self._ext_rules = data_policies.ext_rules(lock, own, self._is_plugin)
+        return self._ext_rules
+
+    def _is_plugin(self, plugin_id):
+        """Whether ``plugin_id`` is or was a plugin of the instance or the table's game: bundled,
+        installed (switched on or not) or removed, since a removed plugin's data may have stayed
+        (``RemovedPluginVersion``). Asked only for a part under the host's or an extension's
+        id: one query for all of these ids."""
+        if self._plugin_ids is None:
+            own = self._ext_rules.own
+            here = Q(game=None) | Q(game=self.table.game_id)
+            installed, removed = (
+                model.objects.filter(here, plugin_id__in=own).values_list(
+                    "plugin_id", flat=True
+                )
+                for model in (PluginRecord, RemovedPluginVersion)
+            )
+            # Without the models' orderings, which a union can't use.
+            known = installed.union(removed).order_by()
+            self._plugin_ids = {*bundled.plugin_ids(), *known}
+        return plugin_id in self._plugin_ids
 
     def record(self, item):
         """The ``SourceRecord`` of an object's source, of a ``source`` dict
@@ -265,6 +307,13 @@ class Shaper:
             url=record.image_url if record is not None else None,
             controllers=controllers,
             note_text=self.note_text(obj, for_gm),
+            ext_rules=(
+                self.ext_rules()
+                if not for_gm
+                and isinstance(obj.data, dict)
+                and obj.data.get(data_policies.EXT)
+                else None
+            ),
         )
 
 

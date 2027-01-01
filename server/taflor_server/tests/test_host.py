@@ -432,7 +432,7 @@ class SyncSourceTests(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 api.object_changed(self.unrelated)
         # With its controllers, read once for the batch (none here).
-        broadcast.assert_called_once_with(self.unrelated, [])
+        broadcast.assert_called_once_with(self.unrelated, [], mock.ANY)
 
     def rename(self, *args, **kwargs):
         from django.test.utils import CaptureQueriesContext

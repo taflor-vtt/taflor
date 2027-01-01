@@ -93,6 +93,33 @@ class ManifestTests(SimpleTestCase):
             [],
         )
 
+    def test_policies_the_server_cannot_apply_are_refused(self):
+        policy = {"kind": "token", "key": "depth", "visible_to": "gm"}
+        fine = {**policy, "hidden_by": "hide", "when": {"source.kind": "foe"}}
+        self.assertEqual(
+            manifests.check_manifest({**MANIFEST, "dataPolicies": [fine]}), []
+        )
+        for change, where, text in (
+            ({"key": "sea.depth"}, "key", "'sea.depth' has a dot"),
+            ({"hidden_by": "sea.hide"}, "hidden_by", "'sea.hide' has a dot"),
+            (
+                {"when": {"source.kind": "foe", "data.level": 1}},
+                "when",
+                "unknown field 'data.level', possible are source.provider, source.kind",
+            ),
+        ):
+            with self.subTest(where):
+                (error,) = manifests.check_manifest(
+                    {**MANIFEST, "dataPolicies": [fine, {**policy, **change}]}
+                )
+                self.assertTrue(
+                    error.startswith(f"dataPolicies[1].{where} in table-plugin.json: ")
+                )
+                self.assertIn(text, error)
+        # Malformed ones are the schema's.
+        for odd in (1, [1], [{"kind": "token", "key": 1, "when": 1}]):
+            self.assertTrue(manifests.check_manifest({**MANIFEST, "dataPolicies": odd}))
+
     def test_content_and_skin_plugins_run_no_code(self):
         # SPEC §7.2, §10.4: a skin is CSS, fonts and data (T1), content data only (T0).
         skin = {

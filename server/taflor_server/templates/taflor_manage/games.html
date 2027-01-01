@@ -99,7 +99,7 @@
               {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
             </div>
           {% endwith %}
-          {% if refused.growth %}<label class="manage-check"><input type="checkbox" name="confirm" value="on"> {% translate "I checked what this version asks for more" %}</label>{% endif %}
+          {% if refused.growth %}<label class="manage-check"><input type="checkbox" name="confirm" value="on"> {% translate "I checked what this version asks for or shows more" %}</label>{% endif %}
           <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Update all games" %}</button></div>
         </form>
       {% else %}

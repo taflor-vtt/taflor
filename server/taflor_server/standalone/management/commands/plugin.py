@@ -132,13 +132,24 @@ def review_lines(info):
         lines.append(f"  warning:     {warning}")
     if info.get("update_of"):
         lines.append(f"  update of:   {info['update_of']}")
-        growth = info.get("growth") or {}
-        if growth.get("permissions"):
-            lines.append(f"  new permissions: {', '.join(growth['permissions'])}")
-        for directive, origins in (growth.get("csp") or {}).items():
-            lines.append(f"  new origins: {directive} {' '.join(origins)}")
-        if growth.get("tier"):
-            lines.append(f"  tier grows:  {growth['tier'][0]} to {growth['tier'][1]}")
+        lines += growth_lines(info.get("growth") or {})
+    return lines
+
+
+def growth_lines(growth):
+    """What a version asks for or shows in addition (``installs.review.growth``)."""
+    lines = []
+    if growth.get("permissions"):
+        lines.append(f"  new permissions: {', '.join(growth['permissions'])}")
+    for directive, origins in (growth.get("csp") or {}).items():
+        lines.append(f"  new origins: {directive} {' '.join(origins)}")
+    if growth.get("tier"):
+        lines.append(f"  tier grows:  {growth['tier'][0]} to {growth['tier'][1]}")
+    if growth.get("shown"):
+        lines.append(
+            "  players will see what only the game master saw so far: "
+            + ", ".join(growth["shown"])
+        )
     return lines
 
 
@@ -177,7 +188,8 @@ class Command(BaseCommand):
         update.add_argument(
             "--confirm-growth",
             action="store_true",
-            help="accept new permissions, CSP origins or a higher tier",
+            help="accept new permissions, CSP origins, a higher tier or data that players will "
+            "see",
         )
         self._confirm_options(update)
 
@@ -251,6 +263,8 @@ class Command(BaseCommand):
                 getattr(self, f"do_{action}")(**options)
         except Refused as refused:
             lines = [refused.message, *(f"  {error}" for error in refused.errors)]
+            if refused.code == "confirm":
+                lines += [*growth_lines(refused.detail), "Accept it: --confirm-growth"]
             raise CommandError("\n".join(lines), returncode=1) from None
 
     # -- helpers ------------------------------------------------------------------------------

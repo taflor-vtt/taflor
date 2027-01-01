@@ -248,7 +248,7 @@ client's duplicate own their files.
 |---|---|
 | `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
 | `rename_source(ref, name, *, old=None)` | the source is called `name` now: every token that links `ref` takes the name (since API 1.2.0). See below |
-| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data. Tokens no player owns any more go into the fog where it is unexplored |
+| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data. A plugin's data policy with `when` [no longer covers them](../../integrating/host-plugins.md#secrets). Tokens no player owns any more go into the fog where it is unexplored |
 | `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values. A token whose owners change goes into or out of the fog |
 | `object_changed(obj)` | sends the object again after something the host shows of it changed: a name, a picture, the owners or a note's text from `TableHost.note_text`. After an owner change the token goes into or out of the fog, so call it for every token of a record whose owners changed |
 | `members_changed(table)` | tells the table's clients that its members changed |

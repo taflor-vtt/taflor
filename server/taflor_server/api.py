@@ -1382,18 +1382,25 @@ def _publish(objects):
     def send():
         # One query for the controllers of all of them, which every shape reads.
         controllers = TableObject.controller_ids_of(objects)
+        shapers = {}
         for obj in objects:
-            _broadcast_upserted(obj, controllers[obj.pk])
+            shaper = shapers.setdefault(obj.table_id, shaping.Shaper(obj.table))
+            _broadcast_upserted(obj, controllers[obj.pk], shaper)
 
     transaction.on_commit(send)
 
 
-def _broadcast_upserted(obj, controllers=None):
+def _broadcast_upserted(obj, controllers=None, shaper=None):
     # Players get no object.deleted: what is hidden from them stays hidden.
     # Imported here: protocol imports this module's neighbours.
     from taflor_server.protocol import broadcast_upserted
 
-    broadcast_upserted(obj, was_hidden=obj.hidden_from_players, controllers=controllers)
+    broadcast_upserted(
+        obj,
+        was_hidden=obj.hidden_from_players,
+        controllers=controllers,
+        shaper=shaper,
+    )
 
 
 def _refresh_fog(table):

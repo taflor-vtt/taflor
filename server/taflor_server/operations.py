@@ -752,6 +752,8 @@ def create_file_object(
     if not as_server:
         # The caller's data as a GM's patch; the kind's own above stays.
         protocol.apply_data_policies(table, kind, None, extra, True)
+    elif isinstance(extra.get("data"), dict) and "ext" in extra["data"]:
+        protocol.check_ext_parts(protocol.clean_ext(extra["data"]["ext"]))
     data = {**fields.pop("data", {}), **extra.pop("data", {})}
     width = extra.pop("width", width)
     height = extra.pop("height", height)
@@ -1005,7 +1007,13 @@ def update_object(
             protocol.check_fling(obj, patch, fling)
         patch = clean_object_patch(table, obj, patch, allowed)
         protocol.apply_data_policies(
-            table, obj.kind, obj.source, patch, as_gm, as_server=as_server
+            table,
+            obj.kind,
+            obj.source,
+            patch,
+            as_gm,
+            as_server=as_server,
+            stored=obj.data,
         )
         spec = protocol.kind_spec(obj.kind)
         if spec is not None:
@@ -1042,10 +1050,13 @@ def update_object(
         changes = refresh_fog(table, before, obj, controllers_changed)
         for token in carried:
             token.fogged = changes.get(token.pk, token.fogged)
+    # Of these broadcasts alone: it reads the cache and the lock after the commit.
+    sending = shaping.Shaper(table)
     after_commit(
         protocol.broadcast_upserted,
         obj,
         was_hidden=was_hidden,
+        shaper=sending,
         by=by,
         die=die,
         fling=None if fling is None else {"ms": fling["ms"]},
@@ -1064,6 +1075,7 @@ def update_object(
             protocol.broadcast_upserted,
             token,
             was_hidden=carried_hidden[token.pk],
+            shaper=sending,
             by=by,
         )
     broadcast_fog_changes(table, changes, told={obj.pk, *carried_hidden})
@@ -1138,9 +1150,10 @@ def broadcast_fog_changes(table, changes, told=()):
                 .select_related("table")
                 .prefetch_related("controlled_by")
             )
+            sending = shaping.Shaper(table)
             for obj in objects:
                 was_hidden = obj.hidden or not changes[obj.pk]
-                protocol.broadcast_upserted(obj, was_hidden=was_hidden)
+                protocol.broadcast_upserted(obj, was_hidden=was_hidden, shaper=sending)
 
         after_commit(send)
     if changes and Combatant.objects.filter(token_id__in=list(changes)).exists():
@@ -1278,6 +1291,13 @@ def remove_battlemap(table, obj):
     return obj
 
 
+def _without_ext(obj, data):
+    """``obj``'s stored data without ``ext``, and ``data``: a kind whose whole data goes into
+    the patch must not add the plugins' parts, which would be checked as if they were sent."""
+    stored = obj.data if isinstance(obj.data, dict) else {}
+    return {key: value for key, value in stored.items() if key != "ext"}, data
+
+
 def clean_object_patch(table, obj, patch, fields):
     """``patch`` for ``obj`` cleaned to ``fields``, its data checked by kind."""
     patch = protocol.clean_patch(table, patch, fields, gm_fields=protocol.GM_FIELDS)
@@ -1285,7 +1305,7 @@ def clean_object_patch(table, obj, patch, fields):
         if patch.get("layer", obj.layer) != TableObject.LAYER_OBJECTS:
             raise ProtocolError(_("measures lie on the objects layer"))
         if "data" in patch:
-            patch["data"] = protocol.measure_data(obj.data, patch["data"])
+            patch["data"] = protocol.measure_data(*_without_ext(obj, patch["data"]))
     if obj.kind == TableObject.KIND_PATH and {"width", "height"} & set(patch):
         data = patch.get("data")
         if not (isinstance(data, dict) and "nodes" in data):
@@ -1303,7 +1323,7 @@ def clean_object_patch(table, obj, patch, fields):
                     "nodes": scaled,
                 }
     if obj.kind == TableObject.KIND_PATH and "data" in patch:
-        patch["data"] = protocol.path_data(obj.data, patch["data"])
+        patch["data"] = protocol.path_data(*_without_ext(obj, patch["data"]))
     if obj.kind == TableObject.KIND_PATH and {"data", "width", "height"} & set(patch):
         # New nodes or a new size: the box still covers the curve.
         box = tuple(

@@ -58,7 +58,7 @@ not leave it.
 | `permissions` | no | list | what the plugin asks to do, `{name, reason}`, shown at install with the author's reason: `objects.write`, `messages`, `sound`, `network` or, for a system whose sheets use [other documents of the system](sheet-protocol.md#docs), `documents` (needs Taflor 1.8, older versions refuse the manifest) |
 | `needs` | no | list | table capabilities the plugin requires, such as `["combat"]`. The table doesn't start the plugin where one is missing |
 | `messages` | no | list | the plugin's own socket messages, `{name, mode, to?, roles, schema, rate?}`: `mode` `relay` or `query`, `to` `all`, `gm` or `others`, `schema` the path of the payload's JSON Schema, `rate` such as `"5/s"` or `"30/m"` |
-| `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}`. Checked at the install, but [not applied yet](#data-policies) |
+| `dataPolicies` | no | list | rules for the plugin's keys under an object's `data.ext.<id>`: `{kind, key, writable_by?, visible_to?, hidden_by?, when?}`. See [Data policies](#data-policies) |
 | `csp` | no | origins by directive | extra origins: `frame-src` from T2, and `connect-src`, `img-src`, `media-src` and `font-src` for T3 only. `https` origins, `http` only for `localhost`, `127.0.0.1` and `[::1]`. No wildcards, paths or keywords |
 | `sheets` | no | list | sheet pages, `{kind, url, origins?}`: `kind` the kind of document, `url` inside `frames` with `{ref}` for the sheet's source. Each kind at most once ([Systems](../systems.md#sheets)) |
 | `frames` | with own sheets | path | the folder of the frame pages, such as `"frames/"`. Its files are served only on the frames path. Makes the plugin at least T2 |
@@ -77,11 +77,56 @@ outside `frames` makes it T3, a `frames` folder or `sheets` T2, CSS T1, and othe
 
 ## Data policies { #data-policies }
 
-!!! warning "The server doesn't apply `dataPolicies` yet"
-    The install checks that the entries are well-formed. The server doesn't read them after that,
-    neither `writable_by` and `visible_to` nor `hidden_by` and `when`. Everything in `data.ext` of an
-    object goes to everyone who sees the object, players and viewers too, and whoever may change the
-    object's data may change every plugin's part. Keep secrets in an object with `hidden: true`.
+`dataPolicies` say who may write and who sees the keys a plugin keeps on objects, under
+`data.ext.<plugin id>`. The server applies them since Taflor 1.12 (plugin API 1.3). Older servers
+accept the field and ignore it, so a plugin that keeps secrets needs `"api": "^1.3"`.
+
+This plugin keeps the depth of a place on tokens and notes. Only the game master sees it on notes.
+On tokens the game master can switch it on and off for the players:
+
+```json
+"dataPolicies": [
+  {"kind": "note", "key": "depth", "writable_by": "gm", "visible_to": "gm"},
+  {"kind": "token", "key": "depth", "writable_by": "gm", "hidden_by": "hide_depth"}
+]
+```
+
+- `kind`: one kind of object, such as `token` or `dice:die`. A kind without an entry has the
+  defaults, so a secret that is kept on several kinds needs an entry for each
+- `key`: a key at the top of the plugin's part, with everything in it. A dot is refused
+- `writable_by`: `controller` (the default: whoever may change the object's data), `gm`, `server`
+  (only the host and server extensions) or `player-permission:<switch>`, for players only while this
+  [player permission](../../using/player-permissions.md) is on (`edit_all` or `ping`)
+- `visible_to`: `all` (the default) or `gm`
+- `hidden_by`: another key of the same part, true or false. While it is true, players don't get
+  `key`. Without an entry of its own only the game master sees and writes it
+- `when`: limits the entry to objects with these values, of `source.provider` and `source.kind`.
+  The entry stops applying once a token loses its source
+
+If several entries cover a key of an object, the first one counts.
+
+!!! warning "A secret shouldn't depend on `when` alone"
+    When a foe is deleted on the host's side, its tokens stay on the table without a source. An
+    entry with `"when": {"source.kind": "foe"}` doesn't cover them any more, and the players
+    receive the key at once, without the game master doing anything. Give the key an entry without
+    `when` and `"visible_to": "gm"`, or keep the secret under a key that only ever holds secrets.
+
+- A write replaces the plugin's part. Keys its writer may not write stay as they are, without an
+  error, and so do keys a player doesn't get. A player's plugin can therefore write the part it
+  knows.
+- A policy gives no one a new right. Players can't write `data.ext` of most objects unless the
+  permission to edit everything is on.
+- The version the game uses decides. If an update or a rollback drops a policy, players see the
+  data. Whoever changes the version is told which keys that are and has to confirm it.
+- While a game doesn't load the plugin, only the game master gets its data, also after an
+  uninstall. If the plugin shares its id with the host or a server extension, this covers
+  [their data too](../../integrating/host-plugins.md#secrets).
+- After a change of a hidden key, the players' clients still get the object, and
+  `ctx.objects.on("changed")` fires with the same data as before.
+- Objects keep `data.ext` when the game master converts them, for example GM info to a note. Declare
+  the policy for both kinds.
+
+Test what players get with [`playerData`](../testing.md) of the testkit.
 
 ## Permissions { #permissions }
 

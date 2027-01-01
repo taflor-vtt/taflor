@@ -48,6 +48,30 @@ The server refuses to start, with one line per problem, when:
   Pick ids that name the host, such as `platform` and `skin-platform`.
 - a manifest fails a check, or a plugin requires one that is in neither set.
 
+## Secrets on objects { #secrets }
+
+A plugin can keep data on objects that only the game master gets, with
+[`dataPolicies`](../extending/reference/manifest.md#data-policies) in its manifest. A host has to know
+four things about them:
+
+- An entry with `when` covers only tokens with that source. `api.source_removed(ref)` takes the
+  source from the tokens, so the entry no longer applies and the players receive the key with the
+  same message. A secret shouldn't depend on `when` alone.
+- The host and the server extensions may keep data under their own ids in `data.ext`, and players
+  get it. If a plugin has the same id, such as `platform`, everything under it goes to the game
+  master only while the game doesn't load the plugin, the host's own data included. This also
+  holds after the plugin was uninstalled, with or without its data, until the game loads it
+  again. So give a plugin another id than the host and the extensions if they keep data on
+  objects.
+- A plugin in `TABLE_HOST_PLUGIN_DIRS` is never installed or uninstalled. Once its directory is
+  gone, the server doesn't know the plugin any more. If it had the host's or an extension's id, players
+  get what it left on objects. Delete secrets before you take out such a plugin.
+- The server remembers removed plugins per instance, and per game for a game's own install. A game
+  imported on another instance, or a table cloned into another game, goes by what is known there. If the
+  plugin shared its id with the host or an extension and was never installed there, players get its
+  data. Install the plugin there before the import or the clone. It doesn't have to be switched on,
+  and its data stays with the game master even if you remove it again afterwards.
+
 ## Marker styles { #marker-styles }
 
 A host plugin's marker styles need a data file that names the group of each one

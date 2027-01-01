@@ -87,6 +87,8 @@ The checks:
 - `perfProbe({budgetMs})` - a frame scheduler on simulated frames that times `ctx.frame` callbacks
   for real: `run(frames)`, `stat(owner)`, `assertWithinBudget(owner)`. `mountPlugin` uses one,
   `mounted.probe`.
+- `playerData(manifest, object)` - the object's `data` as a player gets it, without the keys the
+  manifest's [`dataPolicies`](reference/manifest.md#data-policies) keep for the game master.
 - `imageOverlayBench({object, role, scale, explored})` - a table with one map for
   [`ctx.ui.imageOverlay`](plugins.md#image-overlays). Pass its `mounts` to `mountPlugin` and call
   `settle()`. Then `look({x, y, scale})` moves the camera, `click(x, y)` and `hover(x, y)` point at a

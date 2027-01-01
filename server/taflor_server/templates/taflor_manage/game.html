@@ -10,7 +10,7 @@
       <input type="hidden" name="plugin" value="{{ retry.plugin }}">
       <input type="hidden" name="version" value="{{ retry.version }}">
       <input type="hidden" name="confirm" value="on">
-      <div class="manage-actions"><button class="manage-button" type="submit">{% blocktranslate with plugin=retry.plugin version=retry.version %}Update {{ plugin }} to {{ version }} anyway{% endblocktranslate %}</button></div>
+      <div class="manage-actions"><button class="manage-button" type="submit">{% blocktranslate with plugin=retry.plugin version=retry.version %}Change {{ plugin }} to {{ version }} anyway{% endblocktranslate %}</button></div>
     </form>
   {% endif %}
   {% if game.archived_at %}

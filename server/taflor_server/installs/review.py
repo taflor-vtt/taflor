@@ -3,12 +3,14 @@ what grew between two versions of a plugin (SAS3 L-C12).
 
 ``summary`` describes one plugin from its manifest and, for a staged one, its validated files.
 ``growth`` compares two manifests and tiers: the permissions, the CSP origins per directive and
-the tier a newer version adds. An update that grows any of them needs confirming again.
+the tier a newer version adds, and the game master's data it shows players. An update or a
+rollback that grows any of them needs confirming again.
 """
 
 import json
 import posixpath
 
+from taflor_server import data_policies
 from taflor_server.installs.policy import TIERS
 from taflor_server.installs.validate import MODULE_WARNING
 
@@ -57,7 +59,9 @@ def _dependencies(items):
 
 def growth(old_manifest, old_tier, new_manifest, new_tier):
     """What ``new`` adds over ``old``: ``{"permissions": [names], "csp": {directive:
-    [origins]}, "tier": [old, new] or None}``, each empty when nothing grew."""
+    [origins]}, "tier": [old, new] or None, "shown": ["<kind>: <key>"]}``, each empty when
+    nothing grew. ``shown``: the keys under ``data.ext`` that ``old`` keeps from players and
+    ``new`` may show them (``data_policies.newly_shown``)."""
     old_permissions = _permissions(old_manifest)
     added = sorted(set(_permissions(new_manifest)) - set(old_permissions))
     old_csp = _csp(old_manifest)
@@ -72,11 +76,17 @@ def growth(old_manifest, old_tier, new_manifest, new_tier):
     tier = None
     if TIERS.index(new_tier) > TIERS.index(old_tier):
         tier = [old_tier, new_tier]
-    return {"permissions": added, "csp": csp, "tier": tier}
+    shown = data_policies.newly_shown(old_manifest, new_manifest)
+    return {"permissions": added, "csp": csp, "tier": tier, "shown": shown}
 
 
 def grew(change):
     """Whether ``growth`` found anything that needs confirming again."""
+    return bool(asks_more(change) or change["shown"])
+
+
+def asks_more(change):
+    """Whether the new version asks for more rights than the old one."""
     return bool(change["permissions"] or change["csp"] or change["tier"])
 
 

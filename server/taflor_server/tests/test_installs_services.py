@@ -750,6 +750,24 @@ class LockTests(ServiceTestCase):
             module("1.1.0", permissions=[{"name": "sound", "reason": "bells"}])
         )
 
+    def test_a_rollback_that_shows_players_secrets_asks_first(self):
+        policy = {"kind": "token", "key": "depth", "visible_to": "gm"}
+        sound = [{"name": "sound", "reason": "bells"}]
+        self.installed(module("1.2.0", dataPolicies=[policy], permissions=sound))
+        services.enable(self.game, "lantern", actor=self.admin, version="1.2.0")
+        with self.assertRaises(Refused) as refused:
+            services.rollback(self.game, "lantern", "1.1.0", actor=self.admin)
+        self.assertEqual(refused.exception.code, "confirm")
+        self.assertIn("shows players data", refused.exception.message)
+        self.assertEqual(refused.exception.detail["shown"], ["token: depth"])
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.2.0")
+        services.rollback(
+            self.game, "lantern", "1.1.0", actor=self.admin, confirm_growth=True
+        )
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.1.0")
+        row = AuditEntry.objects.get(action="plugin.rollback")
+        self.assertEqual(row.detail["growth"]["shown"], ["token: depth"])
+
     def test_enable_update_rollback_and_disable_write_audit_rows(self):
         services.enable(self.game, "lantern", actor=self.admin, version="1.0.0")
         with self.assertRaises(Refused) as refused:

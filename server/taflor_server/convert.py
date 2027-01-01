@@ -25,7 +25,7 @@ import re
 from django.db import transaction
 from django.utils.translation import gettext as _
 
-from taflor_server import fog, operations, protocol
+from taflor_server import fog, operations, protocol, shaping
 from taflor_server.models import TableObject
 from taflor_server.protocol import ProtocolError
 
@@ -174,9 +174,13 @@ def convert_objects(table, ids, to):
             obj.controlled_by.clear()
             changes.update(operations.refresh_fog(table, before, obj))
             converted.append(obj)
+    sending = shaping.Shaper(table)
     for obj in converted:
         operations.after_commit(
-            protocol.broadcast_upserted, obj, was_hidden=was_hidden[obj.pk]
+            protocol.broadcast_upserted,
+            obj,
+            was_hidden=was_hidden[obj.pk],
+            shaper=sending,
         )
     operations.broadcast_fog_changes(table, changes, told=set(was_hidden))
     return converted

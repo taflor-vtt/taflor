@@ -6,6 +6,7 @@ for players means hidden by the GM or in unexplored fog of war
 (``TableObject.hidden_from_players``).
 """
 
+import functools
 import json
 import math
 import re
@@ -240,7 +241,7 @@ def data_policies(table, kind, source):
 
 
 def clean_ext(value):
-    """``data.ext``: ``{plugin id: JSON value}``, a plugin's own namespace."""
+    """``data.ext``: ``{plugin id: its part}``. What a part is, ``check_ext_parts`` says."""
     if not isinstance(value, dict) or not all(
         isinstance(key, str) and PLUGIN_ID.fullmatch(key) for key in value
     ):
@@ -248,6 +249,54 @@ def clean_ext(value):
             _("ext maps plugin ids to their data"), code=PAYLOAD_INVALID
         )
     return value
+
+
+def check_ext_parts(ext, stored=None):
+    """Refuse a part of ``ext`` that is neither an object nor None (SPEC §5.3). Until 1.12.0
+    the server took any JSON value, so the one ``stored`` may be sent back."""
+    for plugin_id, part in ext.items():
+        if isinstance(part, dict | None):
+            continue
+        if stored is None or plugin_id not in stored or stored[plugin_id] != part:
+            raise ProtocolError(
+                _("ext.%(plugin)s must be an object or null") % {"plugin": plugin_id},
+                code=PAYLOAD_INVALID,
+            )
+
+
+def write_ext(table, kind, source, stored, ext, is_gm, *, as_server=False):
+    """The ``ext`` of a ``data`` patch as it goes over the ``stored`` data, checked and
+    merged by the plugins' ``dataPolicies`` (``data_policies.written_ext``), or None when it
+    changes nothing. A server write (``as_server``) is only checked."""
+    ext = clean_ext(ext)
+    stored = stored.get(policy_registry.EXT) if isinstance(stored, dict) else None
+    stored = stored if isinstance(stored, dict) else {}
+    if as_server:
+        check_ext_parts(ext, stored)
+        return ext
+    rules = shaping.Shaper(table).ext_rules()
+    seen = stored
+    if not is_gm:
+        seen = policy_registry.visible_ext(kind, source, stored, rules)
+    check_ext_parts(ext, seen)
+
+    @functools.cache
+    def permissions_now():
+        from taflor_server import permissions
+
+        return permissions.current_permissions(table)
+
+    def allowed(switch):
+        return permissions_now().get(switch) is True
+
+    written = policy_registry.written_ext(
+        kind, source, stored, ext, rules, is_gm=is_gm, allowed=allowed
+    )
+    # As JSON: in Python True is 1.
+    unchanged = json.dumps(written, sort_keys=True) == json.dumps(
+        stored, sort_keys=True
+    )
+    return None if unchanged else written
 
 
 def unknown_data_keys(patch, known):
@@ -263,11 +312,14 @@ def with_ext(data, patch):
     return data
 
 
-def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
+def apply_data_policies(
+    table, kind, source, patch, is_gm, *, as_server=False, stored=None
+):
     """Check ``patch["data"]`` against the data-key policies, in place.
+    ``stored``: the object's data, None for a new one.
 
     A key without a policy is refused, except ``ext`` (the plugins'
-    namespaces, ``clean_ext``). Keys a policy reserves for the server
+    namespaces, whose own policies ``write_ext`` applies). Keys a policy reserves for the server
     (``writable_by="server"``, kept in step with the source) are never
     written by a client: the stored value stays (``apply_patch`` merges).
     ``as_server`` is the host's own write through ``api``, which may write
@@ -292,7 +344,11 @@ def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
         policy = policies.get(key)
         if policy is None:
             if key == policy_registry.EXT:
-                value = clean_ext(value)
+                value = write_ext(
+                    table, kind, source, stored, value, is_gm, as_server=as_server
+                )
+                if value is None:
+                    continue
             else:
                 if plugin_kind is None:
                     plugin_kind = kind_spec(kind) is not None
@@ -1926,7 +1982,8 @@ def broadcast_upserted(
     die. ``fling``: ``{ms}`` after a toss, so clients let it fly to its box.
     The GM's message carries the GM's shape, the players' (viewers included)
     the players' (``shaping``: from the cache, without asking the host).
-    ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects.
+    ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects,
+    so the batch reads the game's plugin lock once.
     ``controllers``: its ``controller_ids()`` where a batch read them
     together; else read once here for both shapes. ``reply_to``: whose copy,
     the upsert or the deletion, carries a request (``group_send``).

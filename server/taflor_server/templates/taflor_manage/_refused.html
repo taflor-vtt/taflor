@@ -7,6 +7,7 @@
       {% if refused.growth.permissions %}<li>{% translate "More permissions:" %} {{ refused.growth.permissions|join:", " }}</li>{% endif %}
       {% for directive, origins in refused.growth.csp.items %}<li>{% blocktranslate %}More origins for {{ directive }}:{% endblocktranslate %} {{ origins|join:", " }}</li>{% endfor %}
       {% if refused.growth.tier %}<li>{% blocktranslate with old=refused.growth.tier.0 new=refused.growth.tier.1 %}A higher tier: {{ old }} becomes {{ new }}{% endblocktranslate %}</li>{% endif %}
+      {% if refused.growth.shown %}<li>{% translate "Players will see what only the game master saw so far:" %} {{ refused.growth.shown|join:", " }}</li>{% endif %}
     </ul>
   {% endif %}
 </section>

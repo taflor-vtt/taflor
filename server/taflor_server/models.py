@@ -442,12 +442,6 @@ class TableObject(TimestampedModel):
         comes from the source's provider (``SourceRecord.image_url``)."""
         return self.file.url if self.file else None
 
-    def player_data(self, policies=()):
-        """``data`` as players get it: without the keys the data-key
-        ``policies`` (``host.DataKeyPolicy``) keep for the GM or hide behind
-        a GM switch that is on."""
-        return visible_data(self, policies, for_gm=False)
-
     def as_dict(
         self,
         for_gm=False,
@@ -458,6 +452,7 @@ class TableObject(TimestampedModel):
         url=None,
         controllers=None,
         note_text=None,
+        ext_rules=None,
     ):
         """The only shape of a table object the client ever sees (protocol v2,
         SPEC §6.5).
@@ -474,7 +469,9 @@ class TableObject(TimestampedModel):
         A note and GM info also carry ``html``, their text rendered by the
         server: it is outside ``data``, so no client can write it.
         ``note_text`` is the text to render instead of ``data.text``, the
-        host's (``TableHost.note_text``), already asked by the caller. A map-layer
+        host's (``TableHost.note_text``), already asked by the caller.
+        ``ext_rules`` (``data_policies.ExtRules``) say what players get of the
+        plugins' parts in ``data.ext``: nothing without them. A map-layer
         object (and any object with explored fog) carries ``fog``, its
         explored fog of war or None (``fog.wire``). A marker carries
         ``created_by_id``. An object whose data or layer its plugin kind
@@ -501,7 +498,7 @@ class TableObject(TimestampedModel):
             ),
             "source": self.source,
             "owner": owner,
-            "data": visible_data(self, policies, for_gm=for_gm),
+            "data": self._shaped_data(policies, ext_rules, for_gm),
             "meta": meta or {},
         }
         if self.unfit:
@@ -521,6 +518,18 @@ class TableObject(TimestampedModel):
 
             shape["fog"] = wire(self.fog_explored)
         return shape
+
+    def _shaped_data(self, policies, ext_rules, for_gm):
+        """``data`` as the GM or a player gets it."""
+        data = visible_data(self, policies, for_gm=for_gm)
+        if for_gm or not isinstance(data, dict) or not data.get("ext"):
+            return data
+        from taflor_server.data_policies import ExtRules, visible_ext
+
+        ext = visible_ext(self.kind, self.source, data["ext"], ext_rules or ExtRules())
+        if ext:
+            return {**data, "ext": ext}
+        return {key: value for key, value in data.items() if key != "ext"}
 
 
 class TableObjectController(models.Model):
@@ -1031,8 +1040,11 @@ class RemovedPluginVersion(models.Model):
     """A plugin version that was installed once and is gone (SPEC §10.2 immutability): its
     ``sha256``, so the same ``id@version`` comes back only with the same bytes. A browser caches
     ``/plugins/<id>/<version>/`` as immutable, and the lock reads a version's files once per
-    process, so other bytes under the same version would never reach them. One row per
-    ``id@version`` and namespace, written by ``installs.services``."""
+    process, so other bytes under the same version would never reach them. The row also tells
+    that the id was a plugin's: what it left in ``data.ext.<id>`` goes to players only while a
+    plugin with the id is loaded, even if the host or an extension has the id too (§5.3). So
+    rows are never pruned. One row per ``id@version`` and namespace, written by
+    ``installs.services``."""
 
     plugin_id = models.CharField(
         _("plugin id"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]

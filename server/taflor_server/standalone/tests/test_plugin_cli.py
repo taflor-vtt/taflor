@@ -260,6 +260,33 @@ class ServePreinstallTests(ServiceTestCase):
 class UpdateCliTests(ServiceTestCase):
     policy = standalone(catalogs=["https://plugins.example.org/index.json"])
 
+    def test_an_update_that_shows_players_secrets_names_them(self):
+        from taflor_server.testing.fixtures import make_game
+
+        game = make_game()
+        entries = []
+        policy = {"kind": "token", "key": "depth", "visible_to": "gm"}
+        for version, fields in (("1.0.0", {"dataPolicies": [policy]}), ("1.1.0", {})):
+            manifest, sha = self.network.publish(
+                plugin({"a.json": {}}, version=version, **fields), version
+            )
+            entries.append({"version": version, "manifest": manifest, "sha256": sha})
+        self.network.catalogue("moss", entries[:1])
+        quiet = io.StringIO()
+        call_command("plugin", "install", "catalog:moss", "--yes", stdout=quiet)
+        call_command("plugin", "enable", "moss", "--game", game.key, stdout=quiet)
+        self.network.catalogue("moss", entries)
+        update = ("plugin", "update", "moss", "--yes", "--game", game.key)
+        out = io.StringIO()
+        with self.assertRaises(CommandError) as refused:
+            call_command(*update, stdout=out)
+        for text in (out.getvalue(), str(refused.exception)):
+            self.assertIn("only the game master saw so far: token: depth", text)
+        self.assertIn("--confirm-growth", str(refused.exception))
+        self.assertEqual(self.locks.pins[game.pk]["moss"], "1.0.0")
+        call_command(*update, "--confirm-growth", stdout=quiet)
+        self.assertEqual(self.locks.pins[game.pk]["moss"], "1.1.0")
+
     def test_update_installs_the_newest_and_moves_a_game_when_asked(self):
         from taflor_server.testing.fixtures import make_game
 
