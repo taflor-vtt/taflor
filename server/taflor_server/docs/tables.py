@@ -123,7 +123,7 @@ def table_fields():
         "name": f"The table's name, up to {MAX_TABLE_NAME} characters.",
         "background_color": "The table's colour, like #1b1d22.",
         "grid_defaults": "The grid new battlemaps get, changed key by key: size (px, "
-        "8 to 1000), color (#rrggbb), opacity (0 to 1), unit (m or ft) and amount "
+        "8 to 1000), color (#rrggbb), opacity (0 to 1), unit (m, km, ft or mi) and amount "
         "(the distance of one cell). size is also the cell of the table grid "
         "positions are given in.",
         "pattern": "The cloth pattern, changed key by key: enabled (true/false), key "

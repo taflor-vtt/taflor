@@ -1,0 +1,1 @@
+The distance per cell of a battlemap and of the table's grid defaults can be in kilometres and miles, next to metres and feet. The ruler and measurements show distances in the new units. Hosts upgrading from 1.12: code that reads a grid's `unit` has to know `km` and `mi`.

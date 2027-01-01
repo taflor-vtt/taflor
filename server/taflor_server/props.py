@@ -18,7 +18,6 @@ from taflor_server.protocol import ProtocolError
 # A prop off any grid, and the smallest one on a grid, in px.
 DEFAULT_SIZE = 64
 MIN_SIZE = 24
-FEET_PER_METRE = 1 / 0.3048
 DATA_KEYS = ("prop", "light")
 
 
@@ -80,8 +79,8 @@ def box_size(table, prop, x, y):
     """The square box (px) of ``prop`` dropped at x/y.
 
     On a battlemap: ``size`` metres in the grid's unit, divided by the cell's
-    ``amount`` and times its ``size`` in px, at least ``MIN_SIZE``. Off the
-    maps: ``DEFAULT_SIZE``.
+    ``amount`` and times its ``size`` in px, at least ``MIN_SIZE``: on a grid in
+    km or mi nearly every prop gets that. Off the maps: ``DEFAULT_SIZE``.
     """
     battlemap = protocol.battlemap_at(protocol._battlemaps(table), x, y)
     if battlemap is None:
@@ -92,6 +91,6 @@ def box_size(table, prop, x, y):
         unit = protocol.clean_unit(grid.get("unit", "m"))
     except ProtocolError:
         amount, unit = 1, "m"
-    length = prop.size * FEET_PER_METRE if unit == "ft" else prop.size
+    length = prop.size / protocol.GRID_UNITS[unit]
     px = length / amount * protocol._grid_size(battlemap)
     return max(MIN_SIZE, round(px, 2))

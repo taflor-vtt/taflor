@@ -23,7 +23,7 @@ import { kindDef } from "./kind.js";
  * @property {boolean} snap  objects moved onto the map snap to its cells
  */
 
-/** @typedef {"m" | "ft"} Unit */
+/** @typedef {"m" | "km" | "ft" | "mi"} Unit */
 
 /**
  * The table's settings for new battlemaps (`table.settings.grid_defaults`).
@@ -31,8 +31,13 @@ import { kindDef } from "./kind.js";
  */
 
 export const MIN_CELL = 8;
-/** Units of the distance per cell. */
-export const UNITS = /** @type {Unit[]} */ (["m", "ft"]);
+/**
+ * How many metres one unit of the distance per cell is (the server's `protocol.GRID_UNITS`).
+ * @type {Readonly<Record<Unit, number>>}
+ */
+export const UNIT_METRES = Object.freeze({ m: 1, km: 1000, ft: 0.3048, mi: 1609.344 });
+/** Units of the distance per cell, in the order the panels offer them. */
+export const UNITS = /** @type {Unit[]} */ (Object.keys(UNIT_METRES));
 const MAX_AMOUNT = 1000;
 
 /** @type {GridDefaults} */
@@ -451,6 +456,14 @@ export function carriedTokenBox(token, before, after, { locked = false, measure 
     height,
     rotation: mod(round2(token.rotation + (turn ? after.rotation - before.rotation : 0)), 360),
   };
+}
+
+/**
+ * World px per metre on a battlemap's grid, whatever its unit.
+ * @param {Pick<Grid, "size" | "unit" | "amount">} grid
+ */
+export function pxPerMetre(grid) {
+  return grid.size / (grid.amount * UNIT_METRES[grid.unit]);
 }
 
 /**

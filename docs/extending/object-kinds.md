@@ -144,7 +144,8 @@ browser holds exactly.
 ## When the plugin is off { #plugin-off }
 
 The server takes objects of a kind only on the tables of a game that has the kind's plugin on. An
-object whose plugin is off or removed stays on the table and is sent unchanged. The table draws it
+object whose plugin is off or removed stays on the table and is sent unchanged, but
+players get nothing of what the plugin keeps in `data.ext`. The table draws it
 as a plain box with its name and kind, and the server refuses every change to it with
 `kind.unavailable`. When the plugin is on again, the object looks as before.
 

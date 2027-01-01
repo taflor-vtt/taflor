@@ -124,7 +124,7 @@ keys the server checks as well, among them the grid's `unit`, `amount` and `snap
 `playback`, a note's look, `effect` and `imageFrame`:
 
 - `grid` `{enabled, size, offsetX, offsetY, color, opacity, unit, amount, snap}` turns an image
-  into a battlemap. The grid is measured in the object's unrotated frame. `unit` (`m` or `ft`)
+  into a battlemap. The grid is measured in the object's unrotated frame. `unit` (`m`, `km`, `ft` or `mi`)
   and `amount` (> 0, ≤ 1000, 2 decimals) give the distance of one cell; the server checks those
   two and reads missing ones as `1 m`. `snap` (the map panel's "Snap to grid", a boolean the
   server checks) says whether objects moved or placed onto the map snap to its cells, for
@@ -350,8 +350,9 @@ Data keys (SPEC §5.3): every key a patch writes into `data` needs a policy
 patch is refused with `payload.invalid`. Plugins keep their own keys under `data.ext.<plugin
 id>`, each part an object, merged by the `dataPolicies` of the plugin's manifest
 (`protocol.write_ext`). Objects of a kind that is not available (a plugin that is gone,
-`protocol.kind_available`) are kept and sent unchanged; updates, previews and copies of them are
-refused with `kind.unavailable`, and the GM may delete them.
+`protocol.kind_available`) are kept and sent unchanged, to players without the `data.ext` of a
+plugin the game doesn't load. Updates, previews and copies of them are refused with
+`kind.unavailable`, and the GM may delete them.
 
 Fields a patch may contain:
 - transform fields: `x y width height rotation`;
@@ -1912,8 +1913,8 @@ Props are 3D objects on the table (a candle, a lamp) from a library that is edit
   bool}` (`light` is the GM's switch, default on). Only the GM creates them (`object.create`
   with `kind`, `x`, `y`, `data.prop`). The table must offer the prop, and the box
   is square and centred on x/y. On a battlemap it is `size` metres on that grid: in the grid's
-  unit (feet converted), divided by the cell's `amount`, times its `size` in px, at least
-  24 px. Off the maps it is 64 px. The message may name a size instead. `name` is the prop's
+  unit (converted), divided by the cell's `amount`, times its `size` in px, at least 24 px,
+  which is what nearly every prop gets on a grid in km or mi. Off the maps it is 64 px. The message may name a size instead. `name` is the prop's
   name. Updates work as for images. A `data` change may only touch `prop` (another available
   prop) and `light` (a boolean).
 - **Client:** `PropLayer`, `PropObject` and `PropPicker` (see "Client"). The GM switches a lit
@@ -1983,7 +1984,7 @@ player_permissions, cursors}`.
   - `background_color`: `#rrggbb` (stored lower case);
   - `pattern`: `{enabled bool, key, color #rrggbb|null, opacity 0..1, scale 0.25..4}`, partial
     and merged over the stored pattern (see "Cloth pattern");
-  - `grid_defaults`: `{size 8..1000, color #rrggbb, opacity 0..1, unit m|ft, amount (0, 1000]}`.
+  - `grid_defaults`: `{size 8..1000, color #rrggbb, opacity 0..1, unit m|km|ft|mi, amount (0, 1000]}`.
     It may be partial and is merged over the stored values;
   - `start_view`: `{x, y, scale}` with exactly these keys (`x`/`y` finite, |v| ≤ 1e6, rounded
     to 2 decimals; `scale` within the camera's limits 0.1..6, rounded to 4), or `null` to

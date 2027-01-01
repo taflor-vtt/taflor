@@ -91,8 +91,16 @@ A copy (`ObjectView`) has the object's fields: `id`, `kind`, `name`, `x`, `y`, `
 `rotation`, `z`, `layer`, `hidden`, `locked`, `controlled_by`, `url`, `data`, and where they apply
 `source` (what a token stands for), `html` (a note's text as the server renders it), `fogged` and
 `meta` (what the host adds). Other fields are the core's and may change. `kind` is always the full id, such as `note` or
-`gminfo:gminfo`. `data.ext` has every
-plugin's part, for players too, so keep secrets in a [hidden object](../plugins.md#objects) only.
+`gminfo:gminfo`. `data.ext` has the plugins'
+parts. Since 1.3 a player's copy lacks the keys that a manifest's
+[`dataPolicies`](manifest.md#data-policies) keep for the game master, and the part of a plugin the
+game doesn't load. Everything else in `data.ext` goes to every player who sees the object, so
+[secrets](../plugins.md#objects) need a policy or a hidden object.
+
+The unit of a battlemap's distance per cell, `data.grid.unit`, is `m`, `km`, `ft` or `mi`. `km` and
+`mi` came with Taflor 1.13 without a new API version. An older server rejects them with
+`payload.invalid`, so a plugin that writes them should catch that and fall back to `m` or `ft`, with
+`amount` converted.
 
 `create` takes these kinds:
 
