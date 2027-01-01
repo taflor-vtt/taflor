@@ -106,9 +106,12 @@ points when you raise the limit:
 - While an upload runs, Taflor needs about twice the file's size as free space in the temporary
   folder (`/tmp`, or the folder `TMPDIR` names). If that folder is in memory (tmpfs), the space counts
   as memory.
-- To check a WebP image, Taflor reads the whole file. For a moment that takes about twice the file's
-  size in memory, so around 260 MB for a map of 130 MB. This happens at the upload and at the import
-  of a game. Downloads, copies on the table and the game export don't need memory for the file.
+- An image that is stored unchanged needs no memory for the file, neither at the upload and the import
+  of a game nor at downloads, copies on the table and the game export. An image that Taflor has to
+  turn or scale down ([Stored images](../extending/reference/host.md#stored-images)) is decoded, and
+  so is a game's cover. For a moment a WebP of 130 MB with 45 megapixels takes about 850 MB that way.
+  Taflor also reads a WebP whole, which takes about twice the file's size, if its structure is damaged or
+  unusual.
 - Games with several such maps soon pass the 512 MiB up to which the page exports a game. Larger ones
   are exported on the command line ([Export a game](backup.md#export)).
 - An instance that imports such a game needs a limit at least as high, else it refuses the archive.

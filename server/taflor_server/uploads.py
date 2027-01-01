@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 from PIL.ExifTags import Base
 
-from taflor_server import conf
+from taflor_server import conf, webp
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +117,16 @@ def media_matches_type(upload, content_type):
     return bool(MEDIA_SIGNATURES[content_type](head))
 
 
+def _open_image(file, *, decode=True):
+    """``Image.open`` without its warning about many pixels: the limit in ``prepare_image`` is
+    stricter. Without ``decode`` only the headers are needed. Pillow reads a whole WebP to open
+    it, so it gets the file's outline instead, whose pixels can't be decoded."""
+    outline = None if decode else webp.outline(file)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        return Image.open(outline or file)
+
+
 def prepare_image(upload):
     """Check an uploaded image and return ``(extension, width, height, content)``.
 
@@ -134,10 +144,7 @@ def prepare_image(upload):
     """
     unsupported = _("Unsupported image format.")
     try:
-        with warnings.catch_warnings():
-            # The pixel limit below is stricter than Pillow's bomb warning.
-            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-            image = Image.open(upload)
+        image = _open_image(upload, decode=False)
         image_format = image.format
         if image_format not in IMAGE_FORMATS:
             raise UploadError(unsupported)
@@ -158,6 +165,8 @@ def prepare_image(upload):
         if upright and max(image.size) <= limit:
             upload.seek(0)
             return IMAGE_FORMATS[image_format], *image.size, upload
+        if image_format == "WEBP":
+            image = _open_image(upload)
         if image_format == "JPEG":
             # Let the decoder skip detail the downscale would drop anyway.
             image.draft(image.mode, (limit, limit))
@@ -183,9 +192,8 @@ def image_size(field_file):
     """``(width, height)`` of the stored image ``field_file``, or None when it is missing or
     doesn't read as an image."""
     try:
-        with warnings.catch_warnings(), field_file.open("rb") as file:
-            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-            return Image.open(file).size
+        with field_file.open("rb") as file:
+            return _open_image(file, decode=False).size
     except Exception:
         return None
 
