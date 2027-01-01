@@ -94,6 +94,11 @@ A copy (`ObjectView`) has the object's fields: `id`, `kind`, `name`, `x`, `y`, `
 `gminfo:gminfo`. `data.ext` has every
 plugin's part, for players too, so keep secrets in a [hidden object](../plugins.md#objects) only.
 
+The unit of a battlemap's distance per cell, `data.grid.unit`, is `m`, `km`, `ft` or `mi`. `km` and
+`mi` came with Taflor 1.13 without a new API version. An older server rejects them with
+`payload.invalid`, so a plugin that writes them should catch that and fall back to `m` or `ft`, with
+`amount` converted.
+
 `create` takes these kinds:
 
 | kind | who |

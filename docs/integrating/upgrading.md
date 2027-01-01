@@ -23,8 +23,9 @@ next to `m` and `ft`. Existing grids stay as they are. Host code and plugins tha
 to know all four, because code that only asks for `ft` takes kilometres and miles for metres.
 
 A table page that was opened before the update takes the new units for `m` until it is reloaded, and
-a change to the grid there sets it to `m`. An older Taflor refuses an import that contains a grid
-in `km` or `mi`, and after a downgrade it reads such a grid as 1 m per cell for objects.
+changing the grid or resizing the map there sets the unit to `m`. An older Taflor refuses an import
+that contains a grid in `km` or `mi`, and after a downgrade it reads such a grid as 1 m per cell for
+objects.
 
 ## From 1.11 to 1.12 { #from-1-11 }
 
