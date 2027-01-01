@@ -40,16 +40,19 @@ export class Uploader {
    *   onBusy: (busy: boolean) => void,
    *   onPasteText?: (text: string, at: {x: number, y: number}) => boolean,
    *   onNotice?: (message: string) => void,
+   *   onNotHidden?: (object: ObjectData) => void,
    *   ask?: (files: File[], pasted: boolean, upload: (entry: UploadEntry, index: number) => Promise<{kept?: unknown}>) => Promise<unknown>}} options
    *   `files`: the host's uploads (none: nothing goes up); `enabled`: whether files may be
    *   uploaded; `onUploaded`: the new object, with what a library kept of it (`kept`, SPEC §6.9)
    *   when the upload kept it; `onPasteText`: a paste without files outside
    *   text fields, with the cursor's world position (the camera centre when it is off the
    *   viewport); true when it was handled; `onNotice`: what the server says about an upload
-   *   that went through (an audio file is not kept); `ask`: names the files and uploads each
+   *   that went through (an audio file is not kept); `onNotHidden`: after `onUploaded`, an object
+   *   that was to be hidden and isn't (a server process from before 1.14, during an update, doesn't
+   *   know the field), so the players got it; `ask`: names the files and uploads each
    *   with the given function, showing each file's progress itself (no busy toast then)
    */
-  constructor({ viewport, camera, files, enabled, onUploaded, onError, onBusy, onPasteText, onNotice, ask }) {
+  constructor({ viewport, camera, files, enabled, onUploaded, onError, onBusy, onPasteText, onNotice, onNotHidden, ask }) {
     this.viewport = viewport;
     this.camera = camera;
     this.files = files;
@@ -59,6 +62,7 @@ export class Uploader {
     this.onBusy = onBusy;
     this.onPasteText = onPasteText;
     this.onNotice = onNotice || (() => {});
+    this.onNotHidden = onNotHidden || (() => {});
     this.ask = ask || null;
     /** Files above this size are refused before uploading (the server would reject them too). */
     const maxUploadMb = files?.maxUploadMb;
@@ -120,8 +124,10 @@ export class Uploader {
         const { object, notice, kept } = await this.files.upload(entry.file, at.x + index * CASCADE, at.y + index * CASCADE, {
           name: entry.name,
           keep: entry.keep || null,
+          hidden: !!entry.hidden,
         });
         this.onUploaded(object, kept);
+        if (entry.hidden && object.hidden !== true) this.onNotHidden(object);
         if (notice) this.onNotice(notice);
         return { kept };
       } finally {

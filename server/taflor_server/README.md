@@ -656,7 +656,7 @@ them: at `/` in the standalone project, at `/table/` in PhaseSix. Who may use th
 | URL | name | who | what |
 |---|---|---|---|
 | `GET <id>/` | `table:detail` | GM, players, viewers | full-viewport client page of the table; a denied user gets the page with status 403 and a config without any table details |
-| `POST <id>/upload/` | `table:upload` | GM | multipart `file`, optional `x`, `y`, `name`, `keep_library` and `keep_as`: see "Upload rules" |
+| `POST <id>/upload/` | `table:upload` | GM | multipart `file`, optional `x`, `y`, `name`, `hidden`, `keep_library` and `keep_as`: see "Upload rules" |
 | `POST <id>/objects/<uuid>/file/` | `table:object_file` | GM | multipart image `file` (upload checks): a new version of the file of an image or map, everything else of the object stays (`operations.replace_file`); 200 with the object, 404 `object.unknown`, 409 `rate.limited` while the game is exported |
 | `POST <id>/cloth/` | `table:cloth` | GM | multipart image `file` (upload checks) or `clear=1`: sets or removes the table cloth image; 200 with the table dict |
 | `GET <id>/sources/` | `table:sources` | GM | `{"kinds": [...], "sources": [...]}` for the token picker (see below) |
@@ -743,7 +743,10 @@ Settings):
 - the object is centred on `x`/`y`;
 - the stored name is derived from the checked type, never from the client's file name;
 - `name`, when given and not blank, is the object's name (trimmed, cut to 120 characters); else
-  the file name without its extension.
+  the file name without its extension;
+- `hidden=true` (since 1.14) makes the object hidden in the same step: players get no message
+  about it, and so neither its name nor its file's URL. `false`, empty or absent means visible, and
+  any other value is `payload.invalid` before anything is stored.
 
 The client sends one upload per file. The response is 201 with the GM's object JSON, and the
 object is broadcast as `object.upserted`. Errors are `{"error": "..."}`.

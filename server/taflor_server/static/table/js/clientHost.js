@@ -314,12 +314,13 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
     const maxUploadMb = host.files.maxUploadMb;
     clientHost.files = {
       maxUploadMb: typeof maxUploadMb === "number" && maxUploadMb > 0 ? maxUploadMb : 50,
-      async upload(file, x, y, { name = "", keep = null } = {}) {
+      async upload(file, x, y, { name = "", keep = null, hidden = false } = {}) {
         const body = new FormData();
         body.append("file", file);
         body.append("x", String(Math.round(x)));
         body.append("y", String(Math.round(y)));
         if (name.trim()) body.append("name", name.trim());
+        if (hidden) body.append("hidden", "true");
         if (keep) {
           body.append("keep_library", keep.library);
           body.append("keep_as", keep.kind);

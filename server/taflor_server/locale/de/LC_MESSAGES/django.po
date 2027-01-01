@@ -553,6 +553,16 @@ msgctxt "table"
 msgid "Video stays on the table only."
 msgstr "Video bleibt nur auf dem Spieltisch."
 
+#: labels.py
+msgctxt "table"
+msgid "Players get neither the object nor its file until you show it to them."
+msgstr "Spieler bekommen weder das Objekt noch seine Datei, bis du es ihnen zeigst."
+
+#: labels.py
+msgctxt "table"
+msgid "The server added \"{name}\" visible to players. Taflor is trying to hide it now. Check that it is marked as hidden. Players may already have received the file."
+msgstr "Der Server hat \"{name}\" für Spieler sichtbar hinzugefügt. Taflor versucht jetzt, es zu verbergen. Prüfe, ob es als verborgen markiert ist. Die Spieler haben die Datei vielleicht schon bekommen."
+
 #: labels.py:82
 msgctxt "table"
 msgid "Try again"
@@ -6414,6 +6424,10 @@ msgstr "Keine Datei hochgeladen."
 #: views.py:475 views.py:716
 msgid "Invalid position."
 msgstr "Ungültige Position."
+
+#: views.py
+msgid "hidden must be true or false."
+msgstr "hidden muss true oder false sein."
 
 #: views.py:516
 msgid "Only images can be a table cloth."

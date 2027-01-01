@@ -1287,7 +1287,7 @@ export class OfflineSync extends Emitter {
    * @param {import("./types.js").UploadOptions} [options]
    * @returns {Promise<{object: ObjectData}>}
    */
-  async upload(file, x, y, { name = "" } = {}) {
+  async upload(file, x, y, { name = "", hidden = false } = {}) {
     if (this.me.role === "viewer") throw new Error(VIEWER_REFUSAL);
     const prefix = ["image", "audio", "video"].find((type) => file.type.startsWith(`${type}/`));
     const kind = prefix && { image: "image", audio: AUDIO_KIND, video: VIDEO_KIND }[prefix];
@@ -1304,6 +1304,7 @@ export class OfflineSync extends Emitter {
     const object = this._complete({
       kind,
       name: name.trim() || file.name,
+      hidden,
       url,
       x: Math.round(x - w / 2),
       y: Math.round(y - h / 2),

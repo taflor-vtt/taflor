@@ -3746,6 +3746,36 @@ body.is-transforming .table-step-arrows {
   font-size: 13px;
 }
 
+/* "Hide from players" under the rows, for all of them: the box, its words, the hint below. */
+.table-upload-dialog__hidden {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.table-upload-dialog__hidden[hidden] {
+  display: none;
+}
+
+.table-upload-dialog__hidden input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--table-accent);
+}
+
+.table-upload-dialog__hidden label {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.table-upload-dialog__hidden p {
+  grid-column: 2;
+}
+
 .table-upload-dialog__note,
 .table-upload-dialog__status {
   margin: 0;
@@ -3846,6 +3876,7 @@ body.is-transforming .table-step-arrows {
   /* Touch targets of at least 44 px. */
   .table-file-dialog input[type="text"],
   .table-upload-dialog__choice,
+  .table-upload-dialog__hidden label,
   .table-file-dialog__segment,
   .table-file-dialog__button {
     min-height: 44px;

@@ -20,7 +20,8 @@ content. Only the game master adds images, audio and video.
 2. Your computer's file dialog opens. Choose one or more files.
 3. The dialog *Add to the table* shows them. Check the *Name* of each. It is filled in from the
    file name.
-4. Click *Add*.
+4. To prepare something in secret, tick *Hide from players*. It holds for all files in the dialog.
+5. Click *Add*.
 
 ![The dialog Add to the table with a picture chosen](img/images-upload.png)
 
@@ -32,6 +33,9 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | images | PNG, JPEG, GIF, WEBP |
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
+
+The dialog only opens where the game has a library that can keep content, as on the standalone
+server. On a site without one, files go on the table at once, and everyone sees them.
 
 A file may be up to 50 MB, unless the server's operator has set another limit. An image may have up
 to 64 megapixels.
@@ -56,8 +60,11 @@ the game master gives it an *Animated effect* or a *Frame* ([Decorating the
 table](decorating.md)). *Use as battlemap* turns an image into a map with a grid
 ([Battlemaps](battlemaps.md)).
 
-New images are visible to everyone. To prepare something in secret, hide it first with *Hide from
-players* and show it when the moment comes.
+New images are visible to everyone, unless you tick *Hide from players* in the
+[upload dialog](#upload). Show a hidden image with *Show to players* when the moment comes.
+
+Hide a secret image when you upload it. If you hide it later, the players' browsers have already
+received it, and the address of its file still works for whoever has it.
 
 ### Replacing the file { #replace }
 
